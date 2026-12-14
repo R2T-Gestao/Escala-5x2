@@ -37,9 +37,10 @@ const ACTIVE_TONES = Object.freeze({ Ativo: ['DCFCE7', '166534'], Desativado: ['
 
 // Colunas da jornada de horário (migração 021). hoursOf(e) devolve colunasJornada() de jornada-horario.js;
 // sem hoursOf, as colunas não entram (extração sem a jornada carregada).
+// Horário diferente em alguns dias da semana (037): um grupo de dias por linha, ex. "Sáb: 08:00–12:00 (jornada 04:00, sem almoço)".
 const HOURS_FIELDS = [['Jornada', 'jornada', 11], ['Almoço', 'almoco', 9], ['Entrada', 'entrada', 9], ['Início almoço', 'inicioAlmoco', 10],
-  ['Término almoço', 'fimAlmoco', 10], ['Saída', 'saida', 9]];
-const hoursColumns = hoursOf => hoursOf ? HOURS_FIELDS.map(([header, , width]) => ({ header, width, center: true, wrap: true })) : [];
+  ['Término almoço', 'fimAlmoco', 10], ['Saída', 'saida', 9], ['Horário diferente em alguns dias', 'porDia', 38, false]];
+const hoursColumns = hoursOf => hoursOf ? HOURS_FIELDS.map(([header, , width, center = true]) => ({ header, width, center, wrap: true })) : [];
 const hoursCells = (hoursOf, e) => { if (!hoursOf) return []; const h = hoursOf(e) || {}; return HOURS_FIELDS.map(([, field]) => h[field] ?? ''); };
 
 /**
@@ -79,14 +80,15 @@ export function periodSummarySheet({ cycle, entries }) {
     { header: 'Setor', width: 30 }, { header: 'Cidade', width: 22 }, { header: 'Gestor', width: 28 }, { header: 'Ciclo', width: 25 },
     count('Dias de trabalho', CODE_TONES.T), count('DSR', CODE_TONES.D), count('Feriado', CODE_TONES.FE), ...(ferias ? [count('Férias', CODE_TONES.F)] : []),
     { header: 'Jornada', width: 11, center: true }, { header: 'Entrada', width: 10, center: true },
-    { header: 'Almoço', width: 15, center: true }, { header: 'Tempo de almoço', width: 11, center: true }, { header: 'Saída', width: 10, center: true }
+    { header: 'Almoço', width: 15, center: true }, { header: 'Tempo de almoço', width: 11, center: true }, { header: 'Saída', width: 10, center: true },
+    { header: 'Horário diferente em alguns dias', width: 38, wrap: true }
   ];
   const label = cycleLabel(cycle);
   const rows = entries.map(({ e, n, cols, over }) => [
     e.matricula || '', e.name, e.role || '', e.equipe || '', e.municipio || '', e.gestor || '', label,
     n.T, n.D, n.FE, ...(ferias ? [n.F] : []),
     // Carga acima do limite da escala 5×2: a célula sai em vermelho, como na tela.
-    over ? { value: cols.jornada, tone: REST_TONE } : cols.jornada, cols.entrada, almoco(cols), cols.almoco, cols.saida
+    over ? { value: cols.jornada, tone: REST_TONE } : cols.jornada, cols.entrada, almoco(cols), cols.almoco, cols.saida, cols.porDia ?? '—'
   ]);
   return { name: 'Resumo do período', columns, rows, freeze: 2 };
 }
@@ -124,6 +126,24 @@ export function dsrSummarySheets({ cycle, entries, motiveAt, hoursOf }) {
       h.status === 'T' ? 'Trabalhou' : h.status === 'H' ? 'Não trabalhou' : 'Sem lançamento', h.reasons.map(r => r.short).join(' · ')]))
   };
   return [summary, dates, holidays];
+}
+
+/**
+ * Jornada por dia da semana (037): por funcionário, o horário de segunda a domingo, com entrada–saída, almoço e jornada.
+ * Os dias com horário diferente do principal saem em amarelo. dayOf(e, dow) → { texto, diferente } (dow 0 = domingo);
+ * vigenciaOf(e) → texto da vigência ("Padrão" ou "desde 04/01/2027").
+ */
+const DIFFERENT_DAY_TONE = ['FEF3C7', '92400E'];
+export function weekdayHoursSheet({ employees, dayOf, vigenciaOf }) {
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  return {
+    name: 'Jornada por dia', freeze: 2,
+    columns: [{ header: 'Matrícula', width: 13 }, { header: 'Funcionário', width: 36 }, { header: 'Função', width: 22 }, { header: 'Setor', width: 34 },
+      { header: 'Gestor', width: 28 }, { header: 'Vigência', width: 16, center: true },
+      ...order.map(d => ({ header: WEEKDAY[d], width: 24, center: true, wrap: true }))],
+    rows: employees.map(e => [e.matricula || '', e.name, e.role || '', e.equipe || '', e.gestor || '', vigenciaOf(e) || '',
+      ...order.map(d => { const x = dayOf(e, d) || { texto: '' }; return x.diferente ? { value: x.texto, tone: DIFFERENT_DAY_TONE } : x.texto; })])
+  };
 }
 
 /** Lista de funcionários da tela Funcionários (com a busca e a situação escolhidas) e a jornada vigente hoje. */

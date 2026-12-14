@@ -11,7 +11,7 @@
 import { DIAS_SEMANA, PADRAO_REGRAS, PADRAO_SUGERIDO, CICLOS_MAX, normalizarDias, validarPadrao, descreverPadrao,
   ciclosFuturos, projetarPadrao, prepararPublicacao, contarMudancas, itensParaLimpar, validarPeriodoLimpeza,
   validarModeloCiclo, descreverModeloCiclo, modeloDeLancamentos } from './padrao-escala.js?v=semana-14';
-import { journeys, saveScheduleBatch, saveSchedulePattern } from './data.js?v=ciclo-mes';
+import { journeys, saveScheduleBatch, saveSchedulePattern } from './data.js?v=jornada-dia';
 import { deFerias } from './ferias.js?v=ferias';
 import { chunkByEmployee, dateKey } from './scheduler.js?v=semana-14';
 import { getDsrPolicy, cycleFor, cycleDsrTarget, CHANGE_DATE } from './schedule-policy.js?v=ciclo-14';

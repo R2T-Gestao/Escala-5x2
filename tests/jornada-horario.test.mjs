@@ -139,13 +139,13 @@ test('colunas de jornada do período: padrão, vigência própria e mudança no 
     { id: 'c', funcionario_id: 'ana', vigente_desde: '2027-02-01', carga_min: 360, almoco_min: 15, entrada_min: 480, inicio_almoco_min: 600 }
   ]);
   assert.deepEqual(colunasJornada(vigenciasNoPeriodo(index, 'bia', '2026-12-16', '2027-01-15')), {
-    jornada: '08:24', almoco: '02:00', entrada: '08:00', inicioAlmoco: '12:00', fimAlmoco: '14:00', saida: '18:24', vigencia: 'Padrão'
+    jornada: '08:24', almoco: '02:00', entrada: '08:00', inicioAlmoco: '12:00', fimAlmoco: '14:00', saida: '18:24', porDia: '—', vigencia: 'Padrão'
   });
   const ciclo = vigenciasNoPeriodo(index, 'ana', '2026-12-16', '2027-01-15');
   assert.deepEqual(ciclo.map(h => h.vigenteDesde), ['2026-12-01', '2027-01-04']);
   assert.deepEqual(colunasJornada(ciclo), {
     jornada: '08:00 → 08:24', almoco: '02:00 → 01:00', entrada: '08:00 → 07:00', inicioAlmoco: '12:00',
-    fimAlmoco: '14:00 → 13:00', saida: '18:00 → 16:24', vigencia: 'desde 01/12/2026 → desde 04/01/2027'
+    fimAlmoco: '14:00 → 13:00', saida: '18:00 → 16:24', porDia: '—', vigencia: 'desde 01/12/2026 → desde 04/01/2027'
   });
   assert.equal(colunasJornada(vigenciasNoPeriodo(index, 'ana', '2027-01-20', '2027-01-20')).jornada, '08:24');
   const curta = colunasJornada([{ carga: 240, almoco: 0, entrada: 480, inicioAlmoco: null, padrao: false, vigenteDesde: '2027-03-01' }]);
@@ -224,4 +224,75 @@ test('migração 036: saída depois da meia-noite liberada no banco; rollback vo
   assert.match(rb, /return 'A saída passaria da meia-noite/);
   assert.match(read('sql/admin/verificar_migracoes.sql'), /"036_jornada_noturna"/);
   assert.match(read('docs/CONFIGURACAO_SUPABASE.md'), /## Migração 036 — jornada que vira a noite/);
+});
+
+test('horário diferente em alguns dias (037): leitura do banco, grupos, texto e validação', async () => {
+  const m = await import('../js/jornada-horario.js');
+  const porDia = m.lerHorariosDia({ '6': { carga: 240, almoco: 0, entrada: 480, inicio_almoco: null }, '0': { carga: 240, almoco: 0, entrada: 480 }, '9': {} });
+  assert.deepEqual(Object.keys(porDia), ['0', '6']);
+  assert.equal(m.lerHorariosDia(null), null);
+  assert.equal(m.lerHorariosDia({}), null);
+  const h = { carga: 504, almoco: 120, entrada: 480, inicioAlmoco: 720, porDia };
+  assert.deepEqual(m.gruposPorDia(porDia).map(g => g.dias), [[6, 0]]);
+  assert.deepEqual(m.descreverHorariosDia(h), ['Sáb e Dom: 08:00–12:00 (jornada 04:00, sem almoço)']);
+  assert.equal(m.horarioNoDia(h, 6).carga, 240);
+  assert.equal(m.horarioNoDia(h, 6).diferente, true);
+  assert.equal(m.horarioNoDia(h, 1).carga, 504);
+  assert.equal(m.horarioNoDia(h, 1).diferente, false);
+  assert.equal(m.textoDoDia(m.horarioNoDia(h, 1)), '08:00–18:24 · almoço 12:00–14:00 · jornada 08:24');
+  assert.equal(m.textoDoDia(m.horarioNoDia(h, 6)), '08:00–12:00 · sem almoço · jornada 04:00');
+  assert.equal(m.cargaMaximaDaSemana({ ...h, porDia: { 6: { carga: 600, almoco: 60, entrada: 480, inicioAlmoco: 720 } } }), 600);
+  assert.equal(m.nomesDosDias([1, 2, 3, 4, 5]), 'Seg a Sex');
+  assert.equal(m.nomesDosDias([6, 1, 3]), 'Seg, Qua e Sáb');
+  assert.deepEqual(m.paraHorariosDia([{ dias: [6], carga: 240, almoco: 0, entrada: 480, inicioAlmoco: 600 }]),
+    { 6: { carga: 240, almoco: 0, entrada: 480, inicio_almoco: null } });
+  assert.equal(m.paraHorariosDia([]), null);
+  const ok = m.validarHorariosDia([{ dias: [6], carga: 240, almoco: 0, entrada: 480, inicioAlmoco: null }]);
+  assert.deepEqual(ok.erros, []);
+  assert.match(m.validarHorariosDia([{ dias: [], carga: 240, almoco: 0, entrada: 480 }]).erros[0], /marque pelo menos um dia/);
+  assert.match(m.validarHorariosDia([{ dias: [6], carga: 660, almoco: 60, entrada: 480, inicioAlmoco: 720 }]).erros[0], /^Sáb: .*10:00/);
+  assert.match(m.validarHorariosDia([{ dias: [6], carga: 240, almoco: 0, entrada: 480 }, { dias: [6], carga: 300, almoco: 15, entrada: 480, inicioAlmoco: 600 }]).erros.join(), /Sáb está em mais de um/);
+  // Na planilha: coluna com os dias diferentes (um grupo por linha).
+  assert.equal(m.colunasJornada([{ ...h, padrao: false, vigenteDesde: '2027-01-04' }]).porDia, 'Sáb e Dom: 08:00–12:00 (jornada 04:00, sem almoço)');
+  const idx = m.indexarHorarios([{ id: 'x', funcionario_id: 'ana', vigente_desde: '2027-01-04', carga_min: 504, almoco_min: 120, entrada_min: 480, inicio_almoco_min: 720,
+    horarios_dia: { 6: { carga: 240, almoco: 0, entrada: 480, inicio_almoco: null } } }]);
+  assert.equal(m.horarioAtual(idx, 'ana').porDia[6].carga, 240);
+});
+
+test('aba "Jornada por dia" (037): segunda a domingo, dias diferentes em amarelo', async () => {
+  const { weekdayHoursSheet } = await import('../js/extracoes.js');
+  const sheet = weekdayHoursSheet({ employees: [{ matricula: '1', name: 'Pessoa Teste', role: 'Técnico', equipe: 'SETOR A', gestor: 'GESTOR EXEMPLO' }],
+    dayOf: (e, d) => d === 6 ? { texto: '08:00–12:00 · sem almoço · jornada 04:00', diferente: true } : { texto: '08:00–18:24', diferente: false },
+    vigenciaOf: () => 'Padrão' });
+  assert.equal(sheet.name, 'Jornada por dia');
+  assert.deepEqual(sheet.columns.map(c => c.header).slice(5), ['Vigência', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']);
+  assert.equal(sheet.rows[0][6], '08:00–18:24');
+  assert.deepEqual(sheet.rows[0][11], { value: '08:00–12:00 · sem almoço · jornada 04:00', tone: ['FEF3C7', '92400E'] });
+});
+
+test('tela Jornada (037): bloco de horário diferente, envio de p_horarios_dia e leitura com ou sem a coluna', () => {
+  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const html = read('index.html'), page = read('js/jornada-page.js'), data = read('js/data.js');
+  assert.match(html, /<div id="hDiasList"><\/div><button type="button" id="hDiasAdd">\+ Horário diferente em alguns dias<\/button>/);
+  assert.match(page, /\.\.\.\(porDia \? \{ p_horarios_dia: porDia \} : \{\}\)/);
+  assert.match(page, /aplique no Supabase a migração sql\/037_jornada_por_dia\.sql/);
+  assert.match(data, /all\('horarios_jornada', HOURS_COLUMNS \+ ',horarios_dia', hoursQuery\)/);
+  assert.match(data, /error\?\.code === '42703'/);
+});
+
+test('migração 037: coluna horarios_dia conferida pelas regras da jornada; rollback tira a coluna', () => {
+  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const sql = read('sql/037_jornada_por_dia.sql'), rb = read('sql/037_rollback.sql');
+  assert.match(sql, /raise exception 'Aplique a 021 antes da 037'/);
+  assert.match(sql, /alter table public\.horarios_jornada add column if not exists horarios_dia jsonb;/);
+  assert.match(sql, /check \(public\.horarios_dia_erro\(horarios_dia\) is null\)/);
+  assert.match(sql, /v_erro := public\.horario_jornada_erro\(\(v->>'carga'\)::integer, v_almoco, \(v->>'entrada'\)::integer,/);
+  assert.match(sql, /drop function if exists public\.salvar_horario_jornada\(uuid\[\], date, integer, integer, integer, integer\);/);
+  assert.match(sql, /p_inicio_almoco integer default null, p_horarios_dia jsonb default null/);
+  assert.match(sql, /horarios_dia = excluded\.horarios_dia/);
+  assert.match(sql, /grant execute on function public\.horarios_dia_erro\(jsonb\), public\.salvar_horario_jornada\(uuid\[\], date, integer, integer, integer, integer, jsonb\) to authenticated;/);
+  assert.match(rb, /alter table public\.horarios_jornada drop column if exists horarios_dia;/);
+  assert.match(rb, /create or replace function public\.salvar_horario_jornada\(/);
+  assert.match(read('sql/admin/verificar_migracoes.sql'), /"037_jornada_por_dia"/);
+  assert.match(read('docs/CONFIGURACAO_SUPABASE.md'), /## Migração 037 — horário diferente em alguns dias da semana/);
 });

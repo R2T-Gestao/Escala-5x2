@@ -155,7 +155,8 @@ export function indexarHorarios(rows) {
   const index = new Map();
   for (const row of rows || []) {
     const item = { id: row.id, vigenteDesde: row.vigente_desde, carga: row.carga_min, almoco: row.almoco_min,
-      entrada: row.entrada_min, inicioAlmoco: row.inicio_almoco_min ?? null, atualizadoEm: row.atualizado_em ?? null };
+      entrada: row.entrada_min, inicioAlmoco: row.inicio_almoco_min ?? null, atualizadoEm: row.atualizado_em ?? null,
+      porDia: lerHorariosDia(row.horarios_dia) };
     if (!index.has(row.funcionario_id)) index.set(row.funcionario_id, []);
     index.get(row.funcionario_id).push(item);
   }
@@ -189,6 +190,87 @@ export function vigenciasNoPeriodo(index, funcionarioId, inicioKey, fimKey, regr
   return lista;
 }
 
+// ── Horário diferente em alguns dias da semana (migração 037) ──────────────────────────────────────────────────────
+// porDia: { 0..6 (domingo a sábado, como Date.getDay()): { carga, almoco, entrada, inicioAlmoco } } ou null. Os dias
+// que não estão nele seguem o horário principal da vigência.
+export const DIAS_SEMANA = Object.freeze(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']);
+export const ORDEM_SEMANA = Object.freeze([1, 2, 3, 4, 5, 6, 0]);   // segunda a domingo
+const inteiro = v => Number.isInteger(v) ? v : (typeof v === 'string' && /^-?\d+$/.test(v) ? Number(v) : null);
+
+// Coluna horarios_dia do banco ({"6": {carga, almoco, entrada, inicio_almoco}}) → porDia; vazio ou inválido → null.
+export function lerHorariosDia(json) {
+  if (!json || typeof json !== 'object') return null;
+  const out = {};
+  for (const [k, v] of Object.entries(json)) {
+    if (!/^[0-6]$/.test(k) || !v || typeof v !== 'object') continue;
+    out[k] = { carga: inteiro(v.carga), almoco: inteiro(v.almoco), entrada: inteiro(v.entrada), inicioAlmoco: inteiro(v.inicio_almoco) };
+  }
+  return Object.keys(out).length ? out : null;
+}
+// Grupos da tela ([{ dias: [6], carga, almoco, entrada, inicioAlmoco }]) → valor de p_horarios_dia (null sem grupos).
+export function paraHorariosDia(grupos) {
+  const out = {};
+  for (const g of grupos || []) for (const d of g.dias || []) {
+    out[d] = { carga: g.carga, almoco: g.almoco, entrada: g.entrada, inicio_almoco: g.almoco > 0 ? g.inicioAlmoco : null };
+  }
+  return Object.keys(out).length ? out : null;
+}
+const mesmoHorario = (a, b) => a.carga === b.carga && a.almoco === b.almoco && a.entrada === b.entrada
+  && (a.almoco > 0 ? a.inicioAlmoco : null) === (b.almoco > 0 ? b.inicioAlmoco : null);
+// porDia → grupos de dias com o mesmo horário, na ordem de segunda a domingo.
+export function gruposPorDia(porDia) {
+  const grupos = [];
+  for (const d of ORDEM_SEMANA) {
+    const h = porDia?.[d]; if (!h) continue;
+    const g = grupos.find(x => mesmoHorario(x, h));
+    if (g) g.dias.push(d); else grupos.push({ dias: [d], ...h });
+  }
+  return grupos;
+}
+// Horário que vale num dia da semana (0 = domingo): o do dia, se houver, senão o principal.
+export function horarioNoDia(h, dow) {
+  const dia = h?.porDia?.[dow];
+  return dia ? { ...h, ...dia, diferente: true } : { ...h, diferente: false };
+}
+// Maior jornada da vigência (o principal ou algum dia diferente): para o aviso do limite da escala 5×2.
+export const cargaMaximaDaSemana = h => Math.max(h.carga, ...Object.values(h.porDia || {}).map(x => x.carga));
+// "Seg, Qua e Sáb"; dias seguidos viram faixa: "Seg a Sex".
+export function nomesDosDias(dias) {
+  const ord = ORDEM_SEMANA.filter(d => dias.includes(d)), pos = ord.map(d => ORDEM_SEMANA.indexOf(d));
+  if (ord.length >= 3 && pos.every((p, i) => !i || p === pos[i - 1] + 1)) return DIAS_SEMANA[ord[0]] + ' a ' + DIAS_SEMANA[ord.at(-1)];
+  const nomes = ord.map(d => DIAS_SEMANA[d]);
+  return nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes.at(-1) : nomes[0] || '';
+}
+// Um horário em texto: "08:00–12:00 (jornada 04:00, sem almoço)". hora formata os horários do dia.
+export function descreverUmHorario(h, hora = formatHoraDoDia) {
+  const saida = h.entrada + h.carga + h.almoco, inicio = inicioAlmocoNaJornada(h.entrada, h.inicioAlmoco);
+  const almoco = h.almoco > 0 && Number.isInteger(h.inicioAlmoco) ? 'almoço ' + hora(inicio) + '–' + hora(inicio + h.almoco) : 'sem almoço';
+  return hora(h.entrada) + '–' + hora(saida) + ' (jornada ' + formatHHMM(h.carga) + ', ' + almoco + ')';
+}
+// Os dias diferentes em texto, um grupo por item: ["Sáb: 08:00–12:00 (jornada 04:00, sem almoço)"].
+export const descreverHorariosDia = (h, hora = formatHoraDoDia) =>
+  gruposPorDia(h?.porDia).map(g => nomesDosDias(g.dias) + ': ' + descreverUmHorario(g, hora));
+// Texto de um dia para a planilha: "08:00–18:24 · almoço 12:00–14:00 · jornada 08:24" (+ turno, se pegar a noite).
+export function textoDoDia(h) {
+  const saida = h.entrada + h.carga + h.almoco, inicio = inicioAlmocoNaJornada(h.entrada, h.inicioAlmoco), turno = turnoDoHorario(h);
+  return [formatHoraDoDia(h.entrada) + '–' + formatHoraDoDia(saida),
+    h.almoco > 0 && Number.isInteger(h.inicioAlmoco) ? 'almoço ' + formatHoraDoDia(inicio) + '–' + formatHoraDoDia(inicio + h.almoco) : 'sem almoço',
+    'jornada ' + formatHHMM(h.carga), ...(turno && turno.tipo !== 'dia' ? ['turno ' + descreverTurno(turno).toLowerCase()] : [])].join(' · ');
+}
+// Confere os grupos da tela: cada um precisa de dias e de um horário válido; um dia não pode estar em dois grupos.
+export function validarHorariosDia(grupos, regras = JORNADA_REGRAS) {
+  const erros = [], avisos = [], vistos = new Set();
+  (grupos || []).forEach((g, i) => {
+    const nome = g.dias?.length ? nomesDosDias(g.dias) : 'Horário diferente ' + (i + 1);
+    if (!g.dias?.length) erros.push(nome + ': marque pelo menos um dia da semana.');
+    for (const d of g.dias || []) { if (vistos.has(d)) erros.push(DIAS_SEMANA[d] + ' está em mais de um horário diferente.'); vistos.add(d); }
+    const r = validarHorario(g, regras);
+    erros.push(...r.erros.map(m => nome + ': ' + m));
+    avisos.push(...r.avisos.map(m => nome + ': ' + m));
+  });
+  return { erros, avisos };
+}
+
 const dataBR = k => k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(0, 4);
 // Colunas de jornada em texto (extrações e telas). Quando a jornada muda no período, mostra "08:00 → 08:24".
 export function colunasJornada(vigencias) {
@@ -202,6 +284,8 @@ export function colunasJornada(vigencias) {
     inicioAlmoco: campo(h => temAlmoco(h) ? formatHoraDoDia(inicioAlmocoNaJornada(h.entrada, h.inicioAlmoco)) : '—'),
     fimAlmoco: campo(h => temAlmoco(h) ? formatHoraDoDia(inicioAlmocoNaJornada(h.entrada, h.inicioAlmoco) + h.almoco) : '—'),
     saida: campo(h => formatHoraDoDia(h.entrada + h.carga + h.almoco)),
+    // Dias da semana com horário diferente (037), um grupo por linha (" · " quebra a linha na planilha).
+    porDia: campo(h => descreverHorariosDia(h).join(' · ') || '—'),
     vigencia: campo(h => h.padrao ? 'Padrão' : 'desde ' + dataBR(h.vigenteDesde))
   };
 }

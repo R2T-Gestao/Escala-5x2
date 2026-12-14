@@ -102,20 +102,21 @@ test('lista de funcionários com situação e sem campos vazios como undefined',
 });
 
 test('colunas de jornada nas três extrações, depois do gestor (só a jornada atual, sem vigência)', () => {
-  const hours = { jornada: '08:24', almoco: '02:00', entrada: '08:00', inicioAlmoco: '12:00', fimAlmoco: '14:00', saida: '18:24', vigencia: 'desde 04/01/2027' };
+  const hours = { jornada: '08:24', almoco: '02:00', entrada: '08:00', inicioAlmoco: '12:00', fimAlmoco: '14:00', saida: '18:24',
+    porDia: 'Sáb: 08:00–12:00 (jornada 04:00, sem almoço)', vigencia: 'desde 04/01/2027' };
   const hoursOf = () => hours;
-  const expected = ['Jornada', 'Almoço', 'Entrada', 'Início almoço', 'Término almoço', 'Saída'];
-  const values = Object.values(hours).slice(0, 6);
+  const expected = ['Jornada', 'Almoço', 'Entrada', 'Início almoço', 'Término almoço', 'Saída', 'Horário diferente em alguns dias'];
+  const values = Object.values(hours).slice(0, 7);
   const schedule = cycleScheduleSheet({ cycle, employees: [ana], codeAt: () => 'T', dsrOf: () => ({ granted: 9, label: '9 no ciclo', missing: 0 }), hoursOf });
   assertShape(schedule);
-  assert.deepEqual(headersOf(schedule).slice(7, 14), [...expected, 'Ciclo']);
-  assert.deepEqual(schedule.rows[0].slice(7, 13), values);
-  assert.equal(headersOf(schedule)[14], 'Q 16/12');
+  assert.deepEqual(headersOf(schedule).slice(7, 15), [...expected, 'Ciclo']);
+  assert.deepEqual(schedule.rows[0].slice(7, 14), values);
+  assert.equal(headersOf(schedule)[15], 'Q 16/12');
   const [summary] = dsrSummarySheets({ cycle, motiveAt: () => '', hoursOf, entries: [{ employee: ana, summary: { worked: 1, notWorked: 0, holidayOff: 0 },
     dsr: { granted: 9, label: '9 no ciclo', missing: 0, compliant: true, goalMissing: 0 }, dsrDates: [], holidays: [] }] });
   assertShape(summary);
-  assert.deepEqual(headersOf(summary).slice(7, 14), [...expected, 'Ciclo']);
-  assert.deepEqual(summary.rows[0].slice(7, 13), values);
+  assert.deepEqual(headersOf(summary).slice(7, 15), [...expected, 'Ciclo']);
+  assert.deepEqual(summary.rows[0].slice(7, 14), values);
   const list = employeesSheet([ana, beto], hoursOf);
   assertShape(list);
   assert.deepEqual(headersOf(list).slice(7), [...expected, 'Situação']);

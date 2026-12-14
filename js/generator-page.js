@@ -2,7 +2,7 @@
 // filtros, parâmetros, botão Gerar, viabilidade, prévia, ajustes manuais, exportação e publicação; ao gerar, só a
 // configuração da própria modalidade é lida (o fluxo fica em modalidades-escala.js). Comum às duas: o período
 // (ciclo, "Publicar a partir de" e "Feriado = folga geral") e as regras obrigatórias. Também importa a planilha de ativos.
-import { journeys, saveScheduleBatch, importEmployees, mySectors, setDsrRegime } from './data.js?v=ciclo-mes';
+import { journeys, saveScheduleBatch, importEmployees, mySectors, setDsrRegime } from './data.js?v=jornada-dia';
 import { deFerias } from './ferias.js?v=ferias';
 import { MODELS, parseOps, buildPeriodDays, validateSchedule, toJourneyItems, chunkByEmployee, compareSchedules, isWork, dateKey } from './scheduler.js?v=semana-14';
 import { DIAS_SEMANA, MODOS_COBERTURA, SINAL_COBERTURA, PRIORIDADES, CONSECUTIVAS, normalizarCobertura, aplicarDiasUteis,

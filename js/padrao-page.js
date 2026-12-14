@@ -2,7 +2,7 @@
 // Regras e projeção ficam em padrao-escala.js; aqui só a interface.
 import { DIAS_SEMANA, PADRAO_REGRAS, PADRAO_SUGERIDO, normalizarDias, validarPadrao, descreverPadrao, ciclosFuturos,
   projetarPadrao, prepararPublicacao } from './padrao-escala.js?v=semana-14';
-import { journeys, saveSchedulePattern, saveScheduleBatch } from './data.js?v=ciclo-mes';
+import { journeys, saveSchedulePattern, saveScheduleBatch } from './data.js?v=jornada-dia';
 import { deFerias } from './ferias.js?v=ferias';
 import { chunkByEmployee, dateKey } from './scheduler.js?v=semana-14';
 import { getDsrPolicy } from './schedule-policy.js?v=ciclo-14';

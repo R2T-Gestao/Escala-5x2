@@ -45,8 +45,12 @@ export const managers = async () => check(await db.from('gestores').select('id,n
 export const setManager = (employeeId, managerId) =>
   db.rpc('definir_gestor', { p_funcionario: employeeId, p_gestor: managerId }).then(check);
 // Migração 021: jornada de horário por funcionário, com vigência (minutos inteiros).
-export const workHours = () => all('horarios_jornada', 'id,funcionario_id,vigente_desde,carga_min,almoco_min,entrada_min,inicio_almoco_min,atualizado_em',
-  q => q.order('funcionario_id').order('vigente_desde').order('id'));
+// Migração 037: horarios_dia (horário diferente em alguns dias da semana). Sem a 037, a coluna não existe e a leitura
+// repete sem ela (todos os dias com o horário principal).
+const HOURS_COLUMNS = 'id,funcionario_id,vigente_desde,carga_min,almoco_min,entrada_min,inicio_almoco_min,atualizado_em';
+const hoursQuery = q => q.order('funcionario_id').order('vigente_desde').order('id');
+export const workHours = () => all('horarios_jornada', HOURS_COLUMNS + ',horarios_dia', hoursQuery)
+  .catch(error => { if (error?.code === '42703' || /horarios_dia/.test(error?.message || '')) return all('horarios_jornada', HOURS_COLUMNS, hoursQuery); throw error; });
 export const saveWorkHours = payload => db.rpc('salvar_horario_jornada', payload).then(check);
 export const removeWorkHours = id => db.rpc('remover_horario_jornada', { p_id: id }).then(check);
 // Migração 023: padrão de escala (dias da semana de trabalho) por funcionário.

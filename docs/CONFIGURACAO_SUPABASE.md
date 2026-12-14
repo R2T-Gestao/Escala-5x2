@@ -185,6 +185,19 @@ Permite cadastrar na página Jornada quem entra num dia e sai no outro (ex.: ent
 
 Sem a 036, o site mostra a saída do dia seguinte, mas o banco recusa ao salvar. Para desfazer: `sql/036_rollback.sql`.
 
+## Migração 037 — horário diferente em alguns dias da semana
+
+Permite cadastrar na página Jornada um horário diferente para alguns dias da semana (ex.: sábado com entrada 08:00 e jornada de 04:00). Os outros dias seguem o horário principal.
+
+- `horarios_jornada` ganha a coluna opcional `horarios_dia` (os dias com horário próprio). Cada dia passa pelas mesmas regras do horário principal (jornada até 10h, intervalo da CLT).
+- `salvar_horario_jornada` ganha o parâmetro opcional `p_horarios_dia`.
+- A extração da escala do ciclo ganha a aba **Jornada por dia** (segunda a domingo) e a coluna "Horário diferente em alguns dias".
+
+1. No **SQL Editor**, execute `sql/037_jornada_por_dia.sql` inteiro (precisa da 021). Não altera os dados gravados.
+2. Rode `sql/admin/verificar_migracoes.sql`: a coluna `037_jornada_por_dia` fica `true`.
+
+Sem a 037, o site continua salvando a jornada normal; só o horário diferente por dia fica indisponível (aparece um aviso ao salvar). Para desfazer: `sql/037_rollback.sql` (apaga os horários diferentes gravados).
+
 ## Correção de erro `column "empresa_id" does not exist`
 
 Se os scripts 007–010 já foram aplicados, mas gravar uma jornada apresenta esse erro, execute **somente `sql/011_compatibilidade_banco_legado.sql`**, inteiro, no SQL Editor. Ele corrige funções para funcionar com ou sem a estrutura opcional de empresa/horários. Não adiciona colunas, não troca de banco e não regrava funcionários ou jornadas. Depois, atualize o site e repita a operação. Não é necessário reaplicar os scripts de criação de tabelas para resolver esse erro.

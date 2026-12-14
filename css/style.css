@@ -983,6 +983,28 @@ button.link:hover { background: none; text-decoration-color: currentColor; }
 .hours-turno.noite, .hours-turno.misto { background: #ece9fb; color: #4b3f99; }
 [data-theme="dark"] .hours-calc.noite { border-color: #9d93e0; color: #c9c2ff; }
 [data-theme="dark"] .hours-turno.noite, [data-theme="dark"] .hours-turno.misto { background: #2e2a55; color: #c9c2ff; }
+/* Horário diferente em alguns dias da semana (037): um bloco por grupo, com os dias em botões de marcar. */
+.hours-days { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--bd); }
+.hours-days-head { display: grid; gap: 2px; }
+.hours-days-head b { color: var(--navy); font-size: 14px; }
+.hours-days-head small { color: var(--mut); font-size: 12px; }
+.hours-days > button { justify-self: start; }
+.hours-day-group { margin: 0; padding: 12px; border: 1px solid var(--bd); border-radius: 10px; background: var(--soft); }
+.hours-day-group legend { padding: 0 6px; color: var(--navy); font-size: 12px; font-weight: 800; }
+.hours-day-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.hours-day-rm { flex: none; margin-left: auto; }
+.hours-day-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.hours-chip { display: inline-flex; margin: 0; cursor: pointer; }
+.hours-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.hours-chip span { min-width: 44px; padding: 6px 10px; border: 1px solid var(--bd); border-radius: 999px; background: var(--card, #fff); color: var(--tx); font-size: 12px; font-weight: 800; text-align: center; }
+.hours-chip input:checked + span { border-color: var(--navy); background: var(--navy); color: #fff; }
+.hours-chip input:focus-visible + span { outline: 2px solid var(--navy); outline-offset: 2px; }
+.hours-chip input:disabled + span { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
+.hours-day-calc { margin: 0; color: var(--navy); font-size: 12px; font-weight: 700; }
+.hours-day-calc:empty { display: none; }
+.hours-table tr.has-dias > * { border-bottom: 0; }
+.hours-table tr.hours-dias-row td { padding-top: 0; color: var(--tbt, var(--navy)); font-size: 11.5px; font-weight: 700; }
+.journey-summary-table small.js-por-dia { display: block; color: var(--mut); font-size: 10.5px; font-weight: 600; white-space: normal; }
 .hours-calc { display: block; padding: 9px 11px; border: 1px dashed var(--bd); border-radius: 9px; background: var(--soft); color: var(--navy); font-weight: 800; font-variant-numeric: tabular-nums; }
 .hours-target { margin: 4px 0 0; color: var(--mut); font-size: 12.5px; }
 .hours-msgs { display: grid; gap: 6px; margin-top: 12px; }
