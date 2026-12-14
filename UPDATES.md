@@ -1,5 +1,9 @@
 # Atualizações
 
+## 2026-12-14 — Jornada: filtro por cidade
+
+- Na página **Jornada**, a lista de funcionários ganhou o filtro **Cidade** (município do cadastro), entre Setor e Gestor. Como os outros, marca 1 ou mais cidades, mostra quantas pessoas há em cada uma e se ajusta aos demais filtros. Quem não tem cidade no cadastro aparece em "Sem município".
+
 ## 2026-12-14 — Diretoria: só as visões Tabela e Semanal
 
 - No login da **diretoria**, a página **Escalas** mostra só as visões **Tabela** e **Semanal**. O botão **Mensal** não aparece; se a visão estava em Mensal, abre na Tabela.

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=jornada-dia">
+<link rel="stylesheet" href="./css/style.css?v=jornada-cidade">
 </head>
 <body>
 <header>
@@ -190,7 +190,7 @@
     <div class="page-heading"><div><span class="eyebrow">Equipe</span><h2>Jornada de trabalho</h2><p>Informe a jornada diária, o almoço, a entrada e o início do almoço. O término do almoço e a saída são calculados.</p></div><div class="page-heading-actions"><span id="hoursCount" class="page-count"></span></div></div>
     <div id="hoursNotice"></div>
     <div class="management-layout hours-layout">
-      <section class="panel management-panel"><div class="panel-heading"><div><span class="eyebrow">Funcionários</span><h3>Jornada vigente hoje</h3></div></div><div class="employee-filters hours-filters hours-filters-3"><div><label for="hSearch">Nome</label><input id="hSearch" type="search" placeholder="Nome ou matrícula" autocomplete="off"></div><div><span class="ms-title">Função</span><div id="hRole"></div></div><div><span class="ms-title">Setor</span><div id="hSector"></div></div><div><span class="ms-title">Gestor</span><div id="hManager"></div></div><div class="hours-bulk"><label id="hAllWrap" class="gen-check"><input type="checkbox" id="hAll"> Selecionar todos os exibidos</label><span id="hSelCount" class="hours-sel"></span></div></div><div id="hList" class="hours-list" role="region" aria-label="Jornada por funcionário" tabindex="0"></div></section>
+      <section class="panel management-panel"><div class="panel-heading"><div><span class="eyebrow">Funcionários</span><h3>Jornada vigente hoje</h3></div></div><div class="employee-filters hours-filters hours-filters-3 hours-filters-4"><div><label for="hSearch">Nome</label><input id="hSearch" type="search" placeholder="Nome ou matrícula" autocomplete="off"></div><div><span class="ms-title">Função</span><div id="hRole"></div></div><div><span class="ms-title">Setor</span><div id="hSector"></div></div><div><span class="ms-title">Cidade</span><div id="hCity"></div></div><div><span class="ms-title">Gestor</span><div id="hManager"></div></div><div class="hours-bulk"><label id="hAllWrap" class="gen-check"><input type="checkbox" id="hAll"> Selecionar todos os exibidos</label><span id="hSelCount" class="hours-sel"></span></div></div><div id="hList" class="hours-list" role="region" aria-label="Jornada por funcionário" tabindex="0"></div></section>
       <section class="panel management-panel form-panel" id="hoursFormPanel"><div class="panel-heading"><div><span class="eyebrow">Configuração</span><h3>Jornada de horário</h3><p id="hTarget" class="hours-target"></p></div></div>
         <div class="form-grid hours-grid">
           <div><label for="hCarga">Jornada diária</label><input id="hCarga" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off"></div>
@@ -265,6 +265,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=diretoria-sem-mensal"></script>
+<script type="module" src="./js/app.js?v=jornada-cidade"></script>
 </body>
 </html>

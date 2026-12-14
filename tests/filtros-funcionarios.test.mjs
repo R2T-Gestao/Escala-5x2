@@ -47,8 +47,12 @@ test('Jornada e Padrão usam os mesmos filtros: nome, função, setor e gestor (
   for (const id of ['hSearch', 'hRole', 'hSector', 'hManager', 'ptSearch', 'ptRole', 'ptSector', 'ptManager']) assert.match(html, new RegExp(`id="${id}"`));
   assert.doesNotMatch(html, /id="(h|pt)Cost"/);
   for (const file of ['jornada-page.js', 'padrao-page.js'])
-    assert.match(readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8'), /createNameMultiFilters\(\{ name: '#\w+', role: '#\w+', sector: '#\w+', manager: '#\w+' \}/);
+    assert.match(readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8'), /createNameMultiFilters\(\{ name: '#\w+', role: '#\w+', sector: '#\w+', (city: '#\w+', )?manager: '#\w+' \}/);
   for (const id of ['hRole', 'hSector', 'hManager', 'ptRole', 'ptSector', 'ptManager']) assert.match(html, new RegExp(`<div id="${id}"></div>`), id + ' vira lista de marcar');
+  // Jornada também filtra por cidade (município do cadastro), entre Setor e Gestor.
+  assert.match(html, /<span class="ms-title">Setor<\/span><div id="hSector"><\/div><\/div><div><span class="ms-title">Cidade<\/span><div id="hCity"><\/div><\/div><div><span class="ms-title">Gestor<\/span>/);
+  assert.match(readFileSync(new URL('../js/jornada-page.js', import.meta.url), 'utf8'), /sector: '#hSector', city: '#hCity', manager: '#hManager'/);
+  assert.match(readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), /jornada-page\.js\?v=jornada-cidade/);
 });
 
 test('marcar 1 ou mais: cada filtro aceita várias opções (vazio = todos) e o funcionário vira filtro', () => {

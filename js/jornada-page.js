@@ -73,8 +73,8 @@ export function initHoursPage({ state, refresh, toast, explain }) {
     update();
   };
   const activeEmps = () => state().emps.filter(e => e.ativo);
-  // Filtros: nome (ou matrícula) e função, setor e gestor de marcar 1 ou mais, que se ajustam entre si (filtros-funcionarios.js).
-  const filters = createNameMultiFilters({ name: '#hSearch', role: '#hRole', sector: '#hSector', manager: '#hManager' }, () => renderList());
+  // Filtros: nome (ou matrícula) e função, setor, cidade e gestor de marcar 1 ou mais, que se ajustam entre si (filtros-funcionarios.js).
+  const filters = createNameMultiFilters({ name: '#hSearch', role: '#hRole', sector: '#hSector', city: '#hCity', manager: '#hManager' }, () => renderList());
   const shownEmps = () => filters.apply(activeEmps());
 
   function update() {
