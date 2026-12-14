@@ -113,5 +113,5 @@ test('página de escalas: sem o aviso e sem a tabela "Regras quebradas"; nomes s
   // Tabela: o nome não fica vermelho com DSR pendente (sem a classe dsr-pending) e a ordem é a da lista.
   assert.doesNotMatch(app, /dsr-pending|pendingFirst|Falta ajustar o DSR do ciclo/);
   assert.match(app, /const tEmps=viewEmps\(\);/);
-  assert.match(app, /h\+='<td class="dsr-col" title="'\+esc\(an\.dsr\.granted\+' DSR no ciclo'\)\+'">'/);
+  assert.match(app, /h\+='<td class="dsr-col" title="'\+esc\(wDsr\+' DSR nas semanas de '/);
 });

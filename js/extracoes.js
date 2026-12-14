@@ -48,7 +48,7 @@ const hoursCells = (hoursOf, e) => { if (!hoursOf) return []; const h = hoursOf(
  * Cada dia traz T, D (DSR, inclusive o automático da tela), F (férias) ou FE.
  */
 // fullWeeks: colunas de segunda a domingo das semanas que o ciclo toca (como a Tabela da tela); os dias fora do ciclo
-// saem em cinza (muted) e não entram no DSR do ciclo.
+// saem em cinza (muted); a coluna "DSR semanas" conta os DSR de todas essas semanas (dsrOf de app.js).
 export function cycleScheduleSheet({ cycle, employees, codeAt, dsrOf, hoursOf, fullWeeks = false }) {
   const days = fullWeeks ? cycleWeekDays(cycle) : cycleDays(cycle), label = cycleLabel(cycle);
   const outside = d => +d < +cycle.start || +d > +cycle.end;
@@ -56,7 +56,7 @@ export function cycleScheduleSheet({ cycle, employees, codeAt, dsrOf, hoursOf, f
     { header: 'Matrícula', width: 13 }, { header: 'Funcionário', width: 36 }, { header: 'Sexo', width: 7, center: true },
     { header: 'Função', width: 22 }, { header: 'Setor', width: 34 }, { header: 'Cidade', width: 22 }, { header: 'Gestor', width: 28 }, ...hoursColumns(hoursOf), { header: 'Ciclo', width: 25 },
     ...days.map(d => ({ header: `${SHEET_WEEKDAY[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`, width: 11, center: true, wrap: true, tones: CODE_TONES, otherTone: REST_TONE, ...(outside(d) ? { muted: true } : {}) })),
-    { header: 'DSR ciclo', width: 11, center: true }, { header: 'Mínimo DSR', width: 15, center: true }, { header: 'Faltam', width: 9, center: true }
+    { header: fullWeeks ? 'DSR semanas' : 'DSR ciclo', width: 11, center: true }, { header: 'Mínimo DSR', width: 15, center: true }, { header: 'Faltam', width: 9, center: true }
   ];
   const rows = employees.map(e => {
     const dsr = dsrOf(e);

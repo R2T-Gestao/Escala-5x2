@@ -1,5 +1,5 @@
 // Extração da escala do ciclo com as mesmas datas da Tabela da tela: semanas completas de segunda a domingo.
-// Os dias fora do ciclo saem em cinza e não entram no DSR do ciclo.
+// Os dias fora do ciclo saem em cinza; a coluna "DSR semanas" conta os DSR de todas as semanas mostradas.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -28,16 +28,21 @@ test('escala do ciclo com fullWeeks: colunas de segunda a domingo; fora do ciclo
   assert.equal(days.at(-1).header, 'D 21/02');
   assert.deepEqual(days.filter(c => c.muted).map(c => c.header), ['S 11/01', 'T 12/01', 'Q 13/01', 'Q 14/01', 'S 15/01', 'T 16/02', 'Q 17/02', 'Q 18/02', 'S 19/02', 'S 20/02', 'D 21/02']);
   assert.equal(sheet.rows[0][sheet.columns.indexOf(days[0])], 'T');
+  // Com as semanas completas, o DSR é o de todas as semanas mostradas ("DSR semanas").
+  assert.ok(sheet.columns.some(c => c.header === 'DSR semanas'));
+  assert.equal(sheet.rows[0][sheet.columns.findIndex(c => c.header === 'DSR semanas')], 9);
   // Sem a opção, continua só o ciclo.
   const only = cycleScheduleSheet({ cycle, employees: [ana], codeAt: () => '', dsrOf: () => ({ granted: 0, label: '', missing: 0 }) });
   assert.equal(only.columns.filter(c => /^[A-Z] \d\d\/\d\d$/.test(c.header)).length, 31);
+  assert.ok(only.columns.some(c => c.header === 'DSR ciclo'));
 });
 
 test('app: extração da escala usa fullWeeks e explica as colunas em cinza; Excel pinta o cabeçalho de fora do ciclo', () => {
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   const ex = readFileSync(new URL('../js/extracoes.js', import.meta.url), 'utf8');
   assert.match(app, /hoursOf:hoursColumnsNow,fullWeeks:true\}\)/);
-  assert.match(app, /Colunas em cinza = fora do ciclo, só completam a semana e não entram no DSR do ciclo\./);
+  assert.match(app, /Colunas em cinza = fora do ciclo, só completam a semana\. A coluna "DSR semanas" e o DSR do Resumo do período contam os DSR de todas as semanas mostradas, inclusive esses dias\./);
+  assert.match(app, /dsrOf:e=>\(\{\.\.\.cycleAnalysis\(e,cycle\)\.dsr,granted:weeksDsrCount\(e,cycle\)\}\)/);
   assert.match(ex, /if \(c\.muted\) \{ const cell = ws\.getCell\(headerRow, i \+ 1\); cell\.fill = fill\(MUTED_HEAD\[0\]\);/);
   assert.match(ex, /else if \(c\.muted\) \{ cell\.fill = fill\(MUTED\[0\]\);/);
 });
