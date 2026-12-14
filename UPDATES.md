@@ -1,5 +1,11 @@
 # Atualizações
 
+## 2026-12-14 — Gerar escala: prévia com as semanas completas
+
+- Na prévia do **Gerar escala** (Escala automática e Padrão de grupo), a grade agora mostra as semanas completas, de segunda a domingo, como a Tabela da página Escalas. Antes ela mostrava só os dias do ciclo (16 a 15), e a última semana parecia não ter folga.
+- Os dias fora do ciclo que completam a primeira e a última semana aparecem hachurados, com o que já está gravado ou o que a geração considerou para fechar as 2 folgas da semana. Por exemplo, no ciclo de 14/12/2026 a 15/01/2027, com "Priorizar folgas no sábado e domingo", o sábado 16 e o domingo 17/01 aparecem como DSR.
+- Esses dias são só para conferência: não podem ser editados nem são publicados com o ciclo. As folgas da semana que cruza a borda são publicadas no ciclo vizinho, como antes.
+
 ## 2026-12-14 — Menos uso do banco: leitura mais rápida e recarga só quando algo muda
 
 - **Migração 035** (`sql/035_leitura_rapida_tabelas.sql`, aplicar no SQL Editor do Supabase): as tabelas de horários, padrões, férias e regra de DSR por funcionário passam a conferir a permissão uma vez por consulta, como os lançamentos desde a 029. Antes, cada linha conferia o perfil, o setor e o gestor, e uma leitura dessas tabelas pequenas levava perto de 1 segundo. Quem vê o quê não muda.
