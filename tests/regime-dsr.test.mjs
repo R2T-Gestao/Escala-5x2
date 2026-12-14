@@ -160,7 +160,7 @@ test('tela Gerar escala: a regra de DSR em cada modalidade, usada na geração, 
   assert.match(js, /M\.regime = regime; M\.policy = policy; M\.cicloInicio = dateKey\(cycle\.start\);/);
   assert.match(js, /cycleTarget: M\.res\.target, policy: M\.policy \}\)/);
   assert.match(js, /analisarPadrao\(GP\.padrao, \{ semanal: regimeDe\('gp'\) === 'semanal' \}\)/);
-  assert.match(js, /generationTarget\(cycle\.start, cycle\.end, policyDoRegime\(regimeDe\('gp'\)\)\)/);
+  assert.match(js, /generationTarget\(grade\.start, grade\.end, policyDoRegime\(regimeDe\('gp'\)\)\)/);
   // A fórmula só aparece no regime compensatório; 2 folgas por semana mostra os sábados e domingos do ciclo.
   assert.match(js, /<b>Regime compensatório\$\{desde\}:<\/b> \$\{cycleDays\} dias × 2 ÷ 7 = \$\{br\(formula\)\} → <b>\$\{res\.target\}<\/b> DSR por pessoa/);
   assert.match(js, /<b>2 folgas por semana\$\{desde\}:<\/b> \$\{sabados\} sábados \+ \$\{domingos\} domingos → <b>\$\{res\.target\}<\/b> DSR por pessoa/);
