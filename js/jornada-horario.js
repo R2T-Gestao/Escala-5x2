@@ -1,5 +1,7 @@
 // Jornada de horário: regras de cálculo e validação centralizadas (módulo puro, sem DOM).
 // Todos os valores são minutos inteiros: durações (jornada, almoço) e horários do dia (00:00 = 0, 23:59 = 1439).
+// Jornada que vira a noite (migração 036): a saída pode passar da meia-noite (dia seguinte), e um início de almoço
+// gravado com horário menor ou igual ao da entrada é o do dia seguinte (entrada 20:00, almoço 01:00).
 // O banco (migração 021, public.horario_jornada_erro) repete as mesmas regras de bloqueio.
 
 export const JORNADA_REGRAS = Object.freeze({
@@ -44,14 +46,81 @@ export function formatDuracao(minutes) {
 
 export const horarioPadrao = (regras = JORNADA_REGRAS) => ({ ...regras.padrao });
 
+// Horário do dia em 12 horas, com AM (00:00 a 11:59) e PM (12:00 a 23:59): 0 → 12:00 AM, 720 → 12:00 PM, 1200 → 08:00 PM.
+export function para12h(minutes) {
+  if (!Number.isInteger(minutes) || minutes < 0) return { texto: '', periodo: 'AM' };
+  const dia = minutes % (24 * 60), h = Math.floor(dia / 60);
+  return { texto: pad(h % 12 || 12) + ':' + pad(dia % 60), periodo: h < 12 ? 'AM' : 'PM' };
+}
+// "08:00" + "PM" → 1200; "12:30" + "AM" → 30. Hora de 1 a 12; devolve null quando não é um horário válido.
+export function de12h(texto, periodo) {
+  const minutos = parseHHMM(texto);
+  if (minutos === null) return null;
+  const h = Math.floor(minutos / 60);
+  if (h < 1 || h > 12) return null;
+  return (h % 12 + (periodo === 'PM' ? 12 : 0)) * 60 + minutos % 60;
+}
+// 1200 → "08:00 PM".
+export const formatAmPm = minutes => { const { texto, periodo } = para12h(minutes); return texto ? texto + ' ' + periodo : ''; };
+// Horário com AM/PM e a marca do dia seguinte: 1560 → "02:00 AM (dia seguinte)".
+export const horaAmPm = (minutes, sufixo = ' (dia seguinte)') => Number.isInteger(minutes) && minutes >= 0 ? formatAmPm(minutes) + (minutes >= 24 * 60 ? sufixo : '') : '';
+
+// "824" → "08:24", "8" → "08:00", "8:5" fica como está (inválido). Mantém o que não reconhece.
+export function normalizeHHMM(text) {
+  const value = String(text || '').trim();
+  if (/^\d{1,2}$/.test(value)) return pad(Number(value)) + ':00';
+  if (/^\d{3,4}$/.test(value)) return pad(Number(value.slice(0, -2))) + ':' + value.slice(-2);
+  const match = /^(\d{1,2})[:h](\d{2})$/i.exec(value);
+  return match ? pad(Number(match[1])) + ':' + match[2] : value;
+}
+
+// Campo de 12 horas ao sair: "20:00" (24 horas) vira "08:00" com PM; "00:30" vira "12:30" com AM; "8" vira "08:00".
+export function normalize12h(text, periodo) {
+  const value = normalizeHHMM(text), min = parseHHMM(value);
+  if (min === null || min >= 24 * 60) return { texto: value, periodo };
+  const h = Math.floor(min / 60);
+  if (h >= 1 && h <= 12) return { texto: value, periodo };
+  return para12h(min);
+}
+
+// Horário noturno (CLT, art. 73, § 2º): das 22h às 5h. Minutos de trabalho nessa faixa (o almoço não conta) e o turno:
+// 'dia' (nada no horário noturno), 'noite' (tudo) ou 'misto'.
+export const HORARIO_NOTURNO = Object.freeze({ inicio: 22 * 60, fim: 5 * 60 });
+export function turnoDoHorario({ carga, almoco, entrada, inicioAlmoco }) {
+  if (![carga, almoco, entrada].every(Number.isInteger) || carga <= 0) return null;
+  const saida = entrada + carga + almoco, temAlmoco = almoco > 0 && Number.isInteger(inicioAlmoco);
+  const inicio = temAlmoco ? inicioAlmocoNaJornada(entrada, inicioAlmoco) : null;
+  const trechos = temAlmoco ? [[entrada, inicio], [inicio + almoco, saida]] : [[entrada, saida]];
+  const faixas = [];
+  // A faixa noturna se repete a cada dia (até 2 dias, para saídas depois da meia-noite).
+  for (let d = 0; d <= 1; d++) faixas.push([d * 1440, d * 1440 + HORARIO_NOTURNO.fim], [d * 1440 + HORARIO_NOTURNO.inicio, (d + 1) * 1440]);
+  let noturnos = 0;
+  for (const [a, b] of trechos) for (const [x, y] of faixas) noturnos += Math.max(0, Math.min(b, y) - Math.max(a, x));
+  const trabalhados = trechos.reduce((n, [a, b]) => n + Math.max(0, b - a), 0);
+  return { noturnos, tipo: noturnos === 0 ? 'dia' : noturnos >= trabalhados ? 'noite' : 'misto' };
+}
+export function descreverTurno(turno) {
+  if (!turno) return '—';
+  return turno.tipo === 'dia' ? 'Dia' : turno.tipo === 'noite' ? 'Noite' : 'Dia e noite (' + formatDuracao(turno.noturnos) + ' entre 22h e 5h)';
+}
+
+// Início do almoço contado a partir da meia-noite do dia da entrada: horário menor ou igual ao da entrada é do dia seguinte.
+export const inicioAlmocoNaJornada = (entrada, inicioAlmoco) =>
+  Number.isInteger(inicioAlmoco) && Number.isInteger(entrada) && inicioAlmoco <= entrada ? inicioAlmoco + 24 * 60 : inicioAlmoco;
+
 // Término do almoço = início + intervalo; saída = entrada + jornada + intervalo (o almoço não conta como trabalho).
+// Os dois podem passar de 1440 (dia seguinte).
 export function calcularHorario({ carga, almoco, entrada, inicioAlmoco }) {
   const valid = [carga, almoco, entrada].every(Number.isInteger);
   return {
-    fimAlmoco: valid && almoco > 0 && Number.isInteger(inicioAlmoco) ? inicioAlmoco + almoco : null,
+    fimAlmoco: valid && almoco > 0 && Number.isInteger(inicioAlmoco) ? inicioAlmocoNaJornada(entrada, inicioAlmoco) + almoco : null,
     saida: valid ? entrada + carga + almoco : null
   };
 }
+
+// Horário do dia com a marca do dia seguinte: 480 → "08:00"; 1560 → "02:00 (+1 dia)".
+export const formatHoraDoDia = (minutes, sufixo = ' (+1 dia)') =>
+  !Number.isInteger(minutes) || minutes < 0 ? '' : formatHHMM(minutes % (24 * 60)) + (minutes >= 24 * 60 ? sufixo : '');
 
 // Erros impedem salvar; avisos permitem salvar e precisam ser exibidos.
 export function validarHorario(horario, regras = JORNADA_REGRAS) {
@@ -71,11 +140,8 @@ export function validarHorario(horario, regras = JORNADA_REGRAS) {
   if (erros.length) return { erros, avisos, ...calcularHorario(horario) };
 
   const { fimAlmoco, saida } = calcularHorario(horario);
-  if (almoco > 0) {
-    if (inicioAlmoco <= entrada) erros.push('O almoço deve começar depois da entrada (' + formatHHMM(entrada) + ').');
-    else if (inicioAlmoco >= entrada + carga) erros.push('O almoço deve começar antes de completar a jornada: com entrada às ' + formatHHMM(entrada) + ' e jornada de ' + formatHHMM(carga) + ', o início do almoço deve ser antes de ' + formatHHMM(entrada + carga) + '.');
-  }
-  if (saida >= regras.minutosNoDia) erros.push('A saída passaria da meia-noite (' + formatHHMM(saida) + '). Antecipe a entrada ou reduza a jornada ou o almoço.');
+  // Saída depois da meia-noite é permitida (dia seguinte). O almoço tem de cair dentro da jornada.
+  if (almoco > 0 && inicioAlmocoNaJornada(entrada, inicioAlmoco) >= entrada + carga) erros.push('O almoço deve começar antes de completar a jornada: com entrada às ' + horaAmPm(entrada) + ' e jornada de ' + formatHHMM(carga) + ', o início do almoço deve ser antes de ' + horaAmPm(entrada + carga) + '.');
   const minimo = regras.intervaloMinimo.find(r => carga > r.acimaDe);
   if (minimo && almoco < minimo.minimo) erros.push('Jornada acima de ' + formatDuracao(minimo.acimaDe) + ' exige intervalo de pelo menos ' + formatDuracao(minimo.minimo) + ' (' + minimo.artigo + ').');
 
@@ -133,9 +199,9 @@ export function colunasJornada(vigencias) {
     jornada: campo(h => formatHHMM(h.carga)),
     almoco: campo(h => formatHHMM(h.almoco)),
     entrada: campo(h => formatHHMM(h.entrada)),
-    inicioAlmoco: campo(h => temAlmoco(h) ? formatHHMM(h.inicioAlmoco) : '—'),
-    fimAlmoco: campo(h => temAlmoco(h) ? formatHHMM(h.inicioAlmoco + h.almoco) : '—'),
-    saida: campo(h => formatHHMM(h.entrada + h.carga + h.almoco)),
+    inicioAlmoco: campo(h => temAlmoco(h) ? formatHoraDoDia(inicioAlmocoNaJornada(h.entrada, h.inicioAlmoco)) : '—'),
+    fimAlmoco: campo(h => temAlmoco(h) ? formatHoraDoDia(inicioAlmocoNaJornada(h.entrada, h.inicioAlmoco) + h.almoco) : '—'),
+    saida: campo(h => formatHoraDoDia(h.entrada + h.carga + h.almoco)),
     vigencia: campo(h => h.padrao ? 'Padrão' : 'desde ' + dataBR(h.vigenteDesde))
   };
 }

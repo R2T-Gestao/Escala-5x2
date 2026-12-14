@@ -1,5 +1,13 @@
 # Atualizações
 
+## 2026-12-14 — Jornada: horário com AM/PM, turno e saída no dia seguinte
+
+- Na página **Jornada**, a entrada e o início do almoço agora têm AM (manhã, 00h às 11h59; 12:00 AM é meia-noite) ou PM (tarde e noite, 12h às 23h59; 12:00 PM é meio-dia) ao lado. Quem digitar no formato 24 horas (ex.: 20:00) vê o campo virar 08:00 PM ao sair dele.
+- O término do almoço e a saída também aparecem com AM/PM, e a lista e as vigências ganharam a coluna **Turno**: Dia, Noite ou Dia/noite (trabalho entre 22h e 5h, CLT art. 73).
+- Jornada que vira a noite: a saída pode passar da meia-noite e aparece como "dia seguinte" (ex.: entrada 12:00 PM, jornada 10:00 e almoço 02:00 → saída 12:00 AM do dia seguinte). O almoço também pode cair depois da meia-noite: um início de almoço com horário menor que o da entrada é do dia seguinte.
+- Na página Escalas e nas extrações, horários do dia seguinte saem com "(+1 dia)".
+- **Banco:** para salvar essas jornadas, aplique `sql/036_jornada_noturna.sql` no Supabase (passo a passo em `docs/CONFIGURACAO_SUPABASE.md`). Sem ela, o site mostra a saída do dia seguinte, mas o banco recusa ao salvar. A jornada continua limitada a 10h.
+
 ## 2026-12-14 — Gerar escala: a semana completa entra na geração e na publicação
 
 - No **Gerar escala** (Escala automática e Padrão de grupo), os dias fora do ciclo que completam a primeira e a última semana (segunda a domingo) agora entram na geração, na contagem de folgas, nos ajustes manuais e na publicação. Antes eles só apareciam na prévia.
