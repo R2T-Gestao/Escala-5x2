@@ -1,5 +1,12 @@
 # Atualizações
 
+## 2026-12-14 — Tabela: DSR contado nas semanas completas
+
+- Na página **Escalas**, visão **Tabela**, a coluna de DSR (agora **DSR semanas**) conta os DSR de todas as semanas mostradas, de segunda a domingo, inclusive os dias fora do ciclo que completam a primeira e a última semana. Antes contava só os dias do ciclo (16 a 15). Ex.: no ciclo de 14/12/2026 a 15/01/2027, um DSR em 16 ou 17/01 agora entra na conta.
+- O **Resumo do período** (a tabela embaixo da escala) usa a mesma contagem na coluna DSR. As outras colunas (Trabalho, Feriado, Férias) continuam contando só os dias do ciclo.
+- Ao passar o mouse na coluna, aparece também quantos desses DSR estão dentro do ciclo.
+- **Excel** da escala do ciclo: a coluna "DSR semanas" da aba Escala do ciclo e a coluna DSR da aba Resumo do período usam a mesma contagem.
+
 ## 2026-12-14 — Jornada: horário diferente em alguns dias da semana
 
 - Na página **Jornada**, o novo bloco **Horário diferente em alguns dias** permite dar a alguns dias da semana um horário próprio (ex.: sábado com entrada 07:00 AM e jornada de 04:00, sem almoço). Os dias não marcados seguem o horário principal. Dá para ter mais de um grupo (ex.: sábado de um jeito, domingo de outro).

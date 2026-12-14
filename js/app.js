@@ -9,7 +9,7 @@ import { validateMonthlyDsrWork, validateWeeklyDsrWork, validateWeeklyDsrMax, va
 import { periodRanges, cycleStartingIn, cycleFor, setDsrPolicy, getDsrPolicy, activeCycleTarget, policyFor, setRegimesFuncionarios, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor, holidayOf, setCompanyHolidays } from './holidays.js?v=20261205-1';
 import { initGenerator } from './generator-page.js?v=jornada-dia';
-import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=jornada-dia';
+import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=dsr-semanas';
 import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
 import { initHoursPage } from './jornada-page.js?v=jornada-dia';
 import { initPatternPage } from './padrao-page.js?v=jornada-dia';
@@ -170,6 +170,10 @@ const weekDsr=e=>cycleAnalysis(e,extractCycle()).dsr.weeks.filter(w=>!w.vacation
   let n=0;for(let d=w.start;+d<=+w.end;d=add(d,1))if(SHEET_CODE[info(e,d).c.split(' ')[0]]==='D')n++;
   return {start:w.start,end:w.end,n};
 });
+// DSR das semanas completas (segunda a domingo) que o ciclo toca, como aparecem na Tabela: conta o D lançado e o D
+// automático em todos os dias mostrados, inclusive os de fora do ciclo que completam a primeira e a última semana.
+const cycleWeeksRange=cycle=>({start:add(cycle.start,-mondayOffset(cycle.start)),end:add(cycle.end,6-mondayOffset(cycle.end))});
+const weeksDsrCount=(e,cycle)=>{const r=cycleWeeksRange(cycle);let n=0;for(let d=r.start;+d<=+r.end;d=add(d,1))if(SHEET_CODE[info(e,d).c.split(' ')[0]]==='D')n++;return n};
 // Mínimo de DSR do ciclo da pessoa: com férias no ciclo, a contagem recomeça na volta
 // (⌈(dias da volta até o fim do ciclo) × 2 ÷ 7⌉).
 function cycleTargetFor(e,cycle){
@@ -208,7 +212,9 @@ function periodEntries(cycle){
   for(let d=cycle.start;+d<=+cycle.end;d=add(d,1))dates.push(d);
   return viewEmps().map(e=>{
     const n={T:0,D:0,FE:0,F:0};
-    for(const d of dates){const code=SHEET_CODE[info(e,d).c.split(' ')[0]];if(code in n)n[code]++}
+    for(const d of dates){const code=SHEET_CODE[info(e,d).c.split(' ')[0]];if(code in n&&code!=='D')n[code]++}
+    // DSR: o das semanas completas (segunda a domingo) que o ciclo toca, como a coluna da Tabela.
+    n.D=weeksDsrCount(e,cycle);
     const spans=hoursNow(e);
     return {e,n,cols:colunasJornada(spans),padrao:spans.every(x=>x.padrao),over:spans.some(x=>cargaMaximaDaSemana(x)>JORNADA_REGRAS.limite5x2)};
   });
@@ -340,8 +346,8 @@ const EXTRACTIONS={
     const cycle=extractCycle();
     return{file:'escala_ciclo_'+isoDate(cycle.start)+'_a_'+isoDate(cycle.end),title:'Escala do ciclo '+cycleLabel(cycle),
       info:['Legenda: T Trabalho · D DSR (folga) · F Férias · FE Feriado não trabalhado · texto em vermelho = descanso obrigatório e o motivo (ex.: 7º dia seguido, 2 domingos seguidos) · vazio = sem lançamento',
-        'Como na Tabela da tela: semanas completas de segunda a domingo ('+fd(add(cycle.start,-mondayOffset(cycle.start)))+' a '+fd(add(cycle.end,6-mondayOffset(cycle.end)))+'). Colunas em cinza = fora do ciclo, só completam a semana e não entram no DSR do ciclo.'],
-      sheets:[cycleScheduleSheet({cycle,employees:cycleEmps(cycle),codeAt:extractCode,dsrOf:e=>cycleAnalysis(e,cycle).dsr,hoursOf:hoursColumnsNow,fullWeeks:true}),
+        'Como na Tabela da tela: semanas completas de segunda a domingo ('+fd(add(cycle.start,-mondayOffset(cycle.start)))+' a '+fd(add(cycle.end,6-mondayOffset(cycle.end)))+'). Colunas em cinza = fora do ciclo, só completam a semana. A coluna "DSR semanas" e o DSR do Resumo do período contam os DSR de todas as semanas mostradas, inclusive esses dias.'],
+      sheets:[cycleScheduleSheet({cycle,employees:cycleEmps(cycle),codeAt:extractCode,dsrOf:e=>({...cycleAnalysis(e,cycle).dsr,granted:weeksDsrCount(e,cycle)}),hoursOf:hoursColumnsNow,fullWeeks:true}),
         periodSummarySheet({cycle,entries:periodEntries(cycle)}),
         weekdayHoursSheet({employees:cycleEmps(cycle),dayOf:hoursOnWeekday,vigenciaOf:hoursSince})]};
   },
@@ -427,12 +433,11 @@ function render(){
     const wkCss=d=>d.getDay()===1&&+d!==+days[0]?' wk-start':'';
     const colCss=d=>(inCycle(d)?' in-cycle':' out-cycle')+([0,6].includes(d.getDay())?' wkd':'')+(+d===+t?' today-col':'')+(+d===+cycle.start?' cyc-first':'')+(+d===+cycle.end?' cyc-last':'')+wkCss(d);
     const tEmps=viewEmps();
-    const dsrHead=getDsrPolicy().cycleStartDay===1?'mês':'ciclo';
     let h='<p class="sheet-legend"><b>T</b> Trabalho <b>D</b> DSR <b class="v">F</b> Férias <b>FE</b> Feriado <b class="auto">D</b> DSR automático (descanso obrigatório ainda sem lançamento)'
       +'<span class="lg-sep"></span><span class="cyc-key"><i></i> Dias do ciclo ('+fd(cycle.start).slice(0,5)+' a '+fd(cycle.end).slice(0,5)+')</span><span class="out-key"><i></i> Fora do ciclo (só completa a semana)</span><span class="lg-hint">Passe o mouse para ver o detalhe</span></p>'
       +'<div class="cycle-sheet-wrap" role="region" aria-label="Tabela do ciclo '+fd(cycle.start)+' a '+fd(cycle.end)+'" tabindex="0"><table class="week-table cycle-sheet"><thead><tr class="wk-row"><th class="nm" scope="col" rowspan="2">Colaborador <small>'+tEmps.length+'</small></th><th scope="col" class="sx-col" rowspan="2">Sexo</th>'
       +weeks.map((w,i)=>'<th scope="colgroup" colspan="'+w.length+'" class="wk-band'+(i?' wk-start':'')+'" title="'+esc('Semana de segunda a domingo: '+fd(w[0])+' a '+fd(w[w.length-1])+' · a regra é 2 DSR por semana')+'">Semana '+(i+1)+'<small>'+fd(w[0]).slice(0,5)+' a '+fd(w[w.length-1]).slice(0,5)+'</small></th>').join('')
-      +'<th scope="col" class="dsr-col" rowspan="2" title="DSR no '+dsrHead+(cycleTarget?' / meta do ciclo':'')+'">DSR '+dsrHead+'</th></tr><tr class="day-row">';
+      +'<th scope="col" class="dsr-col" rowspan="2" title="'+esc('DSR nas semanas mostradas ('+fd(s0).slice(0,5)+' a '+fd(last).slice(0,5)+', segunda a domingo), inclusive os dias fora do ciclo'+(cycleTarget?' / meta do ciclo':''))+'">DSR semanas</th></tr><tr class="day-row">';
     days.forEach(d=>{const holiday=holidayOn(d),count=tEmps.filter(e=>W(e.id,d)).length;
       h+='<th scope="col" class="day-col'+colCss(d)+(holiday?' holiday-col':'')+'" title="'+WD[d.getDay()]+', '+fd(d)+(holiday?' · Feriado · '+esc(holiday.nome):'')+' · '+count+' trabalhando">'+SHEET_WD[d.getDay()]+'<b>'+d.getDate()+'</b></th>'});
     h+='</tr>';
@@ -451,7 +456,8 @@ function render(){
       h+='<tr'+(e.ativo?'':' class="inactive"')+'><th scope="row" class="nm employee-row-header" title="'+esc([e.name,e.role,e.equipe,e.ativo?'':'Desativado'].filter(Boolean).join(' · '))+'">'+esc(e.name)+'</th><td class="sx-col">'+esc(e.sex||'')+'</td>';
       days.forEach(d=>{const o=info(e,d),code=SHEET_CODE[o.c.split(' ')[0]]??'',off=offWeek(d);
         h+='<td class="c '+o.c+colCss(d)+(holidayOf(e,d)?' holiday-col':'')+(o.detail?' has-note':'')+(off?' wk-off':'')+'" data-e="'+e.id+'" data-d="'+key(d)+'" tabindex="0" role="button" title="'+esc(fd(d)+' · '+o.t+(o.detail?' · '+o.detail:'')+(off?' · semana de '+fd(off.start).slice(0,5)+' a '+fd(off.end).slice(0,5)+' com '+off.n+' DSR (a regra é 2)':''))+'" aria-label="'+esc(e.name)+' em '+key(d)+': '+esc(o.t)+(o.detail?' · '+esc(o.detail):'')+'">'+code+'</td>'});
-      h+='<td class="dsr-col" title="'+esc(an.dsr.granted+' DSR no ciclo')+'">'+an.dsr.granted+(cycleTargetFor(e,cycle)?'/'+an.dsr.required:'')+'</td></tr>';
+      const wDsr=weeksDsrCount(e,cycle);
+      h+='<td class="dsr-col" title="'+esc(wDsr+' DSR nas semanas de '+fd(s0).slice(0,5)+' a '+fd(last).slice(0,5)+' ('+an.dsr.granted+' dentro do ciclo)')+'">'+wDsr+(cycleTargetFor(e,cycle)?'/'+an.dsr.required:'')+'</td></tr>';
     });
     $('#view').innerHTML=h+'</tbody></table></div>';
     // Ao rolar a página ficam congeladas logo abaixo do menu do topo: a faixa das semanas, a linha das datas (letra
