@@ -1,5 +1,10 @@
 # Atualizações
 
+## 2026-12-14 — Diretoria: só as visões Tabela e Semanal
+
+- No login da **diretoria**, a página **Escalas** mostra só as visões **Tabela** e **Semanal**. O botão **Mensal** não aparece; se a visão estava em Mensal, abre na Tabela.
+- Os outros perfis continuam com as três visões. A extração (.xlsx) não muda.
+
 ## 2026-12-14 — Tabela: DSR contado nas semanas completas
 
 - Na página **Escalas**, visão **Tabela**, a coluna de DSR (agora **DSR semanas**) conta os DSR de todas as semanas mostradas, de segunda a domingo, inclusive os dias fora do ciclo que completam a primeira e a última semana. Antes contava só os dias do ciclo (16 a 15). Ex.: no ciclo de 14/12/2026 a 15/01/2027, um DSR em 16 ou 17/01 agora entra na conta.

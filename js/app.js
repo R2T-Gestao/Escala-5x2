@@ -378,6 +378,8 @@ async function runExtraction(kind){
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(b&&!b.disabled)runExtraction(b.dataset.ex)});
 function render(){
   analysisCache=new Map();
+  // Diretoria: só as visões Tabela e Semanal (sem a Mensal).
+  $('#tM').hidden=isDiretoria();if(isDiretoria()&&mode==='m')mode='t';
   const t=today();let y=D.getFullYear(),m=D.getMonth(),from,to;
   renderMonthSummary();
   renderManagerFilter();renderScopeFilter('role');renderScopeFilter('city');renderEmpFilter();renderExtractMenu();renderDsrFilter();
