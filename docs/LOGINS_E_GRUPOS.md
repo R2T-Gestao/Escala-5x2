@@ -103,7 +103,7 @@ Com a [migração 020](../sql/020_login_gerente.sql), o perfil `gerente` consult
 
 ## Login da diretoria
 
-Com a [migração 034](../sql/034_login_diretoria.sql), o perfil `diretoria` vê só a página **Escalas**, com as escalas de todos os setores e de todos os gestores, nas visões Tabela, Mensal e Semanal.
+Com a [migração 034](../sql/034_login_diretoria.sql), o perfil `diretoria` vê só a página **Escalas**, com as escalas de todos os setores e de todos os gestores, nas visões Tabela e Semanal (a visão Mensal não aparece para a diretoria).
 - Usa os filtros de nome, função, cidade e gestores e extrai as planilhas (.xlsx).
 - Não vê o filtro de DSR ("Falta ajustar o DSR", "Semana sem 2 DSR").
 - Não tem Gerar escala, Padrão, Funcionários nem Jornada.

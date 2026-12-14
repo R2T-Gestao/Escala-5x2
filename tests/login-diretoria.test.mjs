@@ -12,6 +12,9 @@ test('site: diretoria só vê Escalas, extrai planilhas e não vê o filtro de D
   assert.match(app, /if\(isDiretoria\(\)\)page='schedule';/);
   assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=isDiretoria\(\);showPage\(page\);/);
   assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=isDiretoria\(\);if\(isDiretoria\(\)&&page!=='schedule'\)showPage\('schedule'\);/);
+  // Só as visões Tabela e Semanal: o botão Mensal some e a visão Mensal volta para a Tabela.
+  assert.match(app, /\$\('#tM'\)\.hidden=isDiretoria\(\);if\(isDiretoria\(\)&&mode==='m'\)mode='t';/);
+  assert.match(read('index.html'), /<button id="tT" class="on">Tabela<\/button><button id="tM">Mensal<\/button><button id="tW">Semanal<\/button>/);
   // Sem filtro de DSR.
   assert.match(app, /\$\('#dsrFilter'\)\.hidden=isDiretoria\(\);if\(isDiretoria\(\)\)\{dsrFilter='all';return\}/);
   // Extrai e filtra por gestores; não lança, não gera, não fixa dias, não cadastra.
