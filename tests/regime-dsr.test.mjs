@@ -174,8 +174,8 @@ test('tela Gerar escala: a regra de DSR em cada modalidade, usada na geração, 
   assert.match(js, /if \(cycleFor\(new Date\(y, m - 1, d\)\)\.end < CHANGE_DATE\) return '';/);   // ciclo antes da 5×2: nada a gravar
   assert.match(js, /rode a migração sql\/027_regime_dsr_funcionario\.sql/);
   assert.match(read('js/data.js'), /db\.rpc\('definir_regime_dsr', \{ p_funcionarios: employeeIds, p_ciclo: cycleStart, p_regime: regime \}\)/);
-  // O calendário carrega a regra de cada um (opcional sem a migração).
-  assert.match(read('js/app.js'), /dsrRegimes\(\)\.catch\(optional\)/);
+  // O site não busca mais a regra de cada um: só 2 folgas por semana (035).
+  assert.doesNotMatch(read('js/app.js'), /dsrRegimes/);
   // Só 2 folgas por semana no site: as regras gravadas por funcionário não valem.
   assert.match(read('js/app.js'), /setRegimesFuncionarios\(\[\]\);/);
 });

@@ -159,6 +159,20 @@ Sem a 033, o cadastro continua salvando normalmente enquanto a cidade não é al
 
 Para desfazer: troque antes o perfil dos logins da diretoria e rode `sql/034_rollback.sql`.
 
+## Migração 035 — leitura mais rápida das tabelas do funcionário
+
+Reduz o uso do banco. A análise do `pg_stat_statements` mostrou leituras de tabelas pequenas levando perto de 1 segundo cada (`padroes_escala`, `horarios_jornada`, `ferias`, `regime_dsr_funcionario`), repetidas a cada minuto em cada aba aberta do site. A regra de acesso dessas tabelas conferia a permissão em cada linha, como a de `jornadas` antes da 029.
+
+- As quatro tabelas passam a usar a mesma regra da 029: a lista de funcionários que o login pode ver é montada uma vez por consulta (`funcionarios_visiveis`). Quem vê o quê não muda.
+- A função `ultima_alteracao()` devolve um marcador que muda sempre que algo é gravado (o último registro da auditoria e a data da configuração da escala). O site confere esse marcador a cada minuto e só recarrega tudo quando ele muda, e de qualquer forma a cada 10 minutos. Ela não devolve dados de funcionários.
+- O site deixou de buscar `regime_dsr_funcionario`, que não era usada (o site só trabalha com 2 folgas por semana).
+
+1. No **SQL Editor**, execute `sql/035_leitura_rapida_tabelas.sql` inteiro (precisa da 029). Não altera dados nem as rotinas de gravação.
+2. Rode `sql/admin/verificar_migracoes.sql`: a coluna `035_leitura_rapida_tabelas` fica `true`.
+3. Abra o site com um login de cada tipo que vocês usam e confira na página Escalas, em Jornada e em Padrão que cada um vê os mesmos funcionários, horários, padrões e férias de antes.
+
+O site funciona com ou sem a 035: sem ela, recarrega tudo a cada minuto, como antes. Para desfazer: `sql/035_rollback.sql`.
+
 ## Correção de erro `column "empresa_id" does not exist`
 
 Se os scripts 007–010 já foram aplicados, mas gravar uma jornada apresenta esse erro, execute **somente `sql/011_compatibilidade_banco_legado.sql`**, inteiro, no SQL Editor. Ele corrige funções para funcionar com ou sem a estrutura opcional de empresa/horários. Não adiciona colunas, não troca de banco e não regrava funcionários ou jornadas. Depois, atualize o site e repita a operação. Não é necessário reaplicar os scripts de criação de tabelas para resolver esse erro.
