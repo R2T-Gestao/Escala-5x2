@@ -16,13 +16,18 @@ test('tabelas: Tabela com faixa das semanas; prévia com semana sim, semana não
   assert.equal(semanaDe(new Date(2026, 11, 13)) + 1, semanaDe(new Date(2026, 11, 14)));      // dom 13/12 → seg 14/12
   assert.equal(semanaDe(new Date(2026, 11, 14)), semanaDe(new Date(2026, 11, 20)));          // seg a dom, mesma semana
   // Prévia do Gerar escala: cabeçalho, linhas de contagem e células dos funcionários.
-  // Semanas completas (segunda a domingo): a grade começa na segunda; dias fora do ciclo hachurados (out-cycle).
-  assert.match(page, /const semanaCss = i => \(Math\.floor\(i \/ 7\) % 2 \? ' wk-b' : ''\) \+ \(days\[i\]\.dow === 0 && i > 0 \? ' wk-start' : ''\) \+ \(days\[i\]\.inPeriod \? '' : ' out-cycle'\);/);
-  assert.equal(page.match(/semanaCss\(i\)/g).length, 5);
-  // Nenhuma coluna da prévia some: os dias fora do ciclo também aparecem (não editáveis, não publicados).
-  assert.doesNotMatch(page, /=> !d\.inPeriod \? '' :|if \(!days\[i\]\.inPeriod\) return '';/);
+  // Semanas completas (segunda a domingo): a geração, os ajustes e a publicação usam a grade de segunda a domingo
+  // (gradeDo); os dias fora do ciclo só têm o cabeçalho hachurado (out-cycle) e são editáveis como os outros.
+  assert.match(page, /const gradeDo = cycle => \(\{ start: addDias\(cycle\.start, -\(\(cycle\.start\.getDay\(\) \+ 6\) % 7\)\), end: addDias\(cycle\.end, \(7 - cycle\.end\.getDay\(\)\) % 7\) \}\);/);
+  assert.match(page, /const grade = gradeDo\(cycle\), days = buildPeriodDays\(grade\.start, grade\.end\);/);
+  assert.match(page, /cfg\.executar\(\{ employees, start: grade\.start, end: grade\.end,/);
+  assert.match(page, /const semanaCss = i => \(Math\.floor\(i \/ 7\) % 2 \? ' wk-b' : ''\) \+ \(days\[i\]\.dow === 0 && i > 0 \? ' wk-start' : ''\);/);
+  assert.equal(page.match(/semanaCss\(i\)/g).length, 4);
+  assert.match(page, /\$\{semanaCss\(i\)\}\$\{foraDoCiclo\(d\) \? ' out-cycle' : ''\}/);
+  assert.doesNotMatch(page, /=> !d\.inPeriod \? '' :|if \(!days\[i\]\.inPeriod\) return|completa a semana, não é publicado/);
   assert.match(page, /editable = d\.inPeriod && d\.key >= from && c !== 'V'/);
-  assert.match(css, /\.gen-grid th\.out-cycle, \.gen-grid td\.out-cycle, \.gen-grid thead tr\.cov td\.out-cycle \{ opacity: \.5; background-image: repeating-linear-gradient/);
+  assert.match(css, /\.gen-grid thead th\.out-cycle \{ background-image: repeating-linear-gradient/);
+  assert.doesNotMatch(css, /\.gen-grid td\.out-cycle/);
   // CSS: véu de cor por cima da cor do dia (claro e escuro) e linha na segunda.
   assert.equal(css.match(/--wk-tint: rgba\(/g).length, 2);
   assert.match(css, /\.gen-grid th\.wk-b, \.gen-grid td\.wk-b, \.gen-grid thead tr\.cov td\.wk-b \{ background-image/);

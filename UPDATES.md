@@ -1,5 +1,12 @@
 # Atualizações
 
+## 2026-12-14 — Gerar escala: a semana completa entra na geração e na publicação
+
+- No **Gerar escala** (Escala automática e Padrão de grupo), os dias fora do ciclo que completam a primeira e a última semana (segunda a domingo) agora entram na geração, na contagem de folgas, nos ajustes manuais e na publicação. Antes eles só apareciam na prévia.
+- Exemplo: no ciclo de 14/12/2026 a 15/01/2027, a escala vai de 14/12/2026 a 17/01/2027 (5 semanas = 10 folgas por pessoa, 2 em cada semana). O sábado 16 e o domingo 17/01 podem ser alterados com um clique e são gravados ao publicar.
+- Esses dias têm o cabeçalho hachurado e as células normais. "Publicar a partir de" aceita datas da semana completa: os dias da primeira semana que já são do ciclo anterior só são reescritos se você escolher uma data anterior ao início do ciclo.
+- No ciclo seguinte, a semana que cruza a virada aparece de novo: os dias antes de "Publicar a partir de" ficam como estão gravados.
+
 ## 2026-12-14 — Gerar escala: prévia com as semanas completas
 
 - Na prévia do **Gerar escala** (Escala automática e Padrão de grupo), a grade agora mostra as semanas completas, de segunda a domingo, como a Tabela da página Escalas. Antes ela mostrava só os dias do ciclo (16 a 15), e a última semana parecia não ter folga.
