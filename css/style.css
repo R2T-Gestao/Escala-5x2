@@ -1027,6 +1027,8 @@ button.link:hover { background: none; text-decoration-color: currentColor; }
 @media (max-width: 520px) { .hours-filters { grid-template-columns: minmax(0, 1fr); } }
 /* Jornada: filtros de nome, setor e gestor numa linha; seleção em massa abaixo. */
 .hours-filters.hours-filters-3 { grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); }
+/* Jornada: nome + 4 listas (função, setor, cidade e gestor). */
+.hours-filters.hours-filters-4 { grid-template-columns: minmax(0, 1.2fr) repeat(4, minmax(0, 1fr)); }
 .hours-filters-3 .hours-bulk { grid-column: 1 / -1; min-height: 0; }
 @media (max-width: 1250px) { .hours-filters.hours-filters-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .hours-filters.hours-filters-3 { grid-template-columns: minmax(0, 1fr); } }
@@ -1222,6 +1224,7 @@ button.link:hover { background: none; text-decoration-color: currentColor; }
 .hours-filters .ms-title { margin: 0 0 4px; }
 .hours-filters .ms-trigger { min-height: 40px; }
 .hours-filters-3 > div:nth-child(4) .ms-panel { right: 0; left: auto; }
+@media (min-width: 1251px) { .hours-filters-4 > div:nth-child(4) .ms-panel { right: auto; left: 0; } .hours-filters-4 > div:nth-child(5) .ms-panel { right: 0; left: auto; } }
 @media (max-width: 1250px) { .hours-filters-3 > div:nth-child(4) .ms-panel { right: auto; left: 0; } .hours-filters-3 > div:nth-child(2n) .ms-panel { right: 0; left: auto; } }
 @media (max-width: 700px) { .hours-filters-3 > div .ms-panel { right: auto; left: 0; } }
 
