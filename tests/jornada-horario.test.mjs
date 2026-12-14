@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   JORNADA_REGRAS, AVISO_LIMITE_5X2, parseHHMM, formatHHMM, horarioPadrao, calcularHorario,
-  validarHorario, indexarHorarios, horarioEm, vigenciasNoPeriodo, colunasJornada
+  validarHorario, indexarHorarios, horarioEm, vigenciasNoPeriodo, colunasJornada,
+  para12h, de12h, formatAmPm, inicioAlmocoNaJornada, formatHoraDoDia, turnoDoHorario, descreverTurno
 } from '../js/jornada-horario.js';
+import { readFileSync } from 'node:fs';
 
 const h = (carga, almoco, entrada, inicioAlmoco) =>
   ({ carga: parseHHMM(carga), almoco: parseHHMM(almoco), entrada: parseHHMM(entrada), inicioAlmoco: parseHHMM(inicioAlmoco) });
@@ -70,10 +72,11 @@ test('valores negativos são recusados', () => {
 });
 
 test('almoço fora do período de trabalho é incoerente', () => {
-  assert.match(validarHorario(h('08:24', '02:00', '08:00', '08:00')).erros[0], /depois da entrada/);
-  assert.match(validarHorario(h('08:24', '02:00', '08:00', '07:00')).erros[0], /depois da entrada/);
+  // Início do almoço igual ou antes da entrada é do dia seguinte: depois do fim da jornada.
+  assert.match(validarHorario(h('08:24', '02:00', '08:00', '08:00')).erros[0], /antes de 04:24 PM/);
+  assert.match(validarHorario(h('08:24', '02:00', '08:00', '07:00')).erros[0], /antes de 04:24 PM/);
   // Entrada 08:00 + 8h24 = 16:24: almoço a partir de 16:24 não deixa trabalho depois dele.
-  assert.match(validarHorario(h('08:24', '02:00', '08:00', '16:24')).erros[0], /antes de 16:24/);
+  assert.match(validarHorario(h('08:24', '02:00', '08:00', '16:24')).erros[0], /antes de 04:24 PM/);
   assert.deepEqual(validarHorario(h('08:24', '02:00', '08:00', '16:23')).erros, []);
 });
 
@@ -87,8 +90,22 @@ test('intervalo incompatível com a jornada (CLT, art. 71) bloqueia', () => {
   assert.match(validarHorario(h('08:24', '03:00', '07:00', '11:00')).avisos[0], /acordo escrito/);
 });
 
-test('saída depois da meia-noite e jornada acima de 10h bloqueiam', () => {
-  assert.match(validarHorario(h('08:24', '02:00', '14:00', '18:00')).erros[0], /meia-noite \(24:24\)/);
+test('jornada que vira a noite: saída no dia seguinte é permitida (036); acima de 10h bloqueia', () => {
+  // Entrada 12:00 PM, 10h de jornada e 2h de almoço: sai à meia-noite (dia seguinte).
+  const noite = validarHorario(h('10:00', '02:00', '12:00', '16:00'));
+  assert.deepEqual(noite.erros, []);
+  assert.equal(noite.saida, 1440);
+  assert.equal(formatHoraDoDia(noite.saida), '00:00 (+1 dia)');
+  // Entrada 22:00, almoço à 01:00 (dia seguinte), saída 08:24 do dia seguinte.
+  const madrugada = validarHorario(h('08:24', '02:00', '22:00', '01:00'));
+  assert.deepEqual(madrugada.erros, []);
+  assert.equal(madrugada.fimAlmoco, 1440 + 180);
+  assert.equal(formatHoraDoDia(madrugada.saida), '08:24 (+1 dia)');
+  assert.equal(inicioAlmocoNaJornada(1320, 60), 1500);
+  assert.equal(inicioAlmocoNaJornada(480, 720), 720);
+  // Almoço do dia seguinte depois do fim da jornada continua bloqueado.
+  assert.match(validarHorario(h('08:24', '02:00', '22:00', '07:00')).erros[0], /entrada às 10:00 PM e jornada de 08:24, o início do almoço deve ser antes de 06:24 AM \(dia seguinte\)/);
+  assert.match(validarHorario(h('08:24', '02:00', '14:00', '18:00')).erros.join(), /^$/);
   assert.match(validarHorario(h('10:01', '01:00', '06:00', '10:00')).erros[0], /não pode passar de 10:00/);
   const dez = validarHorario(h('10:00', '01:00', '06:00', '10:00'));
   assert.deepEqual(dez.erros, []);
@@ -146,4 +163,65 @@ test('horarioAtual: a última jornada cadastrada, sem as anteriores; sem cadastr
   assert.equal(c.entrada, '07:00');
   assert.ok(!c.jornada.includes('→'));
   assert.equal(horarioAtual(index, 'sem-cadastro').padrao, true);
+});
+
+test('12 horas: AM de 00:00 a 11:59 (12:00 AM = meia-noite), PM de 12:00 a 23:59 (12:00 PM = meio-dia)', () => {
+  assert.deepEqual(para12h(0), { texto: '12:00', periodo: 'AM' });
+  assert.deepEqual(para12h(480), { texto: '08:00', periodo: 'AM' });
+  assert.deepEqual(para12h(720), { texto: '12:00', periodo: 'PM' });
+  assert.deepEqual(para12h(1200), { texto: '08:00', periodo: 'PM' });
+  assert.deepEqual(para12h(1440 + 90), { texto: '01:30', periodo: 'AM' });
+  assert.equal(de12h('08:00', 'PM'), 1200);
+  assert.equal(de12h('12:30', 'AM'), 30);
+  assert.equal(de12h('12:00', 'PM'), 720);
+  assert.equal(de12h('8:15', 'AM'), 495);
+  assert.equal(de12h('13:00', 'PM'), null);
+  assert.equal(de12h('00:30', 'AM'), null);
+  assert.equal(formatAmPm(1110), '06:30 PM');
+  for (let m = 0; m < 1440; m += 7) { const { texto, periodo } = para12h(m); assert.equal(de12h(texto, periodo), m); }
+});
+
+test('turno: dia, noite (22h às 5h, CLT art. 73) ou dia e noite', () => {
+  assert.equal(turnoDoHorario(h('08:24', '02:00', '08:00', '12:00')).tipo, 'dia');
+  const misto = turnoDoHorario(h('10:00', '02:00', '12:00', '16:00'));   // 12:00 PM até a meia-noite
+  assert.deepEqual(misto, { noturnos: 120, tipo: 'misto' });
+  assert.equal(descreverTurno(misto), 'Dia e noite (2h entre 22h e 5h)');
+  // 22:00 às 05:00 com 1h de almoço à 01:00: 6h trabalhadas, todas no horário noturno.
+  assert.deepEqual(turnoDoHorario(h('06:00', '01:00', '22:00', '01:00')), { noturnos: 360, tipo: 'noite' });
+  assert.equal(descreverTurno(null), '—');
+});
+
+test('colunas de jornada: horários do dia seguinte com a marca (+1 dia)', () => {
+  const c = colunasJornada([{ carga: 504, almoco: 120, entrada: 1320, inicioAlmoco: 60, padrao: false, vigenteDesde: '2027-01-04' }]);
+  assert.equal(c.entrada, '22:00');
+  assert.equal(c.inicioAlmoco, '01:00 (+1 dia)');
+  assert.equal(c.fimAlmoco, '03:00 (+1 dia)');
+  assert.equal(c.saida, '08:24 (+1 dia)');
+});
+
+test('tela Jornada: AM/PM na entrada e no início do almoço; turno calculado; 24 horas vira 12 horas ao sair do campo', async () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<input id="hEntrada"[^>]*><select id="hEntradaP"[^>]*><option value="AM">AM<\/option><option value="PM">PM<\/option><\/select>/);
+  assert.match(html, /<input id="hInicio"[^>]*><select id="hInicioP"[^>]*><option value="AM">AM<\/option><option value="PM">PM<\/option><\/select>/);
+  assert.match(html, /<output id="hTurno" class="hours-calc"/);
+
+  const { normalize12h, horaAmPm } = await import('../js/jornada-horario.js');
+  assert.deepEqual(normalize12h('20:00', 'AM'), { texto: '08:00', periodo: 'PM' });
+  assert.deepEqual(normalize12h('0030', 'PM'), { texto: '12:30', periodo: 'AM' });
+  assert.deepEqual(normalize12h('7', 'PM'), { texto: '07:00', periodo: 'PM' });
+  assert.equal(horaAmPm(1440), '12:00 AM (dia seguinte)');
+  assert.equal(horaAmPm(1110), '06:30 PM');
+});
+
+test('migração 036: saída depois da meia-noite liberada no banco; rollback volta à regra da 021', () => {
+  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const sql = read('sql/036_jornada_noturna.sql'), rb = read('sql/036_rollback.sql');
+  assert.match(sql, /raise exception 'Aplique a 021 antes da 036'/);
+  assert.match(sql, /-- 036: jornada que vira a noite/);
+  assert.doesNotMatch(sql, /return 'A saída passaria da meia-noite/);
+  assert.match(sql, /v_inicio := case when p_inicio_almoco <= p_entrada then p_inicio_almoco \+ v_dia else p_inicio_almoco end;/);
+  assert.match(sql, /if p_carga > v_carga_max then/);
+  assert.match(rb, /return 'A saída passaria da meia-noite/);
+  assert.match(read('sql/admin/verificar_migracoes.sql'), /"036_jornada_noturna"/);
+  assert.match(read('docs/CONFIGURACAO_SUPABASE.md'), /## Migração 036 — jornada que vira a noite/);
 });

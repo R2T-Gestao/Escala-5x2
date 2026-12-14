@@ -974,6 +974,15 @@ button.link:hover { background: none; text-decoration-color: currentColor; }
 .hours-grid > div:first-child { grid-column: auto; }
 .hours-grid > .hours-from { grid-column: 1 / -1; }
 .hours-grid label small { color: var(--mut); font-weight: 600; }
+/* Entrada e início do almoço em 12 horas: o horário e, ao lado, AM (manhã) ou PM (tarde e noite). */
+.hours-time { display: flex; gap: 6px; }
+.hours-time input { flex: 1; min-width: 0; }
+.hours-time select { flex: none; width: auto; min-width: 68px; font-weight: 800; }
+.hours-calc.noite { border-color: #6b5fb3; color: #4b3f99; }
+.hours-turno { display: inline-block; padding: 1px 7px; border-radius: 4px; background: var(--soft); color: var(--mut); font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.hours-turno.noite, .hours-turno.misto { background: #ece9fb; color: #4b3f99; }
+[data-theme="dark"] .hours-calc.noite { border-color: #9d93e0; color: #c9c2ff; }
+[data-theme="dark"] .hours-turno.noite, [data-theme="dark"] .hours-turno.misto { background: #2e2a55; color: #c9c2ff; }
 .hours-calc { display: block; padding: 9px 11px; border: 1px dashed var(--bd); border-radius: 9px; background: var(--soft); color: var(--navy); font-weight: 800; font-variant-numeric: tabular-nums; }
 .hours-target { margin: 4px 0 0; color: var(--mut); font-size: 12.5px; }
 .hours-msgs { display: grid; gap: 6px; margin-top: 12px; }

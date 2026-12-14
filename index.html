@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=gerar-semana-publica">
+<link rel="stylesheet" href="./css/style.css?v=jornada-am-pm">
 </head>
 <body>
 <header>
@@ -195,10 +195,11 @@
         <div class="form-grid hours-grid">
           <div><label for="hCarga">Jornada diária</label><input id="hCarga" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off"></div>
           <div><label for="hAlmoco">Duração do almoço</label><input id="hAlmoco" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off"></div>
-          <div><label for="hEntrada">Entrada</label><input id="hEntrada" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off"></div>
-          <div><label for="hInicio">Início do almoço</label><input id="hInicio" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off"></div>
+          <div><label for="hEntrada">Entrada</label><div class="hours-time"><input id="hEntrada" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off"><select id="hEntradaP" aria-label="Entrada: AM (manhã, 00h às 11h59) ou PM (tarde e noite, 12h às 23h59)"><option value="AM">AM</option><option value="PM">PM</option></select></div></div>
+          <div><label for="hInicio">Início do almoço</label><div class="hours-time"><input id="hInicio" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off"><select id="hInicioP" aria-label="Início do almoço: AM (manhã, 00h às 11h59) ou PM (tarde e noite, 12h às 23h59)"><option value="AM">AM</option><option value="PM">PM</option></select></div></div>
           <div><label for="hFim">Término do almoço <small>automático</small></label><output id="hFim" class="hours-calc" for="hInicio hAlmoco">—</output></div>
           <div><label for="hSaida">Saída <small>automático</small></label><output id="hSaida" class="hours-calc" for="hEntrada hCarga hAlmoco">—</output></div>
+          <div><label for="hTurno">Turno <small>automático</small></label><output id="hTurno" class="hours-calc" for="hEntrada hEntradaP hCarga hAlmoco">—</output></div>
           <div class="hours-from"><label for="hDesde">Vale a partir de</label><input id="hDesde" type="date"></div>
         </div>
         <div id="hMsgs" class="hours-msgs" aria-live="polite"></div>
@@ -263,6 +264,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=gerar-semana-publica"></script>
+<script type="module" src="./js/app.js?v=jornada-am-pm"></script>
 </body>
 </html>

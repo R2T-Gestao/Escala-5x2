@@ -173,6 +173,18 @@ Reduz o uso do banco. A análise do `pg_stat_statements` mostrou leituras de tab
 
 O site funciona com ou sem a 035: sem ela, recarrega tudo a cada minuto, como antes. Para desfazer: `sql/035_rollback.sql`.
 
+## Migração 036 — jornada que vira a noite
+
+Permite cadastrar na página Jornada quem entra num dia e sai no outro (ex.: entrada 12:00 PM com jornada de 10:00 e 02:00 de almoço → saída 12:00 AM do dia seguinte; entrada 10:00 PM → saída de manhã). Antes, o banco recusava a saída depois da meia-noite.
+
+- Só troca a função de conferência `horario_jornada_erro`. A jornada continua limitada a 10h e o intervalo mínimo da CLT continua valendo.
+- O início do almoço continua gravado como horário do dia: um horário menor ou igual ao da entrada é do dia seguinte (entrada 08:00 PM, almoço 01:00 AM).
+
+1. No **SQL Editor**, execute `sql/036_jornada_noturna.sql` inteiro (precisa da 021). Não altera dados.
+2. Rode `sql/admin/verificar_migracoes.sql`: a coluna `036_jornada_noturna` fica `true`.
+
+Sem a 036, o site mostra a saída do dia seguinte, mas o banco recusa ao salvar. Para desfazer: `sql/036_rollback.sql`.
+
 ## Correção de erro `column "empresa_id" does not exist`
 
 Se os scripts 007–010 já foram aplicados, mas gravar uma jornada apresenta esse erro, execute **somente `sql/011_compatibilidade_banco_legado.sql`**, inteiro, no SQL Editor. Ele corrige funções para funcionar com ou sem a estrutura opcional de empresa/horários. Não adiciona colunas, não troca de banco e não regrava funcionários ou jornadas. Depois, atualize o site e repita a operação. Não é necessário reaplicar os scripts de criação de tabelas para resolver esse erro.
