@@ -1,6 +1,6 @@
 import { analyzeEmployeePeriod } from './employee-month-analysis.js?v=ciclo-14';
 import { calendarStatus } from './dsr-date.js?v=20261205-1';
-import { db, configured, profile, employees, journeys, saveEmployee, saveJourney, saveScheduleBatch, companySettings, scheduleConfig, managers, setManager, workHours, schedulePatterns, vacations, saveVacation, removeVacation } from './data.js?v=ciclo-mes';
+import { db, configured, profile, employees, journeys, saveEmployee, saveJourney, saveScheduleBatch, companySettings, scheduleConfig, managers, setManager, workHours, schedulePatterns, vacations, saveVacation, removeVacation } from './data.js?v=jornada-dia';
 import { definirFerias, feriasNoDia, feriasCarregadas, validarFerias, descreverFerias, diasDeFerias, voltaMinima, voltaPadrao, ultimoDia, brKey, dsrDepoisDasFerias, FERIAS_MIN_DIAS, FERIAS_PADRAO_DIAS } from './ferias.js?v=ferias';
 import { validateWork, assessWork, workRestrictions, workWarnings, canonicalRole } from './rules.js?v=ciclo-14';
 import { defaults, normalizeSettings, coverageGap, scheduleConfigFrom } from './settings.js?v=ciclo-14';
@@ -8,12 +8,12 @@ import { dayPeople, showCoverageAlert, mondayOffset } from './calendar-state.js?
 import { validateMonthlyDsrWork, validateWeeklyDsrWork, validateWeeklyDsrMax, validateCycleDsrWork, validate5x2Work, weeklyDsr, weeklyRestRestrictions, cycleRestRestrictions } from './monthly-dsr.js?v=ciclo-14';
 import { periodRanges, cycleStartingIn, cycleFor, setDsrPolicy, getDsrPolicy, activeCycleTarget, policyFor, setRegimesFuncionarios, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor, holidayOf, setCompanyHolidays } from './holidays.js?v=20261205-1';
-import { initGenerator } from './generator-page.js?v=semana-publica';
-import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=cidade-funcao';
-import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada } from './jornada-horario.js?v=am-pm';
-import { initHoursPage } from './jornada-page.js?v=am-pm';
-import { initPatternPage } from './padrao-page.js?v=semana-14';
-import { initFixedDays, canFixDays } from './escala-fixa.js?v=semana-14';
+import { initGenerator } from './generator-page.js?v=jornada-dia';
+import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=jornada-dia';
+import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
+import { initHoursPage } from './jornada-page.js?v=jornada-dia';
+import { initPatternPage } from './padrao-page.js?v=jornada-dia';
+import { initFixedDays, canFixDays } from './escala-fixa.js?v=jornada-dia';
 import { aplicarVisao, escolherVisao, aoMudarVisao, opcoesVisao, visaoAtual } from './visao-ciclo.js?v=ciclo-14';
 
 // Clickjacking: o site não pode ser aberto dentro de outra página (o GitHub Pages não permite o cabeçalho
@@ -109,6 +109,9 @@ const CELL_SHORT={t:'Trabalho',f:'DSR',v:'Férias',h:'Feriado',bad:'Descanso',ex
 // Jornada de horário (021): só a atual, a última cadastrada no banco (sem as anteriores); sem cadastro, o padrão.
 const hoursNow=e=>[horarioAtual(S.hours,e.id)];
 const hoursColumnsNow=e=>colunasJornada(hoursNow(e));
+// Jornada por dia da semana (037), para a aba "Jornada por dia" da extração do ciclo.
+const hoursOnWeekday=(e,dow)=>{const h=horarioNoDia(hoursNow(e)[0],dow);return{texto:textoDoDia(h),diferente:h.diferente}};
+const hoursSince=e=>colunasJornada(hoursNow(e)).vigencia;
 // Login da diretoria (034): só a página Escalas, só consulta e extrai planilhas; sem o filtro de DSR.
 const isDiretoria=()=>role==='diretoria';
 // Filtro por gestor na página de escalas (gerente, diretoria e geral): vazio = todos; '' = funcionários sem gestor.
@@ -207,7 +210,7 @@ function periodEntries(cycle){
     const n={T:0,D:0,FE:0,F:0};
     for(const d of dates){const code=SHEET_CODE[info(e,d).c.split(' ')[0]];if(code in n)n[code]++}
     const spans=hoursNow(e);
-    return {e,n,cols:colunasJornada(spans),padrao:spans.every(x=>x.padrao),over:spans.some(x=>x.carga>JORNADA_REGRAS.limite5x2)};
+    return {e,n,cols:colunasJornada(spans),padrao:spans.every(x=>x.padrao),over:spans.some(x=>cargaMaximaDaSemana(x)>JORNADA_REGRAS.limite5x2)};
   });
 }
 function renderMonthSummary(){
@@ -216,11 +219,11 @@ function renderMonthSummary(){
   const entries=periodEntries(cycle);
   const ferias=entries.some(x=>x.n.F);
   const title='<div class="month-summary-head"><div><span class="eyebrow">Resumo do período</span><h3>Dias e jornada de horário · '+esc(period)+'</h3></div><span class="month-summary-count">'+entries.length+' funcionário'+(entries.length===1?'':'s')+'</span></div>';
-  const note='<p class="month-summary-note">Contagem dos dias lançados no período: Trabalho (T), DSR (D) e Feriado não trabalhado (FE)'+(ferias?' e Férias (F)':'')+'. Jornada é a carga diária sem o almoço; o horário é o cadastrado na página Jornada (sem cadastro, o padrão).</p>';
+  const note='<p class="month-summary-note">Contagem dos dias lançados no período: Trabalho (T), DSR (D) e Feriado não trabalhado (FE)'+(ferias?' e Férias (F)':'')+'. Jornada é a carga diária sem o almoço; o horário é o cadastrado na página Jornada (sem cadastro, o padrão); dias da semana com horário diferente aparecem embaixo da jornada.</p>';
   const almoco=c=>c.inicioAlmoco==='—'?'—':c.inicioAlmoco+'–'+c.fimAlmoco;
   const rows=entries.map(({e,n,cols,padrao,over})=>'<tr class="journey-summary-row"><th scope="row"><span class="summary-name">'+esc(e.name)+'</span><small>'+esc([e.role,e.equipe,e.municipio].filter(Boolean).join(' · '))+'</small></th>'
     +'<td class="js-t">'+n.T+'</td><td class="js-d">'+n.D+'</td><td class="js-fe">'+n.FE+'</td>'+(ferias?'<td class="js-f">'+n.F+'</td>':'')
-    +'<td class="js-hours'+(over?' over':'')+'" title="'+esc('Carga diária sem o almoço'+(over?' · '+AVISO_LIMITE_5X2:''))+'">'+esc(cols.jornada)+'</td><td>'+esc(cols.entrada)+'</td><td title="'+esc('Almoço de '+cols.almoco)+'">'+esc(almoco(cols))+'</td><td>'+esc(cols.saida)+'</td></tr>').join('');
+    +'<td class="js-hours'+(over?' over':'')+'" title="'+esc('Carga diária sem o almoço'+(over?' · '+AVISO_LIMITE_5X2:''))+'">'+esc(cols.jornada)+(cols.porDia&&cols.porDia!=='—'?'<small class="js-por-dia">'+esc(cols.porDia)+'</small>':'')+'</td><td>'+esc(cols.entrada)+'</td><td title="'+esc('Almoço de '+cols.almoco)+'">'+esc(almoco(cols))+'</td><td>'+esc(cols.saida)+'</td></tr>').join('');
   $('#monthSummary').innerHTML=title+note+(entries.length?'<div class="month-summary-scroll" role="region" aria-label="Dias e jornada de horário por funcionário" tabindex="0"><table class="analysis-overview-table journey-summary-table"><thead><tr><th scope="col">Funcionário</th><th scope="col">Dias de<br>trabalho</th><th scope="col">DSR</th><th scope="col">Feriado</th>'+(ferias?'<th scope="col">Férias</th>':'')+'<th scope="col">Jornada</th><th scope="col">Entrada</th><th scope="col">Almoço</th><th scope="col">Saída</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="month-summary-empty">Nenhum funcionário neste período.</p>');
 }
 function renderManagerFilter(){
@@ -339,7 +342,8 @@ const EXTRACTIONS={
       info:['Legenda: T Trabalho · D DSR (folga) · F Férias · FE Feriado não trabalhado · texto em vermelho = descanso obrigatório e o motivo (ex.: 7º dia seguido, 2 domingos seguidos) · vazio = sem lançamento',
         'Como na Tabela da tela: semanas completas de segunda a domingo ('+fd(add(cycle.start,-mondayOffset(cycle.start)))+' a '+fd(add(cycle.end,6-mondayOffset(cycle.end)))+'). Colunas em cinza = fora do ciclo, só completam a semana e não entram no DSR do ciclo.'],
       sheets:[cycleScheduleSheet({cycle,employees:cycleEmps(cycle),codeAt:extractCode,dsrOf:e=>cycleAnalysis(e,cycle).dsr,hoursOf:hoursColumnsNow,fullWeeks:true}),
-        periodSummarySheet({cycle,entries:periodEntries(cycle)})]};
+        periodSummarySheet({cycle,entries:periodEntries(cycle)}),
+        weekdayHoursSheet({employees:cycleEmps(cycle),dayOf:hoursOnWeekday,vigenciaOf:hoursSince})]};
   },
   dsr(){
     const cycle=extractCycle();

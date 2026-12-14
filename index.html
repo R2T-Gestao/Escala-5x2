@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=jornada-am-pm">
+<link rel="stylesheet" href="./css/style.css?v=jornada-dia">
 </head>
 <body>
 <header>
@@ -202,6 +202,7 @@
           <div><label for="hTurno">Turno <small>automático</small></label><output id="hTurno" class="hours-calc" for="hEntrada hEntradaP hCarga hAlmoco">—</output></div>
           <div class="hours-from"><label for="hDesde">Vale a partir de</label><input id="hDesde" type="date"></div>
         </div>
+        <div class="hours-days"><div class="hours-days-head"><b>Horário diferente em alguns dias</b><small>Ex.: sábado com outra entrada ou outra jornada. Os dias não marcados seguem o horário acima.</small></div><div id="hDiasList"></div><button type="button" id="hDiasAdd">+ Horário diferente em alguns dias</button></div>
         <div id="hMsgs" class="hours-msgs" aria-live="polite"></div>
         <div class="form-actions"><button class="p" id="hSave">Salvar jornada</button><button id="hDefault" type="button">Restaurar padrão</button></div>
         <p class="hours-hint" id="hRule"></p>
@@ -264,6 +265,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=jornada-am-pm"></script>
+<script type="module" src="./js/app.js?v=jornada-dia"></script>
 </body>
 </html>

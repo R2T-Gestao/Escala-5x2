@@ -1,5 +1,13 @@
 # Atualizações
 
+## 2026-12-14 — Jornada: horário diferente em alguns dias da semana
+
+- Na página **Jornada**, o novo bloco **Horário diferente em alguns dias** permite dar a alguns dias da semana um horário próprio (ex.: sábado com entrada 07:00 AM e jornada de 04:00, sem almoço). Os dias não marcados seguem o horário principal. Dá para ter mais de um grupo (ex.: sábado de um jeito, domingo de outro).
+- Cada grupo tem os mesmos campos do horário principal (jornada, almoço, entrada e início do almoço com AM/PM) e mostra a saída e o turno. As regras são as mesmas: jornada até 10h e intervalo da CLT.
+- Na lista e nas vigências, quem tem dias diferentes ganha uma linha embaixo (ex.: "Sáb: 08:00 AM–12:00 PM (jornada 04:00, sem almoço)"). No Resumo do período da página Escalas, os dias diferentes aparecem embaixo da jornada.
+- **Excel:** a extração da escala do ciclo ganhou a aba **Jornada por dia**, com o horário de segunda a domingo de cada funcionário (entrada–saída, almoço e jornada; dias diferentes em amarelo), e a coluna "Horário diferente em alguns dias" nas abas Escala do ciclo e Resumo do período (e nas extrações de DSR e de funcionários).
+- **Banco:** para salvar os dias diferentes, aplique `sql/037_jornada_por_dia.sql` no Supabase (passo a passo em `docs/CONFIGURACAO_SUPABASE.md`). Sem ela, a jornada normal continua sendo salva e aparece um aviso se houver dias diferentes.
+
 ## 2026-12-14 — Jornada: horário com AM/PM, turno e saída no dia seguinte
 
 - Na página **Jornada**, a entrada e o início do almoço agora têm AM (manhã, 00h às 11h59; 12:00 AM é meia-noite) ou PM (tarde e noite, 12h às 23h59; 12:00 PM é meio-dia) ao lado. Quem digitar no formato 24 horas (ex.: 20:00) vê o campo virar 08:00 PM ao sair dele.
