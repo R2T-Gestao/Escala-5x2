@@ -302,33 +302,36 @@ export function initGenerator(ctx) {
       const sinal = SINAL_COBERTURA[modo] || '';
       // Colunas de resumo (DSR ciclo, Sáb · Dom e Alertas) vazias nas linhas de contagem por dia.
       const resumoVazio = '<td class="sum sum-first"></td><td class="sum"></td><td class="sum"></td>';
-      // Semanas (segunda a domingo) alternadas: uma sim, uma não, com um tom a mais; linha na segunda-feira.
-      const primeiro = days.findIndex(d => d.inPeriod);
-      const semanaCss = i => ((Math.floor(i / 7) - Math.floor(primeiro / 7)) % 2 ? ' wk-b' : '') + (days[i].dow === 0 && i > primeiro ? ' wk-start' : '');
+      // Semanas completas (segunda a domingo), como na Tabela da página Escalas: os dias fora do ciclo que completam a
+      // primeira e a última semana aparecem hachurados (out-cycle), só para conferência: mostram o que já está gravado
+      // ou o que a geração considerou para fechar a semana (ex.: sábado e domingo depois do dia 15), e não são publicados.
+      // Semanas alternadas: uma sim, uma não, com um tom a mais; linha na segunda-feira.
+      const semanaCss = i => (Math.floor(i / 7) % 2 ? ' wk-b' : '') + (days[i].dow === 0 && i > 0 ? ' wk-start' : '') + (days[i].inPeriod ? '' : ' out-cycle');
+      const foraTip = ' · fora do ciclo: completa a semana, não é publicado';
       const covRow = `<tr class="cov"><th scope="row" class="nm">Trabalhando no dia<small>de ${employees.length} ${employees.length === 1 ? 'pessoa' : 'pessoas'} na grade</small></th><td></td>${v.coverage.map((n, i) => {
-        if (!days[i].inPeriod) return '';
+        if (!days[i].inPeriod) return `<td class="${semanaCss(i).trim()}" title="${esc(ddmm(days[i].date) + ': ' + n + ' de ' + employees.length + ' trabalhando' + foraTip)}"><b class="cov-n">${n}</b></td>`;
         const c = cov?.porIndice.get(i), status = c?.status || '';
         const tip = ddmm(days[i].date) + ': ' + (n === 0 ? 'ninguém trabalhando neste dia' : n + ' de ' + employees.length + ' trabalhando') + (days[i].holiday ? ' (feriado: ' + days[i].holiday.nome + ')' : '')
           + (c ? ` · pedido: ${PEDIDO_MODO[cov.modo]} ${c.pedido}${status === 'falta' ? ` (faltam ${c.pedido - n})` : status === 'sobra' ? ` (sobram ${n - c.pedido})` : n > c.pedido ? ` (${n - c.pedido} acima do mínimo)` : ' (atendido)'}` : '');
         return `<td class="${n === 0 ? 'zero' : status === 'falta' ? 'low' : status === 'sobra' ? 'over' : ''}${semanaCss(i)}" title="${esc(tip)}"><b class="cov-n">${n === 0 ? '<span aria-hidden="true">⚠ </span>0' : n}</b>${c ? `<small class="cov-req ${status}">${sinal}${c.pedido}</small>` : ''}</td>`;
       }).join('')}${resumoVazio}</tr>`;
       // Rodapé: de folga em cada dia (DSR e feriado), para comparar com quem trabalha.
-      const offRow = `<tr class="off-row"><th scope="row" class="nm">De folga no dia<small>DSR e feriado</small></th><td></td>${days.map((d, i) => !d.inPeriod ? ''
-        : `<td class="${semanaCss(i).trim()}">${codes.reduce((sum, row) => sum + (row[i] === 'F' || row[i] === 'H' ? 1 : 0), 0)}</td>`).join('')}${resumoVazio}</tr>`;
-      const head = `<tr><th class="nm" scope="col">Colaborador</th><th scope="col">Sexo</th>${days.map((d, i) => !d.inPeriod ? '' : `<th scope="col" class="${d.holiday ? 'hol ' : ''}${d.dow === 6 ? 'sun' : ''}${semanaCss(i)}" title="${esc(d.key + (d.holiday ? ' — ' + d.holiday.nome : ''))}">${DW[d.dow]}<br>${d.date.getDate()}</th>`).join('')}<th scope="col" class="sum sum-first" title="Total de DSR no ${mesDoCalendario ? 'mês' : 'ciclo'}${transicao ? ` de ${ddmm(CHANGE_DATE)} em diante (antes vale a regra antiga)` : ''}">DSR<br>${mesDoCalendario ? 'mês' : 'ciclo'}</th><th scope="col" class="sum" title="Sábados e domingos de folga no período (a partir de Publicar a partir de)">Sáb<br>Dom</th><th scope="col" class="sum">Alertas</th></tr>`;
+      const offRow = `<tr class="off-row"><th scope="row" class="nm">De folga no dia<small>DSR e feriado</small></th><td></td>${days.map((d, i) => `<td class="${semanaCss(i).trim()}">${codes.reduce((sum, row) => sum + (row[i] === 'F' || row[i] === 'H' ? 1 : 0), 0)}</td>`).join('')}${resumoVazio}</tr>`;
+      const head = `<tr><th class="nm" scope="col">Colaborador</th><th scope="col">Sexo</th>${days.map((d, i) => `<th scope="col" class="${d.holiday ? 'hol ' : ''}${d.dow === 6 ? 'sun' : ''}${semanaCss(i)}" title="${esc(d.key + (d.holiday ? ' — ' + d.holiday.nome : '') + (d.inPeriod ? '' : foraTip))}">${DW[d.dow]}<br>${d.date.getDate()}</th>`).join('')}<th scope="col" class="sum sum-first" title="Total de DSR no ${mesDoCalendario ? 'mês' : 'ciclo'}${transicao ? ` de ${ddmm(CHANGE_DATE)} em diante (antes vale a regra antiga)` : ''}">DSR<br>${mesDoCalendario ? 'mês' : 'ciclo'}</th><th scope="col" class="sum" title="Sábados e domingos de folga no período (a partir de Publicar a partir de)">Sáb<br>Dom</th><th scope="col" class="sum">Alertas</th></tr>`;
       const from = publishFrom();
       const body = employees.map((e, pi) => {
         const list = v.issues[pi].concat(prefIssues[pi]), errors = list.filter(x => x.level === 'erro').length;
         const cells = codes[pi].map((c, i) => {
-          if (!days[i].inPeriod) return '';
-          const d = days[i], man = M.man.has(`${e.id}|${d.key}`), editable = d.key >= from && c !== 'V', h = holidayFor(d.date, e.municipio), dev = devSet.has(pi + '|' + i);
-          return `<td class="c ${c}${semanaCss(i)}${editable ? '' : ' past'}${h ? ' hol' : ''}${v.flags[pi][i] ? ' v-' + v.flags[pi][i] : ''}${man ? ' man' : ''}${dev ? ' dev' : ''}"${editable ? ` data-p="${pi}" data-i="${i}" tabindex="0" role="button"` : ''} title="${esc(`${e.nome} · ${d.key}${h ? ' · ' + h.nome + (h.municipio ? ' (' + h.municipio + ')' : '') : ''}${c === 'V' ? ' · férias' : editable ? '' : ' · não será publicado'}${dev ? ' · diferente do desenho (ajuste para cumprir as regras)' : ''}`)}">${CELL[c]}</td>`;
+          const d = days[i], man = M.man.has(`${e.id}|${d.key}`), editable = d.inPeriod && d.key >= from && c !== 'V', h = holidayFor(d.date, e.municipio), dev = devSet.has(pi + '|' + i);
+          return `<td class="c ${c}${semanaCss(i)}${editable || !d.inPeriod ? '' : ' past'}${h ? ' hol' : ''}${v.flags[pi][i] ? ' v-' + v.flags[pi][i] : ''}${man ? ' man' : ''}${dev ? ' dev' : ''}"${editable ? ` data-p="${pi}" data-i="${i}" tabindex="0" role="button"` : ''} title="${esc(`${e.nome} · ${d.key}${h ? ' · ' + h.nome + (h.municipio ? ' (' + h.municipio + ')' : '') : ''}${c === 'V' ? ' · férias' : !d.inPeriod ? foraTip : editable ? '' : ' · não será publicado'}${dev ? ' · diferente do desenho (ajuste para cumprir as regras)' : ''}`)}">${CELL[c]}</td>`;
         }).join('');
         const state = errors ? 'bad' : list.length ? 'warn' : 'ok';
         const info = [e.cargo, e.equipe, e.municipio, e.gestor && 'Gestor: ' + e.gestor].filter(Boolean).join(' · ');
         return `<tr><th scope="row" class="nm" title="${esc(e.nome + (info ? ' · ' + info : ''))}"><b>${esc(e.nome)}</b><small>${esc(info)}</small></th><td class="sx">${e.sexo}</td>${cells}<td class="num sum sum-first">${dsrCol[pi]}</td><td class="num fds sum" title="${folgas[pi].sabados} sábado(s) e ${folgas[pi].domingos} domingo(s) de folga">${folgas[pi].sabados} · ${folgas[pi].domingos}</td><td class="al sum" title="${esc(list.length ? list.map(x => x.text).join('\n') : 'Sem alertas')}"><span class="al-tag ${state}">${list.length ? (errors ? '⛔ ' : '⚠ ') + list.length : '✓ ok'}</span></td></tr>`;
       }).join('');
-      el('Grid').innerHTML = `<table><thead>${head}${covRow}</thead><tbody>${body}</tbody><tfoot>${offRow}</tfoot></table>`;
+      const fora = days.filter(d => !d.inPeriod);
+      el('Grid').innerHTML = (fora.length ? `<p class="gen-out-note"><i aria-hidden="true"></i>Semanas completas, de segunda a domingo. Colunas hachuradas (${fora.map(d => ddmm(d.date)).join(', ')}): fora do ciclo, só completam a semana e mostram o que já está gravado ou o que a geração considerou para fechar as 2 folgas da semana. Não são publicadas.</p>` : '')
+        + `<table><thead>${head}${covRow}</thead><tbody>${body}</tbody><tfoot>${offRow}</tfoot></table>`;
       const covLines = cov ? cov.dias.filter(x => x.status !== 'ok').map(x => `<li class="${x.status === 'falta' ? 'erro' : 'aviso'}"><b>${ddmm(x.date)} (${DWN[x.dow]})</b>: ${x.trabalhando} trabalhando; o padrão pede ${PEDIDO_MODO[cov.modo]} ${x.pedido} (${x.status === 'falta' ? 'faltam ' + (x.pedido - x.trabalhando) : 'sobram ' + (x.trabalhando - x.pedido)}).</li>`) : [];
       const devLines = desvios.flatMap((list, pi) => list.length ? [`<li class="info"><b>${esc(employees[pi].nome)}</b>: ${list.length} dia(s) diferentes do desenho para cumprir as regras (${esc(list.slice(0, 8).map(x => `${x.data} ${x.desenhado === 'F' ? 'DSR→T' : 'T→DSR'}`).join(', '))}${list.length > 8 ? '…' : ''}).</li>`] : []);
       const lines = zeroDays.map(i => `<li class="erro"><b>${ddmm(days[i].date)} (${DWN[days[i].dow]})</b>: ninguém trabalhando neste dia.</li>`)

@@ -16,8 +16,13 @@ test('tabelas: Tabela com faixa das semanas; prévia com semana sim, semana não
   assert.equal(semanaDe(new Date(2026, 11, 13)) + 1, semanaDe(new Date(2026, 11, 14)));      // dom 13/12 → seg 14/12
   assert.equal(semanaDe(new Date(2026, 11, 14)), semanaDe(new Date(2026, 11, 20)));          // seg a dom, mesma semana
   // Prévia do Gerar escala: cabeçalho, linhas de contagem e células dos funcionários.
-  assert.match(page, /const semanaCss = i => \(\(Math\.floor\(i \/ 7\) - Math\.floor\(primeiro \/ 7\)\) % 2 \? ' wk-b' : ''\) \+ \(days\[i\]\.dow === 0 && i > primeiro \? ' wk-start' : ''\);/);
-  assert.equal(page.match(/semanaCss\(i\)/g).length, 4);
+  // Semanas completas (segunda a domingo): a grade começa na segunda; dias fora do ciclo hachurados (out-cycle).
+  assert.match(page, /const semanaCss = i => \(Math\.floor\(i \/ 7\) % 2 \? ' wk-b' : ''\) \+ \(days\[i\]\.dow === 0 && i > 0 \? ' wk-start' : ''\) \+ \(days\[i\]\.inPeriod \? '' : ' out-cycle'\);/);
+  assert.equal(page.match(/semanaCss\(i\)/g).length, 5);
+  // Nenhuma coluna da prévia some: os dias fora do ciclo também aparecem (não editáveis, não publicados).
+  assert.doesNotMatch(page, /=> !d\.inPeriod \? '' :|if \(!days\[i\]\.inPeriod\) return '';/);
+  assert.match(page, /editable = d\.inPeriod && d\.key >= from && c !== 'V'/);
+  assert.match(css, /\.gen-grid th\.out-cycle, \.gen-grid td\.out-cycle, \.gen-grid thead tr\.cov td\.out-cycle \{ opacity: \.5; background-image: repeating-linear-gradient/);
   // CSS: véu de cor por cima da cor do dia (claro e escuro) e linha na segunda.
   assert.equal(css.match(/--wk-tint: rgba\(/g).length, 2);
   assert.match(css, /\.gen-grid th\.wk-b, \.gen-grid td\.wk-b, \.gen-grid thead tr\.cov td\.wk-b \{ background-image/);
