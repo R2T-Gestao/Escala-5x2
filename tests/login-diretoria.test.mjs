@@ -42,7 +42,7 @@ test('banco (034): perfil diretoria lê como o gerente; rollback, script de logi
   const t = read('tests/login_diretoria.sql');
   for (const m of ['Falha: diretoria lançou escala', 'Falha: diretoria publicou escala', 'Falha: diretoria cadastrou funcionário', 'Falha: diretoria gravou direto em jornadas'])
     assert.ok(t.includes(m), m);
-  assert.match(read('sql/admin/verificar_migracoes.sql'), /as "034_login_diretoria";/);
+  assert.match(read('sql/admin/verificar_migracoes.sql'), /as "034_login_diretoria"[,;]/);
   assert.match(read('docs/LOGINS_E_GRUPOS.md'), /## Login da diretoria/);
   assert.match(read('docs/CONFIGURACAO_SUPABASE.md'), /## Migração 034 — login da diretoria/);
 });

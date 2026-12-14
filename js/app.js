@@ -1,6 +1,6 @@
 import { analyzeEmployeePeriod } from './employee-month-analysis.js?v=ciclo-14';
 import { calendarStatus } from './dsr-date.js?v=20261205-1';
-import { db, configured, profile, employees, journeys, saveEmployee, saveJourney, saveScheduleBatch, companySettings, scheduleConfig, managers, setManager, workHours, schedulePatterns, vacations, saveVacation, removeVacation, dsrRegimes } from './data.js?v=ciclo-mes';
+import { db, configured, profile, employees, journeys, saveEmployee, saveJourney, saveScheduleBatch, companySettings, scheduleConfig, managers, setManager, workHours, schedulePatterns, vacations, saveVacation, removeVacation } from './data.js?v=ciclo-mes';
 import { definirFerias, feriasNoDia, feriasCarregadas, validarFerias, descreverFerias, diasDeFerias, voltaMinima, voltaPadrao, ultimoDia, brKey, dsrDepoisDasFerias, FERIAS_MIN_DIAS, FERIAS_PADRAO_DIAS } from './ferias.js?v=ferias';
 import { validateWork, assessWork, workRestrictions, workWarnings, canonicalRole } from './rules.js?v=ciclo-14';
 import { defaults, normalizeSettings, coverageGap, scheduleConfigFrom } from './settings.js?v=ciclo-14';
@@ -521,15 +521,29 @@ function explain(error){
   if(error.code==='57014'||/statement timeout/i.test(error.message||''))return 'O banco demorou demais para responder e cancelou a leitura. Clique em Atualizar. Se continuar, aplique sql/029_leitura_rapida_jornadas.sql no Supabase.';
   return error.message || 'Falha de conexão. Tente novamente.';
 }
+// Conferência leve a cada minuto (migração 035): ultima_alteracao() devolve um marcador que muda sempre que algo é
+// gravado; o site só recarrega tudo quando ele muda. Sem a migração (ou com erro), recarrega tudo, como antes. A cada
+// 10 minutos recarrega tudo de qualquer forma (configuração da empresa, troca de dia).
+const FULL_RELOAD_MS=600000;
+let lastMark=null,lastFull=0;
+const changeMark=async()=>{const{data,error}=await db.rpc('ultima_alteracao');if(error)throw error;return data??null};
+async function checkChanges(){
+  if(!user||document.visibilityState!=='visible')return;
+  if(Date.now()-lastFull>=FULL_RELOAD_MS||lastMark===null)return refresh();
+  let mark;try{mark=await changeMark()}catch{return refresh()}
+  if(mark===null||mark!==lastMark)return refresh();
+}
 async function refresh(){
   if(!user)return;
   const seq=++loadSeq,[start,end]=bounds();setSync('Carregando…');
+  // O marcador é lido antes dos dados: o que for gravado depois dele faz a próxima conferência recarregar.
+  const mark=await changeMark().catch(()=>null);
   if(!S.emps.length)$('#view').innerHTML='<div class="loading-state" aria-label="Carregando escala"><span></span><span></span><span></span></div>';
   try{
     const todayKey=key(today());
     const optional=error=>{if(['42P01','42883','PGRST116','PGRST202','PGRST205'].includes(error.code))return null;throw error};
-    const [emps,periodRecords,p,settings,todayRecords,scheduleRow,managerRows,hourRows,patternRows,vacationRows,regimeRows]=await Promise.all([employees(),journeys(start,end),profile(user.id),companySettings().catch(optional),
-      todayKey>=start&&todayKey<=end?Promise.resolve([]):journeys(todayKey,todayKey),scheduleConfig().catch(optional),managers().catch(optional),workHours().catch(optional),schedulePatterns().catch(optional),vacations().catch(optional),dsrRegimes().catch(optional)]);
+    const [emps,periodRecords,p,settings,todayRecords,scheduleRow,managerRows,hourRows,patternRows,vacationRows]=await Promise.all([employees(),journeys(start,end),profile(user.id),companySettings().catch(optional),
+      todayKey>=start&&todayKey<=end?Promise.resolve([]):journeys(todayKey,todayKey),scheduleConfig().catch(optional),managers().catch(optional),workHours().catch(optional),schedulePatterns().catch(optional),vacations().catch(optional)]);
     const schedule=scheduleConfigFrom(scheduleRow);
     setDsrPolicy(aplicarVisao(schedule.policy));setCompanyHolidays(schedule.feriados);setRegimesFuncionarios([]);/* só 2 folgas por semana: as regras de DSR gravadas por funcionário (027) não valem no site */
     const records=periodRecords.concat(todayRecords);
@@ -558,6 +572,7 @@ async function refresh(){
     render();if(page==='employees')cfg();if(page==='generator')generator.refreshData();if(page==='hours')hoursPage.refreshData();if(page==='pattern')patternPage.refreshData();fixedDays.refreshData();
     if($('#ovDay').style.display==='flex')openDay($('#dB').dataset.d,$('#dB').dataset.employee||undefined);
     setSync('Sincronizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
+    if(seq===loadSeq){lastMark=mark;lastFull=Date.now()}
   }catch(error){if(seq===loadSeq){setSync('Falha de conexão',true);toast(explain(error));if(!S.emps.length)$('#view').innerHTML='<div class="empty-state" role="alert"><strong>Não foi possível carregar a escala</strong><p>'+esc(explain(error))+'</p><button id="retryLoad">Tentar novamente</button></div>'}}
 }
 async function mutate(action,onError){
@@ -1070,6 +1085,6 @@ else{
     if(event==='SIGNED_OUT'||event==='SIGNED_IN'||event==='TOKEN_REFRESHED')setTimeout(showSession,0);
   });
   showSession();
-  setInterval(()=>{if(user&&document.visibilityState==='visible')refresh()},60000);
-  document.addEventListener('visibilitychange',()=>{if(user&&document.visibilityState==='visible')refresh()});
+  setInterval(checkChanges,60000);
+  document.addEventListener('visibilitychange',checkChanges);
 }

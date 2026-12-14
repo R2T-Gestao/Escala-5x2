@@ -1,5 +1,12 @@
 # Atualizações
 
+## 2026-12-14 — Menos uso do banco: leitura mais rápida e recarga só quando algo muda
+
+- **Migração 035** (`sql/035_leitura_rapida_tabelas.sql`, aplicar no SQL Editor do Supabase): as tabelas de horários, padrões, férias e regra de DSR por funcionário passam a conferir a permissão uma vez por consulta, como os lançamentos desde a 029. Antes, cada linha conferia o perfil, o setor e o gestor, e uma leitura dessas tabelas pequenas levava perto de 1 segundo. Quem vê o quê não muda.
+- **Recarga automática mais leve:** a cada minuto, o site só confere se algo foi gravado no banco e recarrega tudo apenas quando houve alteração, e de qualquer forma a cada 10 minutos. Antes, cada aba aberta recarregava todas as tabelas a cada minuto. Sem a migração 035, o site continua recarregando a cada minuto, como antes.
+- O site deixou de buscar a regra de DSR por funcionário, que não era usada (só 2 folgas por semana).
+- Passo a passo e como desfazer: `docs/CONFIGURACAO_SUPABASE.md`, seção "Migração 035".
+
 ## 2026-12-14 — Extração da escala com função, cidade e pessoas trabalhando por dia
 
 - Na extração **Escala do ciclo** (Extrair .xlsx), a aba da escala agora tem as colunas **Função** e **Cidade**, ao lado de Sexo, Setor e Gestor.
