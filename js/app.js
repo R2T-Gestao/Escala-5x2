@@ -9,7 +9,7 @@ import { validateMonthlyDsrWork, validateWeeklyDsrWork, validateWeeklyDsrMax, va
 import { periodRanges, cycleStartingIn, cycleFor, setDsrPolicy, getDsrPolicy, activeCycleTarget, policyFor, setRegimesFuncionarios, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor, holidayOf, setCompanyHolidays } from './holidays.js?v=20261205-1';
 import { initGenerator } from './generator-page.js?v=semana-14';
-import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=semanas-ciclo';
+import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=cidade-funcao';
 import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada } from './jornada-horario.js?v=jornada-atual';
 import { initHoursPage } from './jornada-page.js?v=jornada-atual';
 import { initPatternPage } from './padrao-page.js?v=semana-14';

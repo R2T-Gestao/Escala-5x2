@@ -1,5 +1,10 @@
 # Atualizações
 
+## 2026-12-14 — Extração da escala com função, cidade e pessoas trabalhando por dia
+
+- Na extração **Escala do ciclo** (Extrair .xlsx), a aba da escala agora tem as colunas **Função** e **Cidade**, ao lado de Sexo, Setor e Gestor.
+- Nova linha **Trabalhando** logo acima do cabeçalho, como na Tabela da tela: em cada dia, quantas pessoas têm Trabalho (T). A linha fica congelada com o cabeçalho e fora da tabela, então o filtro e a ordenação do Excel não mexem nela. Cada número é uma fórmula (=CONT.SE dos T da coluna): se alguém editar a planilha, ele se atualiza.
+
 ## 2026-12-12 — Tabela: rolagem até a última linha
 
 - Na página Escalas, visão **Tabela**, a tabela cortava as linhas de baixo quando havia muitas pessoas (por exemplo, no login da diretoria, que vê todo mundo) e não dava para descer até elas.
