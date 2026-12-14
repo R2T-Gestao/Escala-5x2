@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, cycleDays, cycleLabel, safeFileName, wrappedLines } from '../js/extracoes.js';
+import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, cycleDays, cycleLabel, safeFileName, wrappedLines, columnLetter, topRowCells } from '../js/extracoes.js';
 
 const date = (y, m, d) => new Date(y, m - 1, d);
 const key = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -23,7 +23,7 @@ test('ciclo de 16/12/2026 a 15/01/2027 tem 31 dias', () => {
   assert.equal(cycleLabel(cycle), '16/12/2026 a 15/01/2027');
 });
 
-test('escala do ciclo: matrícula, funcionário, sexo, setor, gestor, ciclo, dias com código ou motivo do descanso e DSR do ciclo', () => {
+test('escala do ciclo: matrícula, funcionário, sexo, função, setor, cidade, gestor, ciclo, dias com código ou motivo do descanso e DSR do ciclo', () => {
   const codes = new Map([['a|2026-12-16', 'T'], ['a|2026-12-17', 'F'], ['a|2026-12-25', 'FE'], ['b|2026-12-20', '7º dia seguido'], ['b|2026-12-27', '2 domingos seguidos']]);
   const sheet = cycleScheduleSheet({
     cycle, employees: [ana, beto],
@@ -32,17 +32,17 @@ test('escala do ciclo: matrícula, funcionário, sexo, setor, gestor, ciclo, dia
   });
   assertShape(sheet);
   const h = headersOf(sheet);
-  const first = 6;                          // primeira coluna de dia
-  assert.deepEqual(h.slice(0, first), ['Matrícula', 'Funcionário', 'Sexo', 'Setor', 'Gestor', 'Ciclo']);
+  const first = 8;                          // primeira coluna de dia
+  assert.deepEqual(h.slice(0, first), ['Matrícula', 'Funcionário', 'Sexo', 'Função', 'Setor', 'Cidade', 'Gestor', 'Ciclo']);
   assert.equal(h[first], 'Q 16/12');        // 16/12/2026 é quarta-cidadeB
   assert.equal(h[first + 30], 'S 15/01');   // 15/01/2027 é sexta-cidadeB
   assert.deepEqual(h.slice(-3), ['DSR ciclo', 'Mínimo DSR', 'Faltam']);
   const [a, b] = sheet.rows;
-  assert.deepEqual(a.slice(0, first), ['0123', 'Ana Souza', 'F', 'SETOR A', 'GESTOR 1', '16/12/2026 a 15/01/2027']);
+  assert.deepEqual(a.slice(0, first), ['0123', 'Ana Souza', 'F', 'Despachante', 'SETOR A', 'CIDADE E', 'GESTOR 1', '16/12/2026 a 15/01/2027']);
   assert.deepEqual(a.slice(first, first + 2), ['T', 'F']);
   assert.equal(a[first + 9], 'FE');
   assert.deepEqual(a.slice(-3), [9, '9 no ciclo', 0]);
-  assert.deepEqual(b.slice(3, 5), ['SETOR A', '']);
+  assert.deepEqual(b.slice(3, 7), ['Analista', 'SETOR A', '', '']);
   // Descanso obrigatório sai escrito, sem o símbolo ⛔.
   assert.equal(b[first + 4], '7º dia seguido');
   assert.equal(b[first + 11], '2 domingos seguidos');
@@ -51,6 +51,24 @@ test('escala do ciclo: matrícula, funcionário, sexo, setor, gestor, ciclo, dia
   // Colunas de dia quebram o texto do motivo e pintam de vermelho o que não é T, F ou FE.
   const day = sheet.columns[first];
   assert.ok(day.wrap && day.otherTone && !day.tones['⛔']);
+});
+
+test('escala do ciclo: linha "Trabalhando" acima do cabeçalho com =CONT.SE dos T de cada dia', () => {
+  const sheet = cycleScheduleSheet({ cycle, employees: [ana, beto], codeAt: (e, d) => key(d) === '2026-12-16' || (e.id === 'a' && key(d) === '2026-12-17') ? 'T' : 'D',
+    dsrOf: () => ({ granted: 9, label: '9 no ciclo', missing: 0 }) });
+  assert.equal(sheet.topRow.length, sheet.columns.length);
+  assert.equal(sheet.topRow[1], 'Trabalhando');
+  assert.equal(sheet.topRow.filter(v => v && v.countOf === 'T').length, 31);   // só as colunas de dia
+  assert.deepEqual([sheet.topRow[0], sheet.topRow[7], sheet.topRow.at(-1)], ['', '', '']);
+  // Dados nas linhas 6 e 7 da planilha: a coluna I (9ª) é 16/12.
+  const cells = topRowCells(sheet, 6, 7);
+  assert.equal(cells[1], 'Trabalhando');
+  assert.deepEqual(cells[8], { formula: 'COUNTIF(I6:I7,"T")', result: 2 });
+  assert.deepEqual(cells[9], { formula: 'COUNTIF(J6:J7,"T")', result: 1 });
+  assert.equal(cells[10].result, 0);
+  // Sem linhas de dados: 0, sem fórmula.
+  assert.equal(topRowCells({ ...sheet, rows: [] }, 6, 5)[8], 0);
+  assert.deepEqual([columnLetter(1), columnLetter(26), columnLetter(27), columnLetter(52)], ['A', 'Z', 'AA', 'AZ']);
 });
 
 test('altura da linha acompanha o motivo escrito na célula do dia', () => {
@@ -90,9 +108,9 @@ test('colunas de jornada nas três extrações, depois do gestor (só a jornada 
   const values = Object.values(hours).slice(0, 6);
   const schedule = cycleScheduleSheet({ cycle, employees: [ana], codeAt: () => 'T', dsrOf: () => ({ granted: 9, label: '9 no ciclo', missing: 0 }), hoursOf });
   assertShape(schedule);
-  assert.deepEqual(headersOf(schedule).slice(5, 12), [...expected, 'Ciclo']);
-  assert.deepEqual(schedule.rows[0].slice(5, 11), values);
-  assert.equal(headersOf(schedule)[12], 'Q 16/12');
+  assert.deepEqual(headersOf(schedule).slice(7, 14), [...expected, 'Ciclo']);
+  assert.deepEqual(schedule.rows[0].slice(7, 13), values);
+  assert.equal(headersOf(schedule)[14], 'Q 16/12');
   const [summary] = dsrSummarySheets({ cycle, motiveAt: () => '', hoursOf, entries: [{ employee: ana, summary: { worked: 1, notWorked: 0, holidayOff: 0 },
     dsr: { granted: 9, label: '9 no ciclo', missing: 0, compliant: true, goalMissing: 0 }, dsrDates: [], holidays: [] }] });
   assertShape(summary);

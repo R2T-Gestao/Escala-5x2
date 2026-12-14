@@ -43,7 +43,7 @@ const hoursColumns = hoursOf => hoursOf ? HOURS_FIELDS.map(([header, , width]) =
 const hoursCells = (hoursOf, e) => { if (!hoursOf) return []; const h = hoursOf(e) || {}; return HOURS_FIELDS.map(([, field]) => h[field] ?? ''); };
 
 /**
- * Escala do ciclo (aba Tabela): matrícula, funcionário, sexo, setor, gestor, ciclo, um dia por coluna e DSR do ciclo.
+ * Escala do ciclo (aba Tabela): matrícula, funcionário, sexo, função, setor, cidade, gestor, ciclo, um dia por coluna e DSR do ciclo.
  * Cada dia traz T, D (DSR, inclusive o automático da tela), F (férias) ou FE.
  */
 // fullWeeks: colunas de segunda a domingo das semanas que o ciclo toca (como a Tabela da tela); os dias fora do ciclo
@@ -53,15 +53,17 @@ export function cycleScheduleSheet({ cycle, employees, codeAt, dsrOf, hoursOf, f
   const outside = d => +d < +cycle.start || +d > +cycle.end;
   const columns = [
     { header: 'Matrícula', width: 13 }, { header: 'Funcionário', width: 36 }, { header: 'Sexo', width: 7, center: true },
-    { header: 'Setor', width: 34 }, { header: 'Gestor', width: 28 }, ...hoursColumns(hoursOf), { header: 'Ciclo', width: 25 },
+    { header: 'Função', width: 22 }, { header: 'Setor', width: 34 }, { header: 'Cidade', width: 22 }, { header: 'Gestor', width: 28 }, ...hoursColumns(hoursOf), { header: 'Ciclo', width: 25 },
     ...days.map(d => ({ header: `${SHEET_WEEKDAY[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`, width: 11, center: true, wrap: true, tones: CODE_TONES, otherTone: REST_TONE, ...(outside(d) ? { muted: true } : {}) })),
     { header: 'DSR ciclo', width: 11, center: true }, { header: 'Mínimo DSR', width: 15, center: true }, { header: 'Faltam', width: 9, center: true }
   ];
   const rows = employees.map(e => {
     const dsr = dsrOf(e);
-    return [e.matricula || '', e.name, e.sex || '', e.equipe || '', e.gestor || '', ...hoursCells(hoursOf, e), label, ...days.map(d => codeAt(e, d) || ''), dsr.granted, dsr.label, dsr.missing];
+    return [e.matricula || '', e.name, e.sex || '', e.role || '', e.equipe || '', e.municipio || '', e.gestor || '', ...hoursCells(hoursOf, e), label, ...days.map(d => codeAt(e, d) || ''), dsr.granted, dsr.label, dsr.missing];
   });
-  return { name: 'Escala do ciclo', columns, rows, freeze: 2 };
+  // Linha acima do cabeçalho, como a "Trabalhando" da Tabela da tela: quantas pessoas com T em cada dia.
+  const topRow = columns.map((c, i) => i === 1 ? 'Trabalhando' : c.tones === CODE_TONES ? { countOf: 'T' } : '');
+  return { name: 'Escala do ciclo', columns, rows, freeze: 2, topRow };
 }
 
 /**
@@ -158,6 +160,19 @@ const NAVY = '0A2257';
 // Dias fora do ciclo: cabeçalho e células vazias em cinza.
 const MUTED_HEAD = ['D5DBE4', '4B5B70'], MUTED = ['F1F3F6', '7A8799'];
 const fill = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + argb } });
+/** Letra da coluna do Excel (1 → A, 27 → AA). */
+export const columnLetter = n => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+/**
+ * Células da linha acima do cabeçalho (sheet.topRow): texto fixo ou { countOf: código }, que vira a fórmula
+ * =CONT.SE da coluna (COUNTIF) com o resultado já calculado. firstRow/lastRow: linhas dos dados na planilha.
+ */
+export function topRowCells(sheet, firstRow, lastRow) {
+  return (sheet.topRow || []).map((v, i) => {
+    if (!v || typeof v !== 'object') return v || '';
+    const col = columnLetter(i + 1), result = sheet.rows.filter(r => r[i] === v.countOf).length;
+    return lastRow < firstRow ? 0 : { formula: `COUNTIF(${col}${firstRow}:${col}${lastRow},"${v.countOf}")`, result };
+  });
+}
 // Linhas aproximadas que um texto ocupa numa célula com quebra automática (largura em caracteres).
 export const wrappedLines = (text, width) => String(text).split(' · ')
   .reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / Math.max(1, width - 2))), 0);
@@ -226,6 +241,20 @@ export async function downloadExtraction({ filename, title, info = [], sheets })
     const header = ws.getRow(headerRow);
     header.height = 30;
     header.eachCell(cell => { cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
+    // Linha acima do cabeçalho (ex.: "Trabalhando" por dia): fica congelada junto com o cabeçalho e fora da tabela,
+    // então o filtro e a ordenação não mexem nela.
+    if (sheet.topRow) {
+      const top = ws.getRow(headerRow - 1);
+      topRowCells(sheet, headerRow + 1, headerRow + (empty ? 0 : rows.length)).forEach((v, i) => {
+        if (v === '') return;
+        const cell = top.getCell(i + 1), count = typeof v !== 'string';
+        cell.value = v;
+        cell.font = { bold: true, color: { argb: 'FF' + (count ? CODE_TONES.T[1] : NAVY) } };
+        cell.alignment = { horizontal: count ? 'center' : 'right', vertical: 'middle' };
+        if (count) cell.fill = fill(sheet.columns[i].muted ? MUTED[0] : CODE_TONES.T[0]);
+      });
+      top.height = 18;
+    }
     // Dias fora do ciclo (só completam a semana): cabeçalho cinza, como os dias hachurados da Tabela da tela.
     sheet.columns.forEach((c, i) => { if (c.muted) { const cell = ws.getCell(headerRow, i + 1); cell.fill = fill(MUTED_HEAD[0]); cell.font = { bold: true, color: { argb: 'FF' + MUTED_HEAD[1] } }; } });
   });
