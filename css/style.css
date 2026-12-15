@@ -32,6 +32,8 @@
   --d-bg: #bfe9cb;
   --d-tx: #0d5528;
   --vb: #ede9fe;
+  --cb: #dcf3f5;
+  --cbt: #0d5e6b;
   --vbt: #5b21b6;
   --dgb: #fcebef;
   --dg: #a62a43;
@@ -56,7 +58,7 @@
   --wk-line: #6f8db3;
   --holiday-bg: #403420;
   --holiday-text: #ffe0a1;
-  --tb: #233f5e; --tbt: #d2e7ff; --fb: #203d34; --fbt: #b9e5c8; --t-bg: #1f4c86; --t-tx: #e4f0ff; --d-bg: #1b5a37; --d-tx: #d7f7e2; --vb: #3b2d5c; --vbt: #ddd2ff;
+  --tb: #233f5e; --tbt: #d2e7ff; --fb: #203d34; --fbt: #b9e5c8; --t-bg: #1f4c86; --t-tx: #e4f0ff; --d-bg: #1b5a37; --d-tx: #d7f7e2; --vb: #3b2d5c; --vbt: #ddd2ff; --cb: #163f46; --cbt: #b4ecf2;
   --dgb: #4b2933; --dg: #ffc1cf; --ok: #25835d;
   --warn: #ffd2aa; --warn-bg: #51352a;
   --sh: 0 8px 26px rgba(0,0,0,.16);
@@ -1237,6 +1239,18 @@ td.v { cursor: not-allowed; }
 .view-group.vacation h3 { color: var(--vbt); }
 .view-list li.vs-vacation, .view-group.vacation .view-list li { border-left-color: var(--vbt); }
 .gen-grid td.V, .gen-grid td.V.past { background: var(--vb); color: var(--vbt); opacity: 1; cursor: not-allowed; }
+/* Folga por trabalhar no feriado (FC, migração 039): turquesa, separada do DSR (verde) e das férias (roxo). */
+td.fc, td.fc .cell-status, .status-pill.fc, .day-summary .summary-fc { background: var(--cb); color: var(--cbt); }
+.lg .lg-fc { color: var(--cbt); }
+.sheet-legend b.fc { display: inline-block; min-width: 18px; padding: 0 4px; border-radius: 3px; background: var(--cb); color: var(--cbt); text-align: center; font-weight: 800; }
+.day-count.fc { background: var(--cb); color: var(--cbt); border-color: var(--cbt); }
+.view-group.fc h3 { color: var(--cbt); }
+.view-group.fc .view-list li { border-left-color: var(--cbt); }
+.gen-grid td.C, .gen-grid td.C.past { background: var(--cb); color: var(--cbt); opacity: 1; cursor: not-allowed; }
+.seg-opt.seg-c i { background: var(--cb); color: var(--cbt); font-size: 10px; }
+.seg-opt.seg-c.on i { background: var(--cbt); color: #fff; }
+#ovDay.single-employee .seg-opt.seg-c.on { border-color: var(--cbt); background: var(--cb); box-shadow: inset 0 0 0 1px var(--cbt); }
+.dr-note.fc { border-color: var(--cbt); background: var(--cb); color: var(--cbt); }
 .vacation-box { width: min(860px, 100%); }
 .vacation-box > p:first-of-type { margin-top: 0; }
 .vacation-form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start; }

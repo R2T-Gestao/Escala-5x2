@@ -198,6 +198,20 @@ Permite cadastrar na página Jornada um horário diferente para alguns dias da s
 
 Sem a 037, o site continua salvando a jornada normal; só o horário diferente por dia fica indisponível (aparece um aviso ao salvar). Para desfazer: `sql/037_rollback.sql` (apaga os horários diferentes gravados).
 
+## Migração 039 — folga por trabalhar no feriado (FC)
+
+Quem trabalha (T) num feriado ganha uma folga a mais no mesmo ciclo, a **FC**, que não é DSR. (A 038 é o login de consulta por gestor; a 039 não depende dela.)
+
+- `jornadas.situacao` aceita o novo valor `folga_feriado`. `salvar_jornada` e `salvar_escala_lote` passam a aceitá-lo, com os mesmos perfis de antes.
+- Nova função `ciclo_escala(data)`: o ciclo da escala que contém a data (como no site; com ciclo de 16 a 15, o primeiro vai de 14/12/2026 a 15/01/2027).
+- Novo gatilho `validar_folga_feriado`, conferido no fim da gravação: no ciclo, a quantidade de FC não passa a de feriados trabalhados (feriado nacional, da empresa ou do município da pessoa), e a FC não cai em dia de feriado. Também impede tirar o trabalho de um feriado do qual uma FC depende.
+- Regra das 2 DSR por semana (032): o dia da FC não está disponível para DSR. Férias: não aceitam FC, e cadastrar férias apaga a FC do período.
+
+1. No **SQL Editor**, execute `sql/039_folga_feriado.sql` inteiro (precisa da 017, 026 e 028). Não altera os dados gravados.
+2. Rode `sql/admin/verificar_migracoes.sql`: a coluna `039_folga_feriado` fica `true`.
+
+Para desfazer: `sql/039_rollback.sql`. Ele só roda sem nenhuma FC lançada; troque ou limpe antes os dias com FC.
+
 ## Correção de erro `column "empresa_id" does not exist`
 
 Se os scripts 007–010 já foram aplicados, mas gravar uma jornada apresenta esse erro, execute **somente `sql/011_compatibilidade_banco_legado.sql`**, inteiro, no SQL Editor. Ele corrige funções para funcionar com ou sem a estrutura opcional de empresa/horários. Não adiciona colunas, não troca de banco e não regrava funcionários ou jornadas. Depois, atualize o site e repita a operação. Não é necessário reaplicar os scripts de criação de tabelas para resolver esse erro.

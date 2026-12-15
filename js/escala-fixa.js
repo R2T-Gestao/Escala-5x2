@@ -10,10 +10,10 @@
 // sem marcação. Dias passados não são apagados: o histórico é preservado.
 import { DIAS_SEMANA, PADRAO_REGRAS, PADRAO_SUGERIDO, CICLOS_MAX, normalizarDias, validarPadrao, descreverPadrao,
   ciclosFuturos, projetarPadrao, prepararPublicacao, contarMudancas, itensParaLimpar, validarPeriodoLimpeza,
-  validarModeloCiclo, descreverModeloCiclo, modeloDeLancamentos } from './padrao-escala.js?v=semana-14';
+  validarModeloCiclo, descreverModeloCiclo, modeloDeLancamentos } from './padrao-escala.js?v=folga-feriado';
 import { journeys, saveScheduleBatch, saveSchedulePattern } from './data.js?v=jornada-dia';
 import { deFerias } from './ferias.js?v=ferias';
-import { chunkByEmployee, dateKey } from './scheduler.js?v=semana-14';
+import { chunkByEmployee, dateKey } from './scheduler.js?v=folga-feriado';
 import { getDsrPolicy, cycleFor, cycleDsrTarget, CHANGE_DATE } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor } from './holidays.js?v=20261205-1';
 import { createEmployeeFilters } from './filtros-funcionarios.js?v=modalidades';
@@ -22,7 +22,7 @@ const $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2, '0');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const br = d => pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
-const REC = { trabalho: 'T', folga: 'F', feriado: 'H' };
+const REC = { trabalho: 'T', folga: 'F', feriado: 'H', folga_feriado: 'C' };
 const LIMITE_LOTE = 5000;                // itens por chamada de salvar_escala_lote
 const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const brKey = k => k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(0, 4);
