@@ -1,10 +1,10 @@
 // Tela Padrão: dias de trabalho de cada funcionário e preenchimento automático dos próximos ciclos (migração 023).
 // Regras e projeção ficam em padrao-escala.js; aqui só a interface.
 import { DIAS_SEMANA, PADRAO_REGRAS, PADRAO_SUGERIDO, normalizarDias, validarPadrao, descreverPadrao, ciclosFuturos,
-  projetarPadrao, prepararPublicacao } from './padrao-escala.js?v=semana-14';
+  projetarPadrao, prepararPublicacao } from './padrao-escala.js?v=folga-feriado';
 import { journeys, saveSchedulePattern, saveScheduleBatch } from './data.js?v=jornada-dia';
 import { deFerias } from './ferias.js?v=ferias';
-import { chunkByEmployee, dateKey } from './scheduler.js?v=semana-14';
+import { chunkByEmployee, dateKey } from './scheduler.js?v=folga-feriado';
 import { getDsrPolicy } from './schedule-policy.js?v=ciclo-14';
 import { createNameMultiFilters } from './filtros-funcionarios.js?v=modalidades';
 
@@ -12,7 +12,7 @@ const $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2, '0');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const br = d => pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
-const REC = { trabalho: 'T', folga: 'F', feriado: 'H' };
+const REC = { trabalho: 'T', folga: 'F', feriado: 'H', folga_feriado: 'C' };
 // Gravam e aplicam: os mesmos que lançam escala (gestor, administrador e geral). O banco confere cada funcionário.
 export const canEditPattern = role => ['geral', 'administrador', 'gestor'].includes(role);
 

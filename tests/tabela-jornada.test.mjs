@@ -13,7 +13,7 @@ test('resumo do período: dias (as mesmas letras da Tabela) e jornada de horári
   assert.doesNotMatch(app, /Consultar datas de /);
   assert.match(app, /<span class="eyebrow">Resumo do período<\/span><h3>Dias e jornada de horário · /);
   // Contagem pelas mesmas letras da Tabela, nos dias do período exibido.
-  assert.match(app, /const n=\{T:0,D:0,FE:0,F:0\};\r?\n\s+for\(const d of dates\)\{const code=SHEET_CODE\[info\(e,d\)\.c\.split\(' '\)\[0\]\];if\(code in n&&code!=='D'\)n\[code\]\+\+\}/);
+  assert.match(app, /const n=\{T:0,D:0,FE:0,F:0,FC:0\};\r?\n\s+for\(const d of dates\)\{const code=SHEET_CODE\[info\(e,d\)\.c\.split\(' '\)\[0\]\];if\(code in n&&code!=='D'\)n\[code\]\+\+\}/);
   // DSR do resumo: o das semanas completas (segunda a domingo), como a coluna "DSR semanas" da Tabela.
   assert.match(app, /n\.D=weeksDsrCount\(e,cycle\);/);
   // Só a jornada atual (a última cadastrada), sem a anterior nem a vigência.

@@ -9,7 +9,7 @@
 // Não mexe em dias fixados (ajustes manuais, férias, lançamentos mantidos), feriados, dias sem operação (que são
 // sempre folga), dias antes de "Publicar a partir de" nem dias anteriores a 14/12/2026. Função pura.
 import { holidayFor } from './holidays.js?v=20261205-1';
-import { isWork, parseOps, seed as historico, shuffled, ciclosDaGrade, faltaDomingoDsr } from './scheduler.js?v=semana-14';
+import { isWork, parseOps, seed as historico, shuffled, ciclosDaGrade, faltaDomingoDsr } from './scheduler.js?v=folga-feriado';
 import { CHANGE_DATE, getDsrPolicy } from './schedule-policy.js?v=ciclo-14';
 
 export const PESOS = Object.freeze({
@@ -100,7 +100,7 @@ export function otimizarEscala(result, o = {}) {
     if (alternar) cost += porDia.reduce((a, x) => a + x * x, 0) * P.alternar;
     for (const c of ciclos) if (faltaDomingoDsr(row, c.domingos)) cost += P.regra;
     if (desenho) for (let i = 0; i < n; i++) {
-      if (!conta[i] || row[i] === 'V' || row[i] === 'H') continue;
+      if (!conta[i] || row[i] === 'V' || row[i] === 'H' || row[i] === 'C') continue;
       const want = desenho(pi, i);
       if (want && (want === 'F') !== (row[i] === 'F')) cost += P.desenho;
       // DSR fora do desenho (ex.: obrigatório na 1ª semana pelos dias trabalhados antes do ciclo): perto de uma folga

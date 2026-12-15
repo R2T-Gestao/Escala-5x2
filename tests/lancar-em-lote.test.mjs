@@ -28,7 +28,7 @@ test('feriado: opção FE na janela do dia e no lote, para voltar a marcar o fer
   const app = read('js/app.js'), html = read('index.html');
   assert.match(app, /const HOLIDAY_OPTION=\['H','FE','Feriado','Feriado não trabalhado','seg-h'\];/);
   // Só no dia que é feriado para a pessoa (cidade/estado); ocupa o lugar do DSR.
-  assert.match(app, /const options=\(holidayOf\(e,d\)\?DAY_OPTIONS\.map\(o=>o\[0\]==='F'\?HOLIDAY_OPTION:o\):DAY_OPTIONS\)\.map\(/);
+  assert.match(app, /const baseOptions=holidayOf\(e,d\)\?DAY_OPTIONS\.map\(o=>o\[0\]==='F'\?HOLIDAY_OPTION:o\):DAY_OPTIONS;/);
   assert.match(app, /if\(v==='H'\)return !holidayOf\(e,date\)\?'não é feriado para este funcionário'/);
   assert.ok(html.includes('<button type="button" class="db-h" id="dBatchH" data-batch="H" disabled hidden>Feriado (FE) para os marcados</button>'));
   assert.match(app, /\$\('#dBatchH'\)\.hidden=!emps\.some\(e=>holidayOf\(e,d\)\);/);

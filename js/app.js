@@ -1,19 +1,19 @@
-import { analyzeEmployeePeriod } from './employee-month-analysis.js?v=ciclo-14';
+import { analyzeEmployeePeriod } from './employee-month-analysis.js?v=folga-feriado';
 import { calendarStatus } from './dsr-date.js?v=20261205-1';
 import { db, configured, profile, employees, journeys, saveEmployee, saveJourney, saveScheduleBatch, companySettings, scheduleConfig, managers, setManager, workHours, schedulePatterns, vacations, saveVacation, removeVacation } from './data.js?v=jornada-dia';
 import { definirFerias, feriasNoDia, feriasCarregadas, validarFerias, descreverFerias, diasDeFerias, voltaMinima, voltaPadrao, ultimoDia, brKey, dsrDepoisDasFerias, FERIAS_MIN_DIAS, FERIAS_PADRAO_DIAS } from './ferias.js?v=ferias';
 import { validateWork, assessWork, workRestrictions, workWarnings, canonicalRole } from './rules.js?v=ciclo-14';
 import { defaults, normalizeSettings, coverageGap, scheduleConfigFrom } from './settings.js?v=ciclo-14';
 import { dayPeople, showCoverageAlert, mondayOffset } from './calendar-state.js?v=20261119-2';
-import { validateMonthlyDsrWork, validateWeeklyDsrWork, validateWeeklyDsrMax, validateCycleDsrWork, validate5x2Work, weeklyDsr, weeklyRestRestrictions, cycleRestRestrictions } from './monthly-dsr.js?v=ciclo-14';
+import { validateMonthlyDsrWork, validateWeeklyDsrWork, validateWeeklyDsrMax, validateCycleDsrWork, validate5x2Work, weeklyDsr, weeklyRestRestrictions, cycleRestRestrictions } from './monthly-dsr.js?v=folga-feriado';
 import { periodRanges, cycleStartingIn, cycleFor, setDsrPolicy, getDsrPolicy, activeCycleTarget, policyFor, setRegimesFuncionarios, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor, holidayOf, setCompanyHolidays } from './holidays.js?v=20261205-1';
-import { initGenerator } from './generator-page.js?v=jornada-dia';
-import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=dsr-semanas';
+import { initGenerator } from './generator-page.js?v=folga-feriado';
+import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=folga-feriado';
 import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
 import { initHoursPage } from './jornada-page.js?v=jornada-cidade';
-import { initPatternPage } from './padrao-page.js?v=jornada-dia';
-import { initFixedDays, canFixDays } from './escala-fixa.js?v=jornada-dia';
+import { initPatternPage } from './padrao-page.js?v=folga-feriado';
+import { initFixedDays, canFixDays } from './escala-fixa.js?v=folga-feriado';
 import { aplicarVisao, escolherVisao, aoMudarVisao, opcoesVisao, visaoAtual } from './visao-ciclo.js?v=ciclo-14';
 
 // Clickjacking: o site não pode ser aberto dentro de outra página (o GitHub Pages não permite o cabeçalho
@@ -86,6 +86,7 @@ const criticalRest=reasons=>reasons.some(r=>r.kind==='dias'||r.kind==='domingo')
 function info(e,d){
   const c=st(e.id,d);
   if(c==='V')return{c:'v',t:'F · Férias',detail:descreverFerias(vacationOn(e.id,d))};
+  if(c==='C')return{c:'fc',t:'FC · Folga de feriado',detail:'Folga por trabalhar no feriado · não é DSR'};
   if(c==='T'){
     const assessment=assessWork(e,d,W,S.settings.regras);
     if(assessment.restrictions.length)return{c:'bad',t:'⛔ Descanso obrigatório',detail:assessment.restrictions.map(r=>r.short).join(' · ')};
@@ -103,9 +104,31 @@ function info(e,d){
   return{c:'z',t:'—',detail:''};
 }
 const SHEET_WD=['D','S','T','Q','Q','S','S'];
-// D = DSR (folga) e F = Férias, na tela e nas extrações.
-const SHEET_CODE={t:'T',exception:'T',bad:'T',f:'D',v:'F',h:'FE',z:''};
-const CELL_SHORT={t:'Trabalho',f:'DSR',v:'Férias',h:'Feriado',bad:'Descanso',exception:'Aviso',z:''};
+// D = DSR (folga), F = Férias e FC = folga por trabalhar no feriado (039), na tela e nas extrações.
+const SHEET_CODE={t:'T',exception:'T',bad:'T',f:'D',v:'F',h:'FE',fc:'FC',z:''};
+const CELL_SHORT={t:'Trabalho',f:'DSR',v:'Férias',h:'Feriado',fc:'FC',bad:'Descanso',exception:'Aviso',z:''};
+// Folga por trabalhar no feriado (FC, migração 039): cada FC precisa de um feriado trabalhado (T) no mesmo ciclo da
+// escala. Saldo do ciclo que contém a data: feriados trabalhados e FC já lançadas. O banco confere a mesma regra.
+function fcSaldo(e,d){
+  const c=cycleFor(d);let trab=0,fc=0;
+  for(let x=c.start;+x<=+c.end;x=add(x,1)){const s=rawSt(e.id,x);if(s==='C')fc++;else if(s==='T'&&holidayOf(e,x))trab++}
+  return{trab,fc,livre:Math.max(0,trab-fc),ciclo:fd(c.start).slice(0,5)+' a '+fd(c.end).slice(0,5)};
+}
+const fcTexto=s=>s.trab+' feriado'+(s.trab===1?'':'s')+' trabalhado'+(s.trab===1?'':'s')+' e '+s.fc+' FC no ciclo de '+s.ciclo;
+// Trocar o trabalho de um feriado por outra coisa: bloqueado quando a FC do ciclo depende dele.
+const fcDepende=(e,d,v)=>{
+  if(v==='T'||rawSt(e.id,d)!=='T'||!holidayOf(e,d))return '';
+  const s=fcSaldo(e,d);
+  return s.fc>s.trab-1?'Bloqueado: a folga de feriado (FC) do ciclo depende deste feriado trabalhado ('+fcTexto(s)+'). Troque ou limpe a FC antes.':'';
+};
+// Lançar FC: fora de feriado, com saldo no ciclo e sem tirar da semana os dias de que ela precisa para os 2 DSR.
+function fcBloqueio(e,d){
+  if(holidayOf(e,d))return 'A folga de feriado (FC) não vai em dia de feriado: lance em outro dia do ciclo.';
+  if(rawSt(e.id,d)==='C')return '';
+  const s=fcSaldo(e,d);
+  if(!s.livre)return 'Sem folga de feriado disponível: '+fcTexto(s)+'. Cada FC precisa de um feriado trabalhado (T) no mesmo ciclo.';
+  return validateMonthlyDsrWork(e,d,W,st)||validateWeeklyDsrWork(e,d,W,st)||validateCycleDsrWork(e,d,W,st)||'';
+}
 // Jornada de horário (021): só a atual, a última cadastrada no banco (sem as anteriores); sem cadastro, o padrão.
 const hoursNow=e=>[horarioAtual(S.hours,e.id)];
 const hoursColumnsNow=e=>colunasJornada(hoursNow(e));
@@ -211,7 +234,7 @@ function periodEntries(cycle){
   const dates=[];
   for(let d=cycle.start;+d<=+cycle.end;d=add(d,1))dates.push(d);
   return viewEmps().map(e=>{
-    const n={T:0,D:0,FE:0,F:0};
+    const n={T:0,D:0,FE:0,F:0,FC:0};
     for(const d of dates){const code=SHEET_CODE[info(e,d).c.split(' ')[0]];if(code in n&&code!=='D')n[code]++}
     // DSR: o das semanas completas (segunda a domingo) que o ciclo toca, como a coluna da Tabela.
     n.D=weeksDsrCount(e,cycle);
@@ -223,14 +246,14 @@ function renderMonthSummary(){
   const policy=getDsrPolicy(),cycle=cycleStartingIn(D);
   const period=policy.cycleStartDay===1?MN[cycle.start.getMonth()]+' '+cycle.start.getFullYear():'Ciclo '+fd(cycle.start)+' a '+fd(cycle.end);
   const entries=periodEntries(cycle);
-  const ferias=entries.some(x=>x.n.F);
+  const ferias=entries.some(x=>x.n.F),fc=entries.some(x=>x.n.FC);
   const title='<div class="month-summary-head"><div><span class="eyebrow">Resumo do período</span><h3>Dias e jornada de horário · '+esc(period)+'</h3></div><span class="month-summary-count">'+entries.length+' funcionário'+(entries.length===1?'':'s')+'</span></div>';
-  const note='<p class="month-summary-note">Contagem dos dias lançados no período: Trabalho (T), DSR (D) e Feriado não trabalhado (FE)'+(ferias?' e Férias (F)':'')+'. Jornada é a carga diária sem o almoço; o horário é o cadastrado na página Jornada (sem cadastro, o padrão); dias da semana com horário diferente aparecem embaixo da jornada.</p>';
+  const note='<p class="month-summary-note">Contagem dos dias lançados no período: Trabalho (T), DSR (D) e Feriado não trabalhado (FE)'+(fc?', Folga por trabalhar no feriado (FC, não é DSR)':'')+(ferias?' e Férias (F)':'')+'. Jornada é a carga diária sem o almoço; o horário é o cadastrado na página Jornada (sem cadastro, o padrão); dias da semana com horário diferente aparecem embaixo da jornada.</p>';
   const almoco=c=>c.inicioAlmoco==='—'?'—':c.inicioAlmoco+'–'+c.fimAlmoco;
   const rows=entries.map(({e,n,cols,padrao,over})=>'<tr class="journey-summary-row"><th scope="row"><span class="summary-name">'+esc(e.name)+'</span><small>'+esc([e.role,e.equipe,e.municipio].filter(Boolean).join(' · '))+'</small></th>'
-    +'<td class="js-t">'+n.T+'</td><td class="js-d">'+n.D+'</td><td class="js-fe">'+n.FE+'</td>'+(ferias?'<td class="js-f">'+n.F+'</td>':'')
+    +'<td class="js-t">'+n.T+'</td><td class="js-d">'+n.D+'</td><td class="js-fe">'+n.FE+'</td>'+(fc?'<td class="js-fc">'+n.FC+'</td>':'')+(ferias?'<td class="js-f">'+n.F+'</td>':'')
     +'<td class="js-hours'+(over?' over':'')+'" title="'+esc('Carga diária sem o almoço'+(over?' · '+AVISO_LIMITE_5X2:''))+'">'+esc(cols.jornada)+(cols.porDia&&cols.porDia!=='—'?'<small class="js-por-dia">'+esc(cols.porDia)+'</small>':'')+'</td><td>'+esc(cols.entrada)+'</td><td title="'+esc('Almoço de '+cols.almoco)+'">'+esc(almoco(cols))+'</td><td>'+esc(cols.saida)+'</td></tr>').join('');
-  $('#monthSummary').innerHTML=title+note+(entries.length?'<div class="month-summary-scroll" role="region" aria-label="Dias e jornada de horário por funcionário" tabindex="0"><table class="analysis-overview-table journey-summary-table"><thead><tr><th scope="col">Funcionário</th><th scope="col">Dias de<br>trabalho</th><th scope="col">DSR</th><th scope="col">Feriado</th>'+(ferias?'<th scope="col">Férias</th>':'')+'<th scope="col">Jornada</th><th scope="col">Entrada</th><th scope="col">Almoço</th><th scope="col">Saída</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="month-summary-empty">Nenhum funcionário neste período.</p>');
+  $('#monthSummary').innerHTML=title+note+(entries.length?'<div class="month-summary-scroll" role="region" aria-label="Dias e jornada de horário por funcionário" tabindex="0"><table class="analysis-overview-table journey-summary-table"><thead><tr><th scope="col">Funcionário</th><th scope="col">Dias de<br>trabalho</th><th scope="col">DSR</th><th scope="col">Feriado</th>'+(fc?'<th scope="col">Folga de<br>feriado (FC)</th>':'')+(ferias?'<th scope="col">Férias</th>':'')+'<th scope="col">Jornada</th><th scope="col">Entrada</th><th scope="col">Almoço</th><th scope="col">Saída</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="month-summary-empty">Nenhum funcionário neste período.</p>');
 }
 function renderManagerFilter(){
   const box=$('#managerFilter');box.hidden=!canFilterManagers();if(box.hidden)return;
@@ -345,7 +368,7 @@ const EXTRACTIONS={
   cycle(){
     const cycle=extractCycle();
     return{file:'escala_ciclo_'+isoDate(cycle.start)+'_a_'+isoDate(cycle.end),title:'Escala do ciclo '+cycleLabel(cycle),
-      info:['Legenda: T Trabalho · D DSR (folga) · F Férias · FE Feriado não trabalhado · texto em vermelho = descanso obrigatório e o motivo (ex.: 7º dia seguido, 2 domingos seguidos) · vazio = sem lançamento',
+      info:['Legenda: T Trabalho · D DSR (folga) · F Férias · FE Feriado não trabalhado · FC Folga por trabalhar no feriado (não é DSR) · texto em vermelho = descanso obrigatório e o motivo (ex.: 7º dia seguido, 2 domingos seguidos) · vazio = sem lançamento',
         'Como na Tabela da tela: semanas completas de segunda a domingo ('+fd(add(cycle.start,-mondayOffset(cycle.start)))+' a '+fd(add(cycle.end,6-mondayOffset(cycle.end)))+'). Colunas em cinza = fora do ciclo, só completam a semana. A coluna "DSR semanas" e o DSR do Resumo do período contam os DSR de todas as semanas mostradas, inclusive esses dias.'],
       sheets:[cycleScheduleSheet({cycle,employees:cycleEmps(cycle),codeAt:extractCode,dsrOf:e=>({...cycleAnalysis(e,cycle).dsr,granted:weeksDsrCount(e,cycle)}),hoursOf:hoursColumnsNow,fullWeeks:true}),
         periodSummarySheet({cycle,entries:periodEntries(cycle)}),
@@ -415,7 +438,7 @@ function render(){
       h+='<div class="d '+cyc.css+' '+(+d===+cyc.start?'cyc-start ':'')+(+d===+cyc.end?'cyc-end ':'')+(d.getMonth()!==m?'o ':'')+([0,6].includes(d.getDay())?'weekend ':'')+(d.getDay()===0?'s ':'')+(holiday?'holiday-day ':'')+(+d===+t?'t':'')+'" data-day="'+key(d)+'"><div class="day-head"><span class="n">'+d.getDate()+'</span>'+(mesCiclo?'':+d===+cyc.start?'<span class="cyc-label">Início de ciclo</span>':+d===+cyc.end?'<span class="cyc-label">Fim de ciclo</span>':'')+'<span class="weekday">'+WD[d.getDay()]+'</span></div>'
         +(showCoverageAlert(working.length,cover.missing)?'<span class="coverage-alert" title="Cobertura mínima: '+cover.minimum+' · Trabalhando: '+cover.count+'">⛔ Faltam '+cover.missing+'</span>':'')
         +(holiday?'<span class="holiday" title="'+esc(holiday.nome)+'">◆ Feriado · '+esc(holiday.nome)+'</span>':'')
-        +daySummary([{count:working.length,one:'trabalha',many:'trabalham',css:'work'},{count:off.length,one:'DSR',many:'DSR',css:'off'},{count:emps.filter(e=>st(e.id,d)==='V').length,one:'de férias',many:'de férias',css:'vacation'},
+        +daySummary([{count:working.length,one:'trabalha',many:'trabalham',css:'work'},{count:off.length,one:'DSR',many:'DSR',css:'off'},{count:emps.filter(e=>st(e.id,d)==='V').length,one:'de férias',many:'de férias',css:'vacation'},{count:emps.filter(e=>st(e.id,d)==='C').length,one:'folga de feriado (FC)',many:'folgas de feriado (FC)',css:'fc'},
           {count:blocked.length,one:'descanso necessário',many:'descansos necessários',css:'blocked'},{count:warnings,one:'aviso de exceção',many:'avisos de exceção',css:'warning'},
           {count:holidayOff.length,one:'feriado não trabalhado',many:'feriados não trabalhados',css:'holiday-off'}])
         +'<div class="day-actions">'+(canLaunch()?'<button type="button" class="day-action add" data-act="add" data-day="'+key(d)+'" aria-label="Adicionar funcionário em '+fd(d)+'">+ Adicionar</button>':'')
@@ -435,7 +458,7 @@ function render(){
     const wkCss=d=>d.getDay()===1&&+d!==+days[0]?' wk-start':'';
     const colCss=d=>(inCycle(d)?' in-cycle':' out-cycle')+([0,6].includes(d.getDay())?' wkd':'')+(+d===+t?' today-col':'')+(+d===+cycle.start?' cyc-first':'')+(+d===+cycle.end?' cyc-last':'')+wkCss(d);
     const tEmps=viewEmps();
-    let h='<p class="sheet-legend"><b>T</b> Trabalho <b>D</b> DSR <b class="v">F</b> Férias <b>FE</b> Feriado <b class="auto">D</b> DSR automático (descanso obrigatório ainda sem lançamento)'
+    let h='<p class="sheet-legend"><b>T</b> Trabalho <b>D</b> DSR <b class="v">F</b> Férias <b>FE</b> Feriado <b class="fc">FC</b> Folga por trabalhar no feriado (não é DSR) <b class="auto">D</b> DSR automático (descanso obrigatório ainda sem lançamento)'
       +'<span class="lg-sep"></span><span class="cyc-key"><i></i> Dias do ciclo ('+fd(cycle.start).slice(0,5)+' a '+fd(cycle.end).slice(0,5)+')</span><span class="out-key"><i></i> Fora do ciclo (só completa a semana)</span><span class="lg-hint">Passe o mouse para ver o detalhe</span></p>'
       +'<div class="cycle-sheet-wrap" role="region" aria-label="Tabela do ciclo '+fd(cycle.start)+' a '+fd(cycle.end)+'" tabindex="0"><table class="week-table cycle-sheet"><thead><tr class="wk-row"><th class="nm" scope="col" rowspan="2">Colaborador <small>'+tEmps.length+'</small></th><th scope="col" class="sx-col" rowspan="2">Sexo</th>'
       +weeks.map((w,i)=>'<th scope="colgroup" colspan="'+w.length+'" class="wk-band'+(i?' wk-start':'')+'" title="'+esc('Semana de segunda a domingo: '+fd(w[0])+' a '+fd(w[w.length-1])+' · a regra é 2 DSR por semana')+'">Semana '+(i+1)+'<small>'+fd(w[0]).slice(0,5)+' a '+fd(w[w.length-1]).slice(0,5)+'</small></th>').join('')
@@ -565,7 +588,7 @@ async function refresh(){
     role=p.perfil;$('#user').textContent=`${p.nome} · ${p.perfil==='visualizacao'||p.perfil==='funcionario'?'funcionário':p.perfil}`;
     const rec={},versions={};
     for(const r of records){
-      (rec[r.funcionario_id]??={})[r.data]=({trabalho:'T',folga:'F',feriado:'H'})[r.situacao]||'';
+      (rec[r.funcionario_id]??={})[r.data]=({trabalho:'T',folga:'F',feriado:'H',folga_feriado:'C'})[r.situacao]||'';
       versions[`${r.funcionario_id}|${r.data}`]=r.atualizado_em;
     }
     const managerNames=new Map((managerRows||[]).map(m=>[m.id,m.nome]));
@@ -613,8 +636,10 @@ async function setSt(id,ds,v){
   if(v==='T'&&st(id,date)!=='T'){
     const message=check(e,date);if(message){toast(message);return}
   }
+  if(v==='C'){const message=fcBloqueio(e,date);if(message){toast(message);return}}
+  {const message=fcDepende(e,date,v);if(message){toast(message);return}}
   if(!v && st(id,fromKey(ds)) && !confirm(`Remover o lançamento de ${e.name} em ${ds}?`))return;
-  const saved=await mutate(()=>saveJourney({p_funcionario:id,p_data:ds,p_situacao:v==='F'&&holidayOf(e,date)?'feriado':({T:'trabalho',F:'folga',H:'feriado'})[v]||null,
+  const saved=await mutate(()=>saveJourney({p_funcionario:id,p_data:ds,p_situacao:v==='F'&&holidayOf(e,date)?'feriado':({T:'trabalho',F:'folga',H:'feriado',C:'folga_feriado'})[v]||null,
     p_versao:S.versions[`${id}|${ds}`]??null}));
   // Janela de um funcionário (clique na célula): fecha depois de salvar e volta o foco para a célula.
   if(saved&&$('#ovDay').style.display==='flex'&&$('#dB').dataset.employee===id&&$('#dB').dataset.d===ds){
@@ -625,6 +650,8 @@ async function setSt(id,ds,v){
 const DAY_OPTIONS=[['T','T','Trabalho','Dia de trabalho','seg-t'],['F','D','DSR','Descanso semanal','seg-d'],['','—','Limpar','Sem lançamento','seg-x']];
 // Dia de feriado da pessoa: no lugar do DSR fica FE · Feriado (feriado não trabalhado), para voltar a marcar depois de limpar.
 const HOLIDAY_OPTION=['H','FE','Feriado','Feriado não trabalhado','seg-h'];
+// Folga por trabalhar no feriado (039): aparece para quem trabalhou num feriado do ciclo (ou já tem FC no dia).
+const FC_OPTION=['C','FC','Folga FC','Folga por trabalhar no feriado','seg-c'];
 const dayNote=(kind,icon,title,text)=>'<div class="dr-note '+kind+'"><i aria-hidden="true">'+icon+'</i><span><b>'+esc(title)+'</b>'+(text?' '+esc(text):'')+'</span></div>';
 const longDate=d=>{const s=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});return s.charAt(0).toUpperCase()+s.slice(1)};
 function renderDayRows(ds){
@@ -634,10 +661,10 @@ function renderDayRows(ds){
     const name=e.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
     if(!name.includes(query))return false;
     const c=st(e.id,d);
-    return filter==='all'||filter==='work'&&c==='T'||filter==='off'&&c==='F'||filter==='vacation'&&c==='V'||filter==='holiday'&&c==='H'||
+    return filter==='all'||filter==='work'&&c==='T'||filter==='off'&&c==='F'||filter==='vacation'&&c==='V'||filter==='holiday'&&c==='H'||filter==='fc'&&c==='C'||
       filter==='blocked'&&restrictionsOn(e,d).length>0||filter==='exception'&&c==='T'&&warningsOn(e,d).length>0||filter==='empty'&&!c&&!restrictionsOn(e,d).length;
   }).sort((a,b)=>{
-    const rank=e=>st(e.id,d)==='T'?0:st(e.id,d)==='F'?1:st(e.id,d)==='H'?2:st(e.id,d)==='V'?3:4;
+    const rank=e=>st(e.id,d)==='T'?0:st(e.id,d)==='F'?1:st(e.id,d)==='H'?2:st(e.id,d)==='C'?3:st(e.id,d)==='V'?4:5;
     return rank(a)-rank(b)||a.name.localeCompare(b.name,'pt-BR');
   });
   const pickable=[];
@@ -646,11 +673,16 @@ function renderDayRows(ds){
     const noOff=reasons.length>0||blockingWarnings.length>0;
     const meta=[e.role,e.equipe,e.ativo?'':'Desativado'].filter(Boolean).join(' · ');
     const holidayReasons=holidayOf(e,d)?restReasonsOn(e,d):[];
-    const state={T:{on:c==='T',off:Boolean(bl)||!can,why:bl},F:{on:c==='F'||c==='H',off:!can||noOff,why:noOff?'Aviso já exibido na escala; DSR indisponível neste dia':''},H:{on:c==='H'&&Boolean(rawSt(e.id,d)),off:!can,why:''},'':{on:false,off:!c||!can||c==='V',why:''}};
-    const options=(holidayOf(e,d)?DAY_OPTIONS.map(o=>o[0]==='F'?HOLIDAY_OPTION:o):DAY_OPTIONS).map(([s,letter,label,hint,css])=>{const x=state[s];
+    // FC: só fora de feriado e para quem tem feriado trabalhado no ciclo (ou já está com FC no dia).
+    const saldo=holidayOf(e,d)||c==='V'?null:fcSaldo(e,d),showFc=Boolean(saldo)&&(c==='C'||saldo.trab>0),fcWhy=showFc&&c!=='C'?fcBloqueio(e,d):'';
+    const state={T:{on:c==='T',off:Boolean(bl)||!can,why:bl},F:{on:c==='F'||c==='H',off:!can||noOff,why:noOff?'Aviso já exibido na escala; DSR indisponível neste dia':''},H:{on:c==='H'&&Boolean(rawSt(e.id,d)),off:!can,why:''},'':{on:false,off:!c||!can||c==='V',why:''},C:{on:c==='C',off:!can||Boolean(fcWhy),why:fcWhy}};
+    const baseOptions=holidayOf(e,d)?DAY_OPTIONS.map(o=>o[0]==='F'?HOLIDAY_OPTION:o):DAY_OPTIONS;
+    const options=(showFc?[...baseOptions.slice(0,-1),FC_OPTION,baseOptions[baseOptions.length-1]]:baseOptions).map(([s,letter,label,hint,css])=>{const x=state[s];
       return '<button type="button" class="seg-opt '+css+(x.on?' on':'')+'" data-s="'+s+'" data-e="'+e.id+'" aria-pressed="'+x.on+'"'+(x.why?' title="'+esc(x.why)+'"':'')+(x.off?' disabled':'')+'><i aria-hidden="true">'+letter+'</i><span><b>'+label+'</b><small>'+hint+'</small></span></button>'}).join('');
     const notes=[
       c==='V'?dayNote('vac','F','Férias.',o.detail):'',
+      c==='C'?dayNote('fc','FC','Folga por trabalhar no feriado.','Não é DSR · '+fcTexto(saldo)+'.'):
+        showFc&&saldo.livre?dayNote('fc','FC','Folga de feriado disponível:',saldo.livre+' de '+saldo.trab+' no ciclo de '+saldo.ciclo+' (não é DSR).'):'',
       reasons.length?dayNote('danger','⛔','Descanso obrigatório:',reasons.map(r=>r.message).join(' · ')):'',
       warnings.length?dayNote('warn','⚠','Aviso:',warnings.map(r=>r.message).join(' · ')):'',
       holidayReasons.length?dayNote('holiday','◆','Feriado · não soma DSR:',holidayReasons.map(r=>r.short).join(' · ')):'',
@@ -674,9 +706,9 @@ function openDay(ds,selectedId){
   $('#dT').textContent=longDate(d);
   $('#dAll').hidden=!selectedId;$('#dKeys').hidden=!selectedId||!canLaunch();$('#dB').dataset.employee=selectedId||'';$('#dBatch').hidden=!batchMode();
   const working=emps.filter(e=>st(e.id,d)==='T').length,off=emps.filter(e=>st(e.id,d)==='F').length,blocked=emps.filter(e=>restrictionsOn(e,d).length).length;
-  const closed=emps.filter(e=>st(e.id,d)==='H').length,vacationCount=emps.filter(e=>st(e.id,d)==='V').length;
+  const closed=emps.filter(e=>st(e.id,d)==='H').length,vacationCount=emps.filter(e=>st(e.id,d)==='V').length,fcCount=emps.filter(e=>st(e.id,d)==='C').length;
   const warnings=emps.filter(e=>st(e.id,d)==='T'&&warningsOn(e,d).length).length;
-  $('#dSummary').innerHTML=(closed?'<span class="summary-holiday">'+closed+' em feriado não trabalhado</span>':'')+'<span class="summary-work">'+working+' trabalhando</span><span class="summary-off">'+off+' de DSR</span>'+(vacationCount?'<span class="summary-vacation">'+vacationCount+' de férias</span>':'')+'<span>'+ (emps.length-working-off-blocked-closed-vacationCount)+' sem lançamento</span>'+(blocked?'<span class="summary-blocked">'+blocked+' descanso'+(blocked===1?'':'s')+' necessário'+(blocked===1?'':'s')+'</span>':'')+(warnings?'<span class="summary-warning">'+warnings+' aviso'+(warnings===1?'':'s')+' de exceção</span>':'');
+  $('#dSummary').innerHTML=(closed?'<span class="summary-holiday">'+closed+' em feriado não trabalhado</span>':'')+'<span class="summary-work">'+working+' trabalhando</span><span class="summary-off">'+off+' de DSR</span>'+(vacationCount?'<span class="summary-vacation">'+vacationCount+' de férias</span>':'')+(fcCount?'<span class="summary-fc">'+fcCount+' de folga de feriado (FC)</span>':'')+'<span>'+ (emps.length-working-off-blocked-closed-vacationCount-fcCount)+' sem lançamento</span>'+(blocked?'<span class="summary-blocked">'+blocked+' descanso'+(blocked===1?'':'s')+' necessário'+(blocked===1?'':'s')+'</span>':'')+(warnings?'<span class="summary-warning">'+warnings+' aviso'+(warnings===1?'':'s')+' de exceção</span>':'');
   $('#dB').dataset.d=ds;$('#dB').dataset.employee=selectedId||'';renderDayRows(ds);$('#ovDay').style.display='flex';
   if(opening){const selected=selectedId?$('#dB .seg-opt.on:not(:disabled)')||$('#dB .seg-opt:not(:disabled)')||$('#dAll'):null;(selected||$('#dSearch')).focus()}
 }
@@ -697,7 +729,7 @@ function openView(ds){
 }
 // Etiquetas de regra com cor própria: 7º dia seguido, domingos seguidos, 5×2.
 const REASON_TAG={dias:'tag-dias','domingo':'tag-domingo','domingo-aviso':'tag-domingo-aviso',semana:'tag-semana'};
-const VIEW_FILTERS=[['all','Todos'],['work','Trabalho'],['off','DSR'],['vacation','Férias'],['holiday','Feriado'],['dias','7 dias seguidos'],['domingo','Domingos seguidos'],['semana','5×2 (2 DSR na semana)'],['alert','Trabalhando sem o descanso']];
+const VIEW_FILTERS=[['all','Todos'],['work','Trabalho'],['off','DSR'],['vacation','Férias'],['holiday','Feriado'],['fc','Folga de feriado (FC)'],['dias','7 dias seguidos'],['domingo','Domingos seguidos'],['semana','5×2 (2 DSR na semana)'],['alert','Trabalhando sem o descanso']];
 function viewEntries(d){
   return visibleOn(d).filter(e=>rawSt(e.id,d)||vacationOn(e.id,d)).map(e=>{
     const c=st(e.id,d)||rawSt(e.id,d);
@@ -707,7 +739,7 @@ function viewEntries(d){
     return{e,c,reasons,kinds,alert:c==='T'&&a.restrictions.length>0};
   });
 }
-const viewMatches=(x,f)=>f==='all'||f==='work'&&x.c==='T'||f==='off'&&x.c==='F'||f==='vacation'&&x.c==='V'||f==='holiday'&&x.c==='H'||f==='alert'&&x.alert||x.kinds.has(f);
+const viewMatches=(x,f)=>f==='all'||f==='work'&&x.c==='T'||f==='off'&&x.c==='F'||f==='vacation'&&x.c==='V'||f==='holiday'&&x.c==='H'||f==='fc'&&x.c==='C'||f==='alert'&&x.alert||x.kinds.has(f);
 function renderViewRows(){
   const ds=$('#vB').dataset.d;if(!ds)return;
   const d=fromKey(ds),query=plain($('#vSearch').value),filter=$('#vB').dataset.filter||'all';
@@ -716,7 +748,7 @@ function renderViewRows(){
   $('#vSummary').innerHTML=VIEW_FILTERS.map(([f,label])=>{const n=saved.filter(x=>viewMatches(x,f)).length;
     return n||f==='all'?'<button type="button" class="view-filter vf-'+f+(f===filter?' on':'')+'" data-vf="'+f+'" aria-pressed="'+(f===filter)+'"><b>'+n+'</b> '+label+'</button>':''}).join('');
   if(!saved.length){$('#vB').innerHTML='<div class="empty">Nenhum funcionário salvo neste dia.</div>';return}
-  const groups=[['T','● Trabalho','work'],['F','D · DSR','off'],['V','F · Férias','vacation'],['H','◆ Feriado não trabalhado','holiday-off']];
+  const groups=[['T','● Trabalho','work'],['F','D · DSR','off'],['V','F · Férias','vacation'],['H','◆ Feriado não trabalhado','holiday-off'],['C','FC · Folga por trabalhar no feriado','fc']];
   const html=groups.map(([c,label,css])=>{
     const list=saved.filter(x=>x.c===c&&viewMatches(x,filter)&&(!query||[x.e.name,x.e.role,x.e.equipe,x.e.matricula].some(v=>plain(v).includes(query))))
       .sort((a,b)=>(b.alert-a.alert)||(b.reasons.length-a.reasons.length)||a.e.name.localeCompare(b.e.name,'pt-BR'));
@@ -840,6 +872,7 @@ function batchReason(e,date,v){
   const c=st(e.id,date);
   if(vacationOn(e.id,date))return 'está de férias';
   if(!e.ativo)return 'funcionário desativado';
+  if(fcDepende(e,date,v))return 'a folga de feriado (FC) do ciclo depende deste feriado trabalhado';
   if(v==='')return c?'':'igual';
   if(v==='T')return c==='T'?'igual':check(e,date)||'';
   if(v==='H')return !holidayOf(e,date)?'não é feriado para este funcionário':rawSt(e.id,date)?(st(e.id,date)==='H'?'igual':''):'';
@@ -886,9 +919,9 @@ document.addEventListener('keydown',ev=>{
   const open=['ovDay','ovView','ovFixed','ovVacation'].find(id=>$('#'+id).style.display==='flex');
   if(!open)return;
   if(ev.key==='Escape'){$('#'+open).style.display='none';modalReturnFocus?.focus();return}
-  // Atalhos na janela de um funcionário: T = Trabalho, D = DSR, Delete = Limpar.
+  // Atalhos na janela de um funcionário: T = Trabalho, D = DSR, C = Folga de feriado (FC), Delete = Limpar.
   if(open==='ovDay'&&$('#ovDay').classList.contains('single-employee')&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!ev.target.matches('input,select,textarea')){
-    const s=({t:'T',d:'F',delete:''})[ev.key.toLowerCase()];
+    const s=({t:'T',d:'F',c:'C',delete:''})[ev.key.toLowerCase()];
     if(s!==undefined){ev.preventDefault();($('#dB .seg-opt[data-s="'+s+'"]:not(:disabled)')||s==='F'&&$('#dB .seg-opt[data-s="H"]:not(:disabled)'))?.click();return}
   }
   if(ev.key!=='Tab')return;

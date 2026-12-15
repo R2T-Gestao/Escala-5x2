@@ -1,5 +1,15 @@
 # Atualizações
 
+## 2026-12-15 — Folga por trabalhar no feriado (FC)
+
+- Nova sigla **FC** (turquesa): quem trabalha (T) num dia de feriado ganha **uma folga a mais**, que **não é DSR**. Cada FC precisa de um feriado trabalhado **no mesmo ciclo** (16 a 15; o primeiro vai de 14/12/2026 a 15/01/2027). No ciclo, a quantidade de FC não passa a de feriados trabalhados.
+- Na janela do dia (página **Escalas**), quem tem feriado trabalhado no ciclo ganha a opção **Folga FC** (atalho **C**), com o saldo do ciclo ("1 de 1 disponível"). Sem saldo, o botão fica desativado e diz por quê. A FC não vai em dia de feriado nem nas férias.
+- A FC é descanso: quebra a contagem de dias seguidos de trabalho. Mas a semana continua precisando de **2 DSR**: o dia da FC não conta como DSR e não fica disponível para DSR.
+- Não dá para tirar o trabalho de um feriado (trocar por FE, DSR ou limpar) enquanto uma FC do ciclo depende dele: troque ou limpe a FC antes.
+- FC aparece nas visões Tabela, Mensal e Semanal, nas legendas, no filtro da janela do dia, no Visualizar e no **Resumo do período** (coluna "Folga de feriado (FC)", só quando alguém tem). No **Excel**, sai como **FC**, em turquesa.
+- **Gerar escala**, **Padrão** e **Dias fixos** mantêm a FC já lançada: ela não vira trabalho nem DSR e não é gravada de novo.
+- Banco: migração **039** (`sql/039_folga_feriado.sql`). A mesma regra é conferida no banco. Sem a 039, lançar FC dá erro "Jornada inválida" e o resto do site funciona normalmente.
+
 ## 2026-12-14 — Jornada: filtro por cidade
 
 - Na página **Jornada**, a lista de funcionários ganhou o filtro **Cidade** (município do cadastro), entre Setor e Gestor. Como os outros, marca 1 ou mais cidades, mostra quantas pessoas há em cada uma e se ajusta aos demais filtros. Quem não tem cidade no cadastro aparece em "Sem município".

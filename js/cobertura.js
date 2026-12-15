@@ -3,7 +3,7 @@
 // quebrar as regras obrigatórias (viabilidade) e, DEPOIS de gerar, o que foi alcançado em cada dia.
 // Funções puras (sem DOM nem banco). Os padrões salvos ficam neste navegador, como os do Padrão de grupo.
 import { holidayFor } from './holidays.js?v=20261205-1';
-import { parseOps, isWork, vacationTarget, seed } from './scheduler.js?v=semana-14';
+import { parseOps, isWork, vacationTarget, seed } from './scheduler.js?v=folga-feriado';
 import { CHANGE_DATE, getDsrPolicy } from './schedule-policy.js?v=ciclo-14';
 import { criarPadroesSalvos } from './padroes-salvos.js?v=modalidades';
 
@@ -56,7 +56,8 @@ function situacoes(employees, days, { fixed, holidayOff, op }) {
     const f = fixed(e.id, d.key);
     if (f === 'V') return 'V';
     if (f === 'F') return 'D';
-    if (f === 'H') return 'H';
+    // Feriado já lançado e folga por feriado trabalhado (FC): fora do trabalho, sem ser DSR.
+    if (f === 'H' || f === 'C') return 'H';
     if (f === 'T') return 'T';
     if (holidayOff && holidayFor(d.date, e.municipio)) return 'H';
     if (!op[d.dow]) return 'N';

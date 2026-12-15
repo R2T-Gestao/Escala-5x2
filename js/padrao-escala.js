@@ -1,7 +1,7 @@
 // Padrão de escala por funcionário (migração 023): dias da semana em que a pessoa trabalha.
 // Módulo puro (sem banco nem DOM): valida o padrão e o projeta nos ciclos seguintes,
 // preenchendo só os dias sem lançamento e respeitando as regras da escala.
-import { buildPeriodDays, validateSchedule, isWork, dateKey, SITUACAO, vacationTarget } from './scheduler.js?v=semana-14';
+import { buildPeriodDays, validateSchedule, isWork, dateKey, SITUACAO, vacationTarget } from './scheduler.js?v=folga-feriado';
 import { CHANGE_DATE, cycleFor, cycleDsrTarget, getDsrPolicy } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor } from './holidays.js?v=20261205-1';
 
@@ -175,7 +175,8 @@ export function projetarPadrao({ employees, padroes, start, end, registro = () =
     days.forEach((d, i) => {
       const holiday = Boolean(holidayFor(d.date, e.municipio)) && holidayOff;
       const gravado = registro(e.id, d.key);
-      const kept = gravado === 'V' ? 'V' : sobrescrever && d.inPeriod ? null : fromRecord(gravado, Boolean(holidayFor(d.date, e.municipio)));
+      // Férias e folga por feriado trabalhado (FC, 039) ficam como estão, mesmo ao sobrescrever.
+      const kept = gravado === 'V' || gravado === 'C' ? gravado : sobrescrever && d.inPeriod ? null : fromRecord(gravado, Boolean(holidayFor(d.date, e.municipio)));
       let code;
       if (kept) { code = kept; mine.push(false); }
       else {
@@ -260,7 +261,7 @@ export function prepararPublicacao(projecao, { registro = () => '', policy = get
 }
 
 // Quantos itens criam um lançamento novo, mudam um existente ou repetem o que já está gravado.
-const CODE = { trabalho: 'T', folga: 'F', feriado: 'H' };
+const CODE = { trabalho: 'T', folga: 'F', feriado: 'H', folga_feriado: 'C' };
 export function contarMudancas(itens, registro = () => '') {
   const out = { novos: 0, alterados: 0, iguais: 0 };
   for (const item of itens) {

@@ -1,6 +1,6 @@
 -- ATENÇÃO (repositório público): copie este modelo para sql/admin/privado/ antes de preencher com e-mails,
 -- nomes ou matrículas reais. A pasta privado/ é ignorada pelo git; aqui fica só o modelo.
--- Quais migrações já estão aplicadas neste banco? (013 a 037) Só lê dados. Cole no SQL Editor e clique em Run.
+-- Quais migrações já estão aplicadas neste banco? (013 a 039; a 038 entra com o login de consulta por gestor) Só lê dados. Cole no SQL Editor e clique em Run.
 -- Cada coluna "true" indica migração aplicada. Aplique as que estiverem "false", em ordem.
 select
   coalesce((select public.dsr_minimo_mensal(date '2026-12-20') = 7
@@ -44,4 +44,6 @@ select
   to_regprocedure('public.ultima_alteracao()') is not null                           as "035_leitura_rapida_tabelas",
   coalesce(position('036: jornada que vira a noite' in pg_get_functiondef(
     to_regprocedure('public.horario_jornada_erro(integer,integer,integer,integer)'))) > 0, false) as "036_jornada_noturna",
-  to_regprocedure('public.horarios_dia_erro(jsonb)') is not null                     as "037_jornada_por_dia";
+  to_regprocedure('public.horarios_dia_erro(jsonb)') is not null                     as "037_jornada_por_dia",
+  exists(select 1 from pg_trigger where tgname = 'validar_folga_feriado'
+           and tgrelid = 'public.jornadas'::regclass)                               as "039_folga_feriado";

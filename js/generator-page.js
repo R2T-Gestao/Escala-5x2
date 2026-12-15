@@ -4,10 +4,10 @@
 // (ciclo, "Publicar a partir de" e "Feriado = folga geral") e as regras obrigatórias. Também importa a planilha de ativos.
 import { journeys, saveScheduleBatch, importEmployees, mySectors, setDsrRegime } from './data.js?v=jornada-dia';
 import { deFerias } from './ferias.js?v=ferias';
-import { MODELS, parseOps, buildPeriodDays, validateSchedule, toJourneyItems, chunkByEmployee, compareSchedules, isWork, dateKey } from './scheduler.js?v=semana-14';
+import { MODELS, parseOps, buildPeriodDays, validateSchedule, toJourneyItems, chunkByEmployee, compareSchedules, isWork, dateKey } from './scheduler.js?v=folga-feriado';
 import { DIAS_SEMANA, MODOS_COBERTURA, SINAL_COBERTURA, PRIORIDADES, CONSECUTIVAS, normalizarCobertura, aplicarDiasUteis,
-  conferirCobertura, conferirPreferencias, resumoFolgas, resumirAjustes, lerCoberturas, salvarCobertura, excluirCobertura } from './cobertura.js?v=semana-14';
-import { gerarAutomatica, gerarPorGrupo, atribuirLinhas, linhasAutomaticas } from './modalidades-escala.js?v=semana-14';
+  conferirCobertura, conferirPreferencias, resumoFolgas, resumirAjustes, lerCoberturas, salvarCobertura, excluirCobertura } from './cobertura.js?v=folga-feriado';
+import { gerarAutomatica, gerarPorGrupo, atribuirLinhas, linhasAutomaticas } from './modalidades-escala.js?v=folga-feriado';
 import { getDsrPolicy, cycleFor, generationTarget, cycleDsrTarget, weekendDays, CHANGE_DATE, REGIMES_DSR, policyDoRegime, escolhaDoRegime, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor } from './holidays.js?v=20261205-1';
 import { CICLO_DO_SITE, REGIME_DO_SITE } from './settings.js?v=ciclo-14';
@@ -24,7 +24,7 @@ const pad = n => String(n).padStart(2, '0');
 const DW = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'], DWN = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 // D = DSR, F = Férias (migração 026).
 const CELL = { T: 'T', HT: 'T◆', F: 'D', H: '◆', V: 'F' };
-const REC = { trabalho: 'T', folga: 'F', feriado: 'H' };
+const REC = { trabalho: 'T', folga: 'F', feriado: 'H', folga_feriado: 'C' };
 const NOME_MODO = { minimo: 'mínima', exato: 'exata', maximo: 'máxima' };
 const PEDIDO_MODO = { minimo: 'pelo menos', exato: 'exatamente', maximo: 'no máximo' };
 const porNome = (a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR');
@@ -184,8 +184,9 @@ export function initGenerator(ctx) {
     const fixedFor = (days, preservar = false) => {
       const from = publishFrom(), kept = new Set(days.filter(d => !d.inPeriod || d.key < from).map(d => d.key));
       const saved = (id, key) => { const r = G.rec[id]?.[key]; return preservar && (r === 'F' || r === 'H') ? r : null; };
-      // Férias vêm antes de tudo: o dia fica 'V' (não vira trabalho nem DSR e não é publicado).
-      return (id, key) => deFerias(id, key) ? 'V' : M.man.get(`${id}|${key}`) || (kept.has(key) ? G.rec[id]?.[key] || null : saved(id, key));
+      // Férias vêm antes de tudo: o dia fica 'V' (não vira trabalho nem DSR e não é publicado). A folga por feriado
+      // trabalhado já lançada (FC, 'C') também fica como está: muda só pela página Escalas.
+      return (id, key) => deFerias(id, key) ? 'V' : G.rec[id]?.[key] === 'C' ? 'C' : M.man.get(`${id}|${key}`) || (kept.has(key) ? G.rec[id]?.[key] || null : saved(id, key));
     };
 
     // outra = true: "Gerar outra opção" (outra semente: muda a ordem e o desempate, mantendo as regras).
@@ -330,7 +331,7 @@ export function initGenerator(ctx) {
       const body = employees.map((e, pi) => {
         const list = v.issues[pi].concat(prefIssues[pi]), errors = list.filter(x => x.level === 'erro').length;
         const cells = codes[pi].map((c, i) => {
-          const d = days[i], man = M.man.has(`${e.id}|${d.key}`), editable = d.inPeriod && d.key >= from && c !== 'V', h = holidayFor(d.date, e.municipio), dev = devSet.has(pi + '|' + i);
+          const d = days[i], man = M.man.has(`${e.id}|${d.key}`), editable = d.inPeriod && d.key >= from && c !== 'V' && c !== 'C', h = holidayFor(d.date, e.municipio), dev = devSet.has(pi + '|' + i);
           return `<td class="c ${c}${semanaCss(i)}${editable ? '' : ' past'}${h ? ' hol' : ''}${v.flags[pi][i] ? ' v-' + v.flags[pi][i] : ''}${man ? ' man' : ''}${dev ? ' dev' : ''}"${editable ? ` data-p="${pi}" data-i="${i}" tabindex="0" role="button"` : ''} title="${esc(`${e.nome} · ${d.key}${h ? ' · ' + h.nome + (h.municipio ? ' (' + h.municipio + ')' : '') : ''}${c === 'V' ? ' · férias' : editable ? (foraDoCiclo(d) ? foraTip : '') : ' · não será publicado'}${dev ? ' · diferente do desenho (ajuste para cumprir as regras)' : ''}`)}">${CELL[c]}</td>`;
         }).join('');
         const state = errors ? 'bad' : list.length ? 'warn' : 'ok';

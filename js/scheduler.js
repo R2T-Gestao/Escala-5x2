@@ -1,6 +1,9 @@
 // Gerador automático de escala (porta do planejador "Escala 5x2 — Planejamento").
 // Módulo puro: não acessa banco nem DOM. Códigos por dia:
-//   'T' trabalho · 'HT' trabalho em feriado · 'F' folga/DSR · 'H' feriado não trabalhado · 'V' férias (migração 026).
+//   'T' trabalho · 'HT' trabalho em feriado · 'F' folga/DSR · 'H' feriado não trabalhado · 'V' férias (migração 026) ·
+//   'C' folga por trabalhar no feriado (FC, migração 039).
+// FC vem de fixed(id, key) = 'C', já lançada: é descanso (quebra os dias seguidos), não é DSR (a semana continua com
+// mínimo de 2 DSR), nunca vira trabalho nem DSR e não é publicada de novo.
 // Férias vêm sempre de fixed(id, key) = 'V': não viram trabalho nem DSR, não são publicadas, a semana com férias
 // não tem mínimo de 2 DSR e, no ciclo, a contagem de DSR recomeça na volta das férias.
 import { holidayFor } from './holidays.js?v=20261205-1';
@@ -12,7 +15,7 @@ export const MODELS = Object.freeze([
   { value: '1111110', label: 'Seg–Sáb, folga rotativa no meio da semana' },
   { value: '1111111', label: 'Seg–Dom, operação contínua com revezamento' }
 ]);
-export const SITUACAO = Object.freeze({ T: 'trabalho', HT: 'trabalho', F: 'folga', H: 'feriado' });
+export const SITUACAO = Object.freeze({ T: 'trabalho', HT: 'trabalho', F: 'folga', H: 'feriado', C: 'folga_feriado' });
 export const isWork = code => code === 'T' || code === 'HT';
 // Férias (V): no ciclo com férias o mínimo de DSR conta só os dias depois da volta (ferias.js).
 // vacationTarget(alvo, [um booleano por dia do ciclo: true = férias], fimDeSemana?): com férias no ciclo, só contam os
@@ -96,7 +99,7 @@ export function ciclosDaGrade(days, policy = getDsrPolicy()) {
  * possível (todos de férias ou feriado) não é cobrado. row: códigos da pessoa; domingos: índices dos domingos.
  */
 export const faltaDomingoDsr = (row, domingos) =>
-  domingos.length > 0 && !domingos.some(i => row[i] === 'F') && domingos.some(i => row[i] !== 'V' && row[i] !== 'H');
+  domingos.length > 0 && !domingos.some(i => row[i] === 'F') && domingos.some(i => row[i] !== 'V' && row[i] !== 'H' && row[i] !== 'C');
 
 // Estado anterior à grade: dias seguidos de trabalho e domingos seguidos trabalhados.
 export function seed(id, start, history) {
@@ -108,7 +111,7 @@ export function seed(id, start, history) {
 
 /**
  * Gera a escala de um mês.
- * employees: [{id, sexo|sex}] · ops: '1111110' ou array · fixed(id, key) → 'T'|'F'|'H'|null
+ * employees: [{id, sexo|sex}] · ops: '1111110' ou array · fixed(id, key) → 'T'|'F'|'H'|'V'|'C'|null
  * history(id, date) → 'T'|'F'|'H'|'' para datas anteriores à grade.
  * required: pessoas pedidas em cada dia da grade (padrão de cobertura, cobertura.js) ou null.
  * consecutivas: 'juntas' (preferir as 2 folgas juntas), 'indiferente' ou 'proibir' (evitar DSR em dias seguidos).
@@ -139,7 +142,7 @@ export function generateSchedule(options) {
     const hol = employees.map(e => wk.map(d => holidayFor(d.date, e.municipio)));
     const fixH = hol.map(row => row.map(h => Boolean(h) && holidayOff));
     const fx = employees.map(e => wk.map(d => fixed(e.id, d.key) || null));
-    const restFixed = (pi, i) => fx[pi][i] === 'F' || fx[pi][i] === 'H' || fx[pi][i] === 'V' || (fx[pi][i] === null && fixH[pi][i]);
+    const restFixed = (pi, i) => ['F', 'H', 'V', 'C'].includes(fx[pi][i]) || (fx[pi][i] === null && fixH[pi][i]);
     // Carga = pessoas sem trabalhar no dia; começa pelas folgas já fixadas.
     const load = wk.map((_, i) => employees.filter((_, pi) => restFixed(pi, i)).length);
     const order = semente ? shuffled(employees.map((_, pi) => pi), semente + w) : employees.map((_, pi) => pi);
@@ -212,7 +215,7 @@ export function generateSchedule(options) {
       let run = s.run;
       for (let i = 0; i < 7; i++) {
         const holiday = Boolean(hol[pi][i]), f = fx[pi][i];
-        const code = f === 'V' ? 'V' : f === 'T' ? (holiday ? 'HT' : 'T') : f === 'F' ? (holiday ? 'H' : 'F') : f === 'H' ? 'H'
+        const code = f === 'V' || f === 'C' ? f : f === 'T' ? (holiday ? 'HT' : 'T') : f === 'F' ? (holiday ? 'H' : 'F') : f === 'H' ? 'H'
           : fixH[pi][i] ? 'H' : chosen.includes(i) ? 'F' : holiday ? 'HT' : 'T';
         codes[pi].push(code);
         run = isWork(code) ? run + 1 : 0;
@@ -383,7 +386,7 @@ export function validateSchedule({ employees, days, codes, ops = '1111111', holi
       const wk = days.slice(w * 7, w * 7 + 7), cs = row.slice(w * 7, w * 7 + 7), label = `semana de ${dm(wk[0].date)} a ${dm(wk[6].date)}`;
       let weekError = false;
       if (wk[6].date < CHANGE_DATE) {
-        if (!cs.some(c => c === 'F' || c === 'H')) { weekError = true; add('erro', `${label}: sem repouso`); cs.forEach((c, i) => mark(pi, w * 7 + i, 'erro')); }
+        if (!cs.some(c => c === 'F' || c === 'H' || c === 'C')) { weekError = true; add('erro', `${label}: sem repouso`); cs.forEach((c, i) => mark(pi, w * 7 + i, 'erro')); }
       } else {
         const range = wk.map((d, i) => i).filter(i => wk[i].date >= CHANGE_DATE);
         const dsr = range.filter(i => cs[i] === 'F').length;
@@ -491,7 +494,7 @@ export function validateSchedule({ employees, days, codes, ops = '1111111', holi
 export function toJourneyItems({ employees, days, codes }, { from = '' } = {}) {
   const items = [];
   employees.forEach((e, pi) => days.forEach((d, i) => {
-    if (d.inPeriod && d.key >= from && codes[pi][i] !== 'V') items.push({ funcionario_id: e.id, data: d.key, situacao: SITUACAO[codes[pi][i]] });
+    if (d.inPeriod && d.key >= from && codes[pi][i] !== 'V' && codes[pi][i] !== 'C') items.push({ funcionario_id: e.id, data: d.key, situacao: SITUACAO[codes[pi][i]] });
   }));
   return items;
 }
