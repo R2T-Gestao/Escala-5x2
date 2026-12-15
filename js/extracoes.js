@@ -30,8 +30,8 @@ export function cycleWeekDays(cycle) {
 // Cores das células (fundo, texto): mesmas situações da Tabela do ciclo. Qualquer outro texto na
 // coluna do dia é o motivo de um descanso obrigatório (ex.: "7º dia seguido") e sai em vermelho.
 // T (trabalho) azul, D (DSR) verde, F (férias) roxo, FE (feriado) amarelo e FC (folga por trabalhar no feriado,
-// migração 039) turquesa, como na escala do site.
-export const CODE_TONES = Object.freeze({ T: ['DBEAFE', '1E3A8A'], D: ['DCFCE7', '166534'], F: ['EDE9FE', '5B21B6'], FE: ['FEF3C7', '92400E'], FC: ['CFF1F5', '0D5E6B'] });
+// migração 039) turquesa e AF (afastamento por doença, migração 040) rosa, como na escala do site.
+export const CODE_TONES = Object.freeze({ T: ['DBEAFE', '1E3A8A'], D: ['DCFCE7', '166534'], F: ['EDE9FE', '5B21B6'], FE: ['FEF3C7', '92400E'], FC: ['CFF1F5', '0D5E6B'], AF: ['FCE7F3', '9D174D'] });
 const REST_TONE = ['FEE2E2', 'B91C1C'];
 const STATUS_TONES = Object.freeze({ 'Em dia': ['DCFCE7', '166534'], Pendente: ['FEF3C7', '92400E'] });
 const ACTIVE_TONES = Object.freeze({ Ativo: ['DCFCE7', '166534'], Desativado: ['F1F5F9', '64748B'] });
@@ -74,13 +74,13 @@ export function cycleScheduleSheet({ cycle, employees, codeAt, dsrOf, hoursOf, f
  * entries: [{ e, n: { T, D, FE, F }, cols (colunasJornada), over (carga acima do limite) }].
  */
 export function periodSummarySheet({ cycle, entries }) {
-  // Férias e FC só aparecem como coluna quando alguém do período tem.
-  const ferias = entries.some(x => x.n.F), fc = entries.some(x => x.n.FC), count = (header, tone) => ({ header, width: 11, center: true, tone });
+  // Férias, FC e afastamento só aparecem como coluna quando alguém do período tem.
+  const ferias = entries.some(x => x.n.F), fc = entries.some(x => x.n.FC), af = entries.some(x => x.n.AF), count = (header, tone) => ({ header, width: 11, center: true, tone });
   const almoco = c => !c.inicioAlmoco || c.inicioAlmoco === '—' ? '—' : `${c.inicioAlmoco} – ${c.fimAlmoco}`;
   const columns = [
     { header: 'Matrícula', width: 13 }, { header: 'Funcionário', width: 36 }, { header: 'Cargo', width: 22 },
     { header: 'Setor', width: 30 }, { header: 'Cidade', width: 22 }, { header: 'Gestor', width: 28 }, { header: 'Ciclo', width: 25 },
-    count('Dias de trabalho', CODE_TONES.T), count('DSR', CODE_TONES.D), count('Feriado', CODE_TONES.FE), ...(fc ? [count('Folga de feriado (FC)', CODE_TONES.FC)] : []), ...(ferias ? [count('Férias', CODE_TONES.F)] : []),
+    count('Dias de trabalho', CODE_TONES.T), count('DSR', CODE_TONES.D), count('Feriado', CODE_TONES.FE), ...(fc ? [count('Folga de feriado (FC)', CODE_TONES.FC)] : []), ...(ferias ? [count('Férias', CODE_TONES.F)] : []), ...(af ? [count('Afastamento (AF)', CODE_TONES.AF)] : []),
     { header: 'Jornada', width: 11, center: true }, { header: 'Entrada', width: 10, center: true },
     { header: 'Almoço', width: 15, center: true }, { header: 'Tempo de almoço', width: 11, center: true }, { header: 'Saída', width: 10, center: true },
     { header: 'Horário diferente em alguns dias', width: 38, wrap: true }
@@ -88,7 +88,7 @@ export function periodSummarySheet({ cycle, entries }) {
   const label = cycleLabel(cycle);
   const rows = entries.map(({ e, n, cols, over }) => [
     e.matricula || '', e.name, e.role || '', e.equipe || '', e.municipio || '', e.gestor || '', label,
-    n.T, n.D, n.FE, ...(fc ? [n.FC || 0] : []), ...(ferias ? [n.F] : []),
+    n.T, n.D, n.FE, ...(fc ? [n.FC || 0] : []), ...(ferias ? [n.F] : []), ...(af ? [n.AF || 0] : []),
     // Carga acima do limite da escala 5×2: a célula sai em vermelho, como na tela.
     over ? { value: cols.jornada, tone: REST_TONE } : cols.jornada, cols.entrada, almoco(cols), cols.almoco, cols.saida, cols.porDia ?? '—'
   ]);

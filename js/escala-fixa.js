@@ -10,10 +10,10 @@
 // sem marcação. Dias passados não são apagados: o histórico é preservado.
 import { DIAS_SEMANA, PADRAO_REGRAS, PADRAO_SUGERIDO, CICLOS_MAX, normalizarDias, validarPadrao, descreverPadrao,
   ciclosFuturos, projetarPadrao, prepararPublicacao, contarMudancas, itensParaLimpar, validarPeriodoLimpeza,
-  validarModeloCiclo, descreverModeloCiclo, modeloDeLancamentos } from './padrao-escala.js?v=folga-feriado';
-import { journeys, saveScheduleBatch, saveSchedulePattern } from './data.js?v=jornada-dia';
-import { deFerias } from './ferias.js?v=ferias';
-import { chunkByEmployee, dateKey } from './scheduler.js?v=folga-feriado';
+  validarModeloCiclo, descreverModeloCiclo, modeloDeLancamentos } from './padrao-escala.js?v=afastamento';
+import { journeys, saveScheduleBatch, saveSchedulePattern } from './data.js?v=afastamento';
+import { deFerias } from './ferias.js?v=afastamento';
+import { chunkByEmployee, dateKey } from './scheduler.js?v=afastamento';
 import { getDsrPolicy, cycleFor, cycleDsrTarget, CHANGE_DATE } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor } from './holidays.js?v=20261205-1';
 import { createEmployeeFilters } from './filtros-funcionarios.js?v=modalidades';

@@ -2,17 +2,17 @@
 // filtros, parâmetros, botão Gerar, viabilidade, prévia, ajustes manuais, exportação e publicação; ao gerar, só a
 // configuração da própria modalidade é lida (o fluxo fica em modalidades-escala.js). Comum às duas: o período
 // (ciclo, "Publicar a partir de" e "Feriado = folga geral") e as regras obrigatórias. Também importa a planilha de ativos.
-import { journeys, saveScheduleBatch, importEmployees, mySectors, setDsrRegime } from './data.js?v=jornada-dia';
-import { deFerias } from './ferias.js?v=ferias';
-import { MODELS, parseOps, buildPeriodDays, validateSchedule, toJourneyItems, chunkByEmployee, compareSchedules, isWork, dateKey } from './scheduler.js?v=folga-feriado';
+import { journeys, saveScheduleBatch, importEmployees, mySectors, setDsrRegime } from './data.js?v=afastamento';
+import { deFerias, afastadoNoDia } from './ferias.js?v=afastamento';
+import { MODELS, parseOps, buildPeriodDays, validateSchedule, toJourneyItems, chunkByEmployee, compareSchedules, isWork, dateKey } from './scheduler.js?v=afastamento';
 import { DIAS_SEMANA, MODOS_COBERTURA, SINAL_COBERTURA, PRIORIDADES, CONSECUTIVAS, normalizarCobertura, aplicarDiasUteis,
-  conferirCobertura, conferirPreferencias, resumoFolgas, resumirAjustes, lerCoberturas, salvarCobertura, excluirCobertura } from './cobertura.js?v=folga-feriado';
-import { gerarAutomatica, gerarPorGrupo, atribuirLinhas, linhasAutomaticas } from './modalidades-escala.js?v=folga-feriado';
+  conferirCobertura, conferirPreferencias, resumoFolgas, resumirAjustes, lerCoberturas, salvarCobertura, excluirCobertura } from './cobertura.js?v=afastamento';
+import { gerarAutomatica, gerarPorGrupo, atribuirLinhas, linhasAutomaticas } from './modalidades-escala.js?v=afastamento';
 import { getDsrPolicy, cycleFor, generationTarget, cycleDsrTarget, weekendDays, CHANGE_DATE, REGIMES_DSR, policyDoRegime, escolhaDoRegime, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor } from './holidays.js?v=20261205-1';
 import { CICLO_DO_SITE, REGIME_DO_SITE } from './settings.js?v=ciclo-14';
 import { escolherVisao, aoMudarVisao, opcoesVisao, visaoAtual } from './visao-ciclo.js?v=ciclo-14';
-import { loadSheetJS, scheduleRows, downloadWorkbook } from './xlsx-export.js?v=ferias';
+import { loadSheetJS, scheduleRows, downloadWorkbook } from './xlsx-export.js?v=afastamento';
 import { parseSheets, workbookSheets, pendingSex, importPayload } from './roster-import.js?v=20261205-1';
 import { createMultiFilters, filtrarFuncionarios, SEM } from './filtros-funcionarios.js?v=modalidades';
 import { GRUPO_LIMITES, DIAS, novoPadrao, redimensionar, alternarDia, escalonar, analisarPadrao, nomeDia,
@@ -23,7 +23,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const pad = n => String(n).padStart(2, '0');
 const DW = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'], DWN = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 // D = DSR, F = Férias (migração 026).
-const CELL = { T: 'T', HT: 'T◆', F: 'D', H: '◆', V: 'F' };
+// V = férias (F) ou afastamento por doença (AF, 040); C = folga por trabalhar no feriado (FC, 039).
+const CELL = { T: 'T', HT: 'T◆', F: 'D', H: '◆', V: 'F', C: 'FC' };
 const REC = { trabalho: 'T', folga: 'F', feriado: 'H', folga_feriado: 'C' };
 const NOME_MODO = { minimo: 'mínima', exato: 'exata', maximo: 'máxima' };
 const PEDIDO_MODO = { minimo: 'pelo menos', exato: 'exatamente', maximo: 'no máximo' };
@@ -332,7 +333,8 @@ export function initGenerator(ctx) {
         const list = v.issues[pi].concat(prefIssues[pi]), errors = list.filter(x => x.level === 'erro').length;
         const cells = codes[pi].map((c, i) => {
           const d = days[i], man = M.man.has(`${e.id}|${d.key}`), editable = d.inPeriod && d.key >= from && c !== 'V' && c !== 'C', h = holidayFor(d.date, e.municipio), dev = devSet.has(pi + '|' + i);
-          return `<td class="c ${c}${semanaCss(i)}${editable ? '' : ' past'}${h ? ' hol' : ''}${v.flags[pi][i] ? ' v-' + v.flags[pi][i] : ''}${man ? ' man' : ''}${dev ? ' dev' : ''}"${editable ? ` data-p="${pi}" data-i="${i}" tabindex="0" role="button"` : ''} title="${esc(`${e.nome} · ${d.key}${h ? ' · ' + h.nome + (h.municipio ? ' (' + h.municipio + ')' : '') : ''}${c === 'V' ? ' · férias' : editable ? (foraDoCiclo(d) ? foraTip : '') : ' · não será publicado'}${dev ? ' · diferente do desenho (ajuste para cumprir as regras)' : ''}`)}">${CELL[c]}</td>`;
+          const af = c === 'V' && afastadoNoDia(e.id, d.key);
+          return `<td class="c ${c}${af ? ' af' : ''}${semanaCss(i)}${editable ? '' : ' past'}${h ? ' hol' : ''}${v.flags[pi][i] ? ' v-' + v.flags[pi][i] : ''}${man ? ' man' : ''}${dev ? ' dev' : ''}"${editable ? ` data-p="${pi}" data-i="${i}" tabindex="0" role="button"` : ''} title="${esc(`${e.nome} · ${d.key}${h ? ' · ' + h.nome + (h.municipio ? ' (' + h.municipio + ')' : '') : ''}${c === 'V' ? ' · férias' : editable ? (foraDoCiclo(d) ? foraTip : '') : ' · não será publicado'}${dev ? ' · diferente do desenho (ajuste para cumprir as regras)' : ''}`)}">${af ? 'AF' : CELL[c]}</td>`;
         }).join('');
         const state = errors ? 'bad' : list.length ? 'warn' : 'ok';
         const info = [e.cargo, e.equipe, e.municipio, e.gestor && 'Gestor: ' + e.gestor].filter(Boolean).join(' · ');
@@ -404,7 +406,7 @@ export function initGenerator(ctx) {
       try {
         const XLSX = await loadSheetJS();
         const safeName = cfg.nomeArquivo().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 50);
-        const sheets = (M.variants.length > 1 ? M.variants : [M.variants[M.active]]).map(x => ({ name: x.name.split(' (')[0], rows: scheduleRows(x.result) }));
+        const sheets = (M.variants.length > 1 ? M.variants : [M.variants[M.active]]).map(x => ({ name: x.name.split(' (')[0], rows: scheduleRows(x.result, { afastado: afastadoNoDia }) }));
         downloadWorkbook(XLSX, sheets, `escala_${safeName}_${$('#gCycle').value}.xlsx`);
         message('Planilha exportada.');
       } catch (error) { message(error.message || 'Falha ao exportar.', true); }

@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { semDiasDeFerias } from './ferias.js?v=ferias';
+import { semDiasDeFerias } from './ferias.js?v=afastamento';
 
 export const configured = Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY && window.supabase);
 export const db = configured
@@ -57,8 +57,17 @@ export const removeWorkHours = id => db.rpc('remover_horario_jornada', { p_id: i
 export const schedulePatterns = () => all('padroes_escala', 'funcionario_id,dias,atualizado_em', q => q.order('funcionario_id'));
 export const saveSchedulePattern = (ids, dias) => db.rpc('salvar_padrao_escala', { p_funcionarios: ids, p_dias: dias }).then(check);
 // Migração 026: férias (início e volta ao trabalho). Gravar apaga os lançamentos dos dias de férias.
-export const vacations = () => all('ferias', 'id,funcionario_id,inicio,retorno,atualizado_em', q => q.order('inicio').order('id'));
+// Migração 040: coluna tipo ('ferias' ou 'doenca', afastamento por doença). Sem a 040 a coluna não existe: lê só as
+// férias e marca a lista com comTipo = false (o botão Afastamento fica escondido).
+const VACATION_COLUMNS = 'id,funcionario_id,inicio,retorno,atualizado_em', vacationQuery = q => q.order('inicio').order('id');
+export const vacations = () => all('ferias', VACATION_COLUMNS + ',tipo', vacationQuery).then(rows => Object.assign(rows, { comTipo: true }))
+  .catch(error => {
+    if (error?.code === '42703' || /tipo/.test(error?.message || '')) return all('ferias', VACATION_COLUMNS, vacationQuery).then(rows => Object.assign(rows, { comTipo: false }));
+    throw error;
+  });
 export const saveVacation = (employeeId, start, back) => db.rpc('salvar_ferias', { p_funcionario: employeeId, p_inicio: start, p_retorno: back }).then(check);
+// Afastamento por doença (040): primeiro e último dia. Exclui com removeVacation, como as férias.
+export const saveSickLeave = (employeeId, start, end) => db.rpc('salvar_afastamento', { p_funcionario: employeeId, p_inicio: start, p_fim: end }).then(check);
 export const removeVacation = id => db.rpc('remover_ferias', { p_id: id }).then(check);
 // Migração 027: regime de DSR de cada funcionário por ciclo, escolhido em "Gerar escala" ('semanal' | 'compensatorio').
 export const dsrRegimes = () => all('regime_dsr_funcionario', 'funcionario_id,ciclo_inicio,regime', q => q.order('ciclo_inicio').order('funcionario_id'));

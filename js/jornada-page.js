@@ -4,7 +4,7 @@ import { JORNADA_REGRAS, AVISO_LIMITE_5X2, parseHHMM, formatHHMM, horarioPadrao,
   para12h, de12h, inicioAlmocoNaJornada, turnoDoHorario, descreverTurno, normalizeHHMM, normalize12h, horaAmPm,
   DIAS_SEMANA, ORDEM_SEMANA, gruposPorDia, paraHorariosDia, validarHorariosDia, descreverHorariosDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
 export { normalizeHHMM };
-import { saveWorkHours, removeWorkHours } from './data.js?v=jornada-dia';
+import { saveWorkHours, removeWorkHours } from './data.js?v=afastamento';
 import { createNameMultiFilters } from './filtros-funcionarios.js?v=modalidades';
 
 const $ = s => document.querySelector(s);

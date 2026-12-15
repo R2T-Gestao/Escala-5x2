@@ -220,6 +220,19 @@ Quem trabalha (T) num feriado ganha uma folga a mais no mesmo ciclo, a **FC**, q
 
 Para desfazer: `sql/039_rollback.sql`. Ele só roda sem nenhuma FC lançada; troque ou limpe antes os dias com FC.
 
+## Migração 040 — afastamento por doença (AF)
+
+Cadastro de afastamento por doença, como as férias: nos dias de afastamento não se lança Trabalho, DSR nem folga de feriado (FC).
+
+- A tabela `ferias` ganha a coluna `tipo` (`ferias` ou `doenca`). As férias continuam com mínimo de 20 dias; o afastamento não tem mínimo. Um período não cruza outro do mesmo funcionário (férias ou afastamento).
+- Nova função `salvar_afastamento(funcionário, primeiro dia, último dia)`: apaga os lançamentos desses dias (menos o feriado não trabalhado) e grava o afastamento. Exclui com `remover_ferias`, como as férias. Mesmos perfis das férias (geral, administrador e gestor).
+- O gatilho que bloqueia a escala nas férias passa a ter a mensagem do afastamento ("Funcionário afastado por doença em …").
+
+1. No **SQL Editor**, execute `sql/040_afastamento_doenca.sql` inteiro (precisa da 026). Não altera os dados gravados: as férias existentes ficam com tipo `ferias`.
+2. Rode `sql/admin/verificar_migracoes.sql`: a coluna `040_afastamento_doenca` fica `true`.
+
+Sem a 040, o botão Afastamento fica escondido. Para desfazer: `sql/040_rollback.sql`. Ele só roda sem nenhum afastamento cadastrado; exclua antes os afastamentos.
+
 ## Correção de erro `column "empresa_id" does not exist`
 
 Se os scripts 007–010 já foram aplicados, mas gravar uma jornada apresenta esse erro, execute **somente `sql/011_compatibilidade_banco_legado.sql`**, inteiro, no SQL Editor. Ele corrige funções para funcionar com ou sem a estrutura opcional de empresa/horários. Não adiciona colunas, não troca de banco e não regrava funcionários ou jornadas. Depois, atualize o site e repita a operação. Não é necessário reaplicar os scripts de criação de tabelas para resolver esse erro.

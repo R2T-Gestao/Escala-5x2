@@ -14,7 +14,7 @@ test('lançar em lote: caixas por pessoa, marcar todos e Trabalho/DSR/Limpar par
   assert.match(app, /const batchMode=\(\)=>canLaunch\(\)&&!\$\('#dB'\)\.dataset\.employee;/);
   assert.match(app, /\$\('#dBatch'\)\.hidden=!batchMode\(\);/);
   // As mesmas regras do lançamento um a um; quem não pode fica de fora, com o motivo.
-  assert.match(app, /if\(vacationOn\(e\.id,date\)\)return 'está de férias';/);
+  assert.match(app, /if\(vacationOn\(e\.id,date\)\)return afastado\(e\.id,date\)\?'está afastado por doença':'está de férias';/);
   assert.match(app, /if\(v==='T'\)return c==='T'\?'igual':check\(e,date\)\|\|'';/);
   assert.match(app, /return holidayOf\(e,date\)\?'':validateWeeklyDsrMax\(e,date,st\)\|\|'';/);
   // Um lote só no banco; se o banco recusar, grava um por um para salvar o que for possível.

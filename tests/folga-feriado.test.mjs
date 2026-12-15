@@ -78,7 +78,7 @@ test('site: FC na janela do dia com saldo do ciclo, legenda, filtros e gravaçã
   // Tirar o trabalho do feriado de que a FC depende: bloqueado na janela e no lote.
   assert.match(app, /const message=fcDepende\(e,date,v\)/);
   assert.match(app, /if\(fcDepende\(e,date,v\)\)return 'a folga de feriado \(FC\) do ciclo depende deste feriado trabalhado'/);
-  assert.match(app, /fc:'FC',z:''\}/);
+  assert.match(app, /fc:'FC',af:'AF',z:''\}/);
   assert.match(html, /<span class="lg-fc">FC · Folga de feriado<\/span>/);
   assert.match(html, /<option value="fc">Folga de feriado \(FC\)<\/option>/);
   assert.match(html, /<kbd>C<\/kbd> Folga FC/);

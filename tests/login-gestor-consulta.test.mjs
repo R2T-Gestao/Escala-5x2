@@ -22,7 +22,9 @@ test('site: gestor_consulta tem as restrições da diretoria (só Escalas, Tabel
   assert.ok(!app.match(/const canFilterManagers=\(\)=>\(([^)]*)\)/)[1].includes('gestor_consulta'));
   assert.match(app, /const perfilLabel=p=>[^;]*p==='gestor_consulta'\?'gestor \(consulta\)'/);
   assert.equal((app.match(/\$\('#user'\)\.textContent=`\$\{p\.nome\} · \$\{perfilLabel\(p\.perfil\)\}`;/g) || []).length, 2);
-  assert.match(read('index.html'), /js\/app\.js\?v=gestor-consulta-fc/);
+  // A tag do app.js mudou desde antes da 038 (cada funcionalidade nova troca de novo).
+  assert.match(read('index.html'), /js\/app\.js\?v=[\w-]+/);
+  assert.doesNotMatch(read('index.html'), /js\/app\.js\?v=jornada-cidade/);
 });
 
 test('banco (038): gestor_consulta lê como o gestor e não grava; rollback, script de login, verificação e documentação', () => {

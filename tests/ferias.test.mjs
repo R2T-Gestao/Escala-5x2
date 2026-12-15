@@ -114,7 +114,7 @@ test('letras: D = DSR e F = Férias no site e nas planilhas', () => {
   assert.deepEqual([LABELS.T, LABELS.F, LABELS.V], ['T', 'D', 'F']);
   const app = read('js/app.js'), gen = read('js/generator-page.js'), ex = read('js/extracoes.js');
   assert.match(app, /SHEET_CODE=\{t:'T',exception:'T',bad:'T',f:'D',v:'F',h:'FE'/);
-  assert.match(gen, /CELL = \{ T: 'T', HT: 'T◆', F: 'D', H: '◆', V: 'F' \}|CELL=\{T:'T',HT:'T◆',F:'D',H:'◆',V:'F'\}/);
+  assert.match(gen, /CELL = \{ T: 'T', HT: 'T◆', F: 'D', H: '◆', V: 'F', C: 'FC' \}/);
   assert.match(ex, /D: \['DCFCE7', '166534'\], F: \['EDE9FE', '5B21B6'\]/);
   const html = read('index.html');
   for (const id of ['ovVacation', 'bVacation', 'vaEmp', 'vaStart', 'vaBack', 'vaSave', 'vaList']) assert.match(html, new RegExp(`id="${id}"`));

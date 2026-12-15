@@ -1,6 +1,6 @@
 import { holidayOf } from './holidays.js?v=20261205-1';
 import { calendarStatus, isDsrDate } from './dsr-date.js?v=20261205-1';
-import { periodDsr } from './monthly-dsr.js?v=folga-feriado';
+import { periodDsr } from './monthly-dsr.js?v=afastamento';
 import { summarizeEmployeeMonth } from './monthly-summary.js?v=folga-feriado';
 
 // Análise de um período: mês do calendário ou ciclo da escala (ex.: 16/01 a 15/02).
