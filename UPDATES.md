@@ -1,5 +1,11 @@
 # Atualizações
 
+## 2026-12-15 — Filtro "Falta dar FC"
+
+- No filtro de DSR da página **Escalas** há a opção nova **Falta dar FC (trabalhou no feriado)**, com a contagem. Ela mostra quem trabalhou em feriado (T no feriado) no ciclo exibido e ainda não tem todas as FC lançadas (folga por trabalhar no feriado).
+- Com o filtro ligado, na visão **Tabela** o feriado trabalhado fica com borda em destaque. Passando o mouse, aparece o saldo: feriados trabalhados, FC lançadas e quantas FC faltam no ciclo.
+- O filtro aparece também na linha "Filtros" das extrações .xlsx. Os logins de consulta continuam sem o filtro de DSR.
+
 ## 2026-12-15 — Afastamento por doença (AF)
 
 - Novo botão **Afastamento**, ao lado de **Férias**, na página **Escalas**: escolha o funcionário, o **primeiro** e o **último dia** do afastamento por doença. Não tem mínimo de dias (pode ser 1 dia).

@@ -157,7 +157,7 @@ let roleFilter=new Set(),cityFilter=new Set();
 let nameFilter=new Set(),nameQuery='';
 // Filtro de DSR (todos os perfis): 'pending' = falta ajustar o DSR do ciclo exibido; 'ok' = DSR em dia;
 // 'week-ne' / 'week-lt' / 'week-gt' = alguma semana (segunda a domingo) do ciclo exibido com DSR diferente de 2,
-// menos de 2 ou mais de 2.
+// menos de 2 ou mais de 2; 'fc-pending' = trabalhou em feriado no ciclo exibido e ainda falta lançar a FC.
 let dsrFilter='all';
 // Filtros cruzados (como no Excel): cada filtro mostra só as opções que existem com os OUTROS filtros aplicados.
 // Conjunto vazio = todos marcados (sem filtro); NONE = nenhum marcado (desmarcou "Selecionar todos").
@@ -168,7 +168,7 @@ const FACETS={
   c:e=>!cityFilter.size||cityFilter.has(e.municipio||''),
   n:e=>!nameFilter.size||nameFilter.has(e.id),
   q:e=>!nameQuery||plain(e.name).includes(nameQuery),
-  d:e=>dsrFilter==='all'||(WEEK_FILTERS[dsrFilter]?weekDsr(e).some(w=>WEEK_FILTERS[dsrFilter](w.n)):dsrMissing(e)===(dsrFilter==='pending'))
+  d:e=>dsrFilter==='all'||(dsrFilter==='fc-pending'?fcPending(e):WEEK_FILTERS[dsrFilter]?weekDsr(e).some(w=>WEEK_FILTERS[dsrFilter](w.n)):dsrMissing(e)===(dsrFilter==='pending'))
 };
 // Funcionários ativos que passam em todos os filtros, menos o "skip" (o próprio filtro, para montar as opções dele).
 // Ao montar opções, filtro com nada marcado ("Nenhum") não conta: senão as outras listas ficariam vazias.
@@ -220,6 +220,8 @@ const cycleAnalysis=(e,cycle)=>{
 };
 // Falta DSR no ciclo exibido (Tabela e Mensal: ciclo que começa no mês; Semanal: ciclo da semana).
 const dsrMissing=e=>cycleAnalysis(e,extractCycle()).dsr.missing>0;
+// Falta dar FC: no ciclo exibido tem mais feriados trabalhados (T no feriado) do que FC lançadas.
+const fcPending=e=>{const s=fcSaldo(e,extractCycle().start);return s.trab>s.fc};
 const visibleOn=()=>viewEmps();
 const teamColors=['#173b69','#2d5c91','#426e8c','#58628c','#3c7182'];
 function colorFor(e){
@@ -331,6 +333,7 @@ function renderDsrFilter(){
   select.options[2].textContent='DSR em dia ('+(base.length-pending)+')';
   for(const [i,kind] of [[3,'week-ne'],[4,'week-lt'],[5,'week-gt']])
     select.options[i].textContent=select.options[i].dataset.label+' ('+base.filter(e=>weekDsr(e).some(w=>WEEK_FILTERS[kind](w.n))).length+')';
+  select.options[6].textContent=select.options[6].dataset.label+' ('+base.filter(fcPending).length+')';
   select.value=dsrFilter;select.classList.toggle('on',dsrFilter!=='all');
   select.title='Situação do DSR em '+cycleName(cycle)+' ('+fd(cycle.start)+' a '+fd(cycle.end)+')';
 }
@@ -364,7 +367,7 @@ function filterInfo(){
   if(cityFilter.size)parts.push('Cidades: '+listed(cityFilter,v=>v||'Sem município'));
   if(nameFilter.size){const names=[...nameFilter].map(id=>S.byId?.get(id)?.name).filter(Boolean);parts.push('Funcionários: '+(names.length>5?names.slice(0,5).join(', ')+' e mais '+(names.length-5):names.join(', ')))}
   const typed=$('#empFilterText').value.trim();if(typed)parts.push('Busca: "'+typed+'"');
-  if(dsrFilter!=='all')parts.push({pending:'DSR: falta ajustar',ok:'DSR: em dia','week-ne':'DSR: semana sem 2','week-lt':'DSR: semana com menos de 2','week-gt':'DSR: semana com mais de 2'}[dsrFilter]);
+  if(dsrFilter!=='all')parts.push({pending:'DSR: falta ajustar',ok:'DSR: em dia','week-ne':'DSR: semana sem 2','week-lt':'DSR: semana com menos de 2','week-gt':'DSR: semana com mais de 2','fc-pending':'Falta dar FC'}[dsrFilter]);
   return 'Filtros: '+(parts.join(' · ')||'nenhum (todos os funcionários visíveis para o seu login)');
 }
 const extractStamp=()=>'Extraído em '+new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+' · '+$('#user').textContent;
@@ -481,13 +484,17 @@ function render(){
     if(!tEmps.length)h+='<tr><td class="empty" colspan="'+(days.length+3)+'">Nenhum funcionário neste ciclo.</td></tr>';
     // Com o filtro de semana, os dias da semana fora da regra (DSR diferente de 2) ficam destacados.
     const weekCheck=WEEK_FILTERS[dsrFilter];
+    // Com o filtro "Falta dar FC", os feriados trabalhados do ciclo ficam destacados (com o saldo de FC no título).
+    const fcCheck=dsrFilter==='fc-pending';
     tEmps.forEach(e=>{
       const an=cycleAnalysis(e,cycle),offWeeks=weekCheck?weekDsr(e).filter(w=>weekCheck(w.n)):[];
       const offWeek=d=>offWeeks.find(w=>d>=w.start&&d<=w.end);
+      const fcS=fcCheck?fcSaldo(e,cycle.start):null;
+      const fcMark=d=>fcS&&+d>=+cycle.start&&+d<=+cycle.end&&rawSt(e.id,d)==='T'&&holidayOf(e,d);
       // Sem destaque de quem está com DSR pendente (nome em vermelho): a Tabela mostra só a escala.
       h+='<tr'+(e.ativo?'':' class="inactive"')+'><th scope="row" class="nm employee-row-header" title="'+esc([e.name,e.role,e.equipe,e.ativo?'':'Desativado'].filter(Boolean).join(' · '))+'">'+esc(e.name)+'</th><td class="sx-col">'+esc(e.sex||'')+'</td>';
-      days.forEach(d=>{const o=info(e,d),code=SHEET_CODE[o.c.split(' ')[0]]??'',off=offWeek(d);
-        h+='<td class="c '+o.c+colCss(d)+(holidayOf(e,d)?' holiday-col':'')+(o.detail?' has-note':'')+(off?' wk-off':'')+'" data-e="'+e.id+'" data-d="'+key(d)+'" tabindex="0" role="button" title="'+esc(fd(d)+' · '+o.t+(o.detail?' · '+o.detail:'')+(off?' · semana de '+fd(off.start).slice(0,5)+' a '+fd(off.end).slice(0,5)+' com '+off.n+' DSR (a regra é 2)':''))+'" aria-label="'+esc(e.name)+' em '+key(d)+': '+esc(o.t)+(o.detail?' · '+esc(o.detail):'')+'">'+code+'</td>'});
+      days.forEach(d=>{const o=info(e,d),code=SHEET_CODE[o.c.split(' ')[0]]??'',off=offWeek(d),fcM=fcMark(d);
+        h+='<td class="c '+o.c+colCss(d)+(holidayOf(e,d)?' holiday-col':'')+(o.detail?' has-note':'')+(off?' wk-off':'')+(fcM?' fc-due':'')+'" data-e="'+e.id+'" data-d="'+key(d)+'" tabindex="0" role="button" title="'+esc(fd(d)+' · '+o.t+(o.detail?' · '+o.detail:'')+(off?' · semana de '+fd(off.start).slice(0,5)+' a '+fd(off.end).slice(0,5)+' com '+off.n+' DSR (a regra é 2)':'')+(fcM?' · feriado trabalhado: '+fcTexto(fcS)+(fcS.livre?' · falta lançar '+fcS.livre+' FC':''):''))+'" aria-label="'+esc(e.name)+' em '+key(d)+': '+esc(o.t)+(o.detail?' · '+esc(o.detail):'')+'">'+code+'</td>'});
       const wDsr=weeksDsrCount(e,cycle);
       h+='<td class="dsr-col" title="'+esc(wDsr+' DSR nas semanas de '+fd(s0).slice(0,5)+' a '+fd(last).slice(0,5)+' ('+an.dsr.granted+' dentro do ciclo)')+'">'+wDsr+(cycleTargetFor(e,cycle)?'/'+an.dsr.required:'')+'</td></tr>';
     });
