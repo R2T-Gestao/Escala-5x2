@@ -113,6 +113,22 @@ Para criar o login:
 1. Crie a conta em *Authentication → Users*.
 2. Rode [criar_login_diretoria.sql](../sql/admin/criar_login_diretoria.sql) com o e-mail e o nome. Use uma cópia em `sql/admin/privado/`.
 
+## Login de consulta por gestor
+
+Com a [migração 038](../sql/038_login_gestor_consulta.sql), o perfil `gestor_consulta` é um **login separado**, que não mexe no login (e-mail) do gestor. Tem o mesmo acesso da diretoria, mas vê **só os funcionários dos gestores ligados a ele** (tabela `logins_consulta_gestor`).
+- Vê só a página **Escalas**, nas visões Tabela e Semanal.
+- Usa os filtros de nome, função e cidade e extrai as planilhas (.xlsx), só com os funcionários desses gestores.
+- Não vê o filtro de DSR nem o filtro de gestores.
+- Não tem Gerar escala, Padrão, Funcionários nem Jornada.
+- Não lança, não limpa e não altera nada. No banco, as funções que gravam recusam esse perfil.
+- No topo do site, aparece como "gestor (consulta)".
+- Um login de consulta pode ver um ou mais gestores, e um gestor pode ter vários logins de consulta. O login do gestor (perfil `gestor`) continua como está.
+
+Para criar os logins:
+1. Crie cada conta de consulta em *Authentication → Users* (marque "Auto Confirm User"), com um e-mail novo, que não seja o login do gestor.
+2. Rode [criar_login_gestor_consulta.sql](../sql/admin/criar_login_gestor_consulta.sql) com uma linha `('e-mail', 'NOME DO GESTOR')` por par, com o nome exato de [listar_gestores.sql](../sql/admin/listar_gestores.sql). Para um login ver mais de um gestor, repita o e-mail com o outro gestor. Use uma cópia em `sql/admin/privado/`.
+3. Confira a coluna `situacao` de cada linha. Conta que já tem outro perfil (gestor, geral, administrador...) não é alterada.
+
 ## Adicionar funcionários a um setor
 
 O caminho preferido é o aplicativo: entre como administrador do setor e use **Funcionários → Novo funcionário**. O setor é preenchido com o do login e o cadastro passa pelas validações da RPC `salvar_funcionario`.

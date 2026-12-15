@@ -7,18 +7,18 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 
 test('site: diretoria só vê Escalas, extrai planilhas e não vê o filtro de DSR nem os botões de alterar', () => {
   const app = read('js/app.js');
-  assert.match(app, /const isDiretoria=\(\)=>role==='diretoria';/);
+  assert.match(app, /const soConsulta=\(\)=>role==='diretoria'\|\|role==='gestor_consulta';/);
   // Só a página Escalas.
-  assert.match(app, /if\(isDiretoria\(\)\)page='schedule';/);
-  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=isDiretoria\(\);showPage\(page\);/);
-  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=isDiretoria\(\);if\(isDiretoria\(\)&&page!=='schedule'\)showPage\('schedule'\);/);
+  assert.match(app, /if\(soConsulta\(\)\)page='schedule';/);
+  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);showPage\(page\);/);
+  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);if\(soConsulta\(\)&&page!=='schedule'\)showPage\('schedule'\);/);
   // Só as visões Tabela e Semanal: o botão Mensal some e a visão Mensal volta para a Tabela.
-  assert.match(app, /\$\('#tM'\)\.hidden=isDiretoria\(\);if\(isDiretoria\(\)&&mode==='m'\)mode='t';/);
+  assert.match(app, /\$\('#tM'\)\.hidden=soConsulta\(\);if\(soConsulta\(\)&&mode==='m'\)mode='t';/);
   assert.match(read('index.html'), /<button id="tT" class="on">Tabela<\/button><button id="tM">Mensal<\/button><button id="tW">Semanal<\/button>/);
   // Sem filtro de DSR.
-  assert.match(app, /\$\('#dsrFilter'\)\.hidden=isDiretoria\(\);if\(isDiretoria\(\)\)\{dsrFilter='all';return\}/);
+  assert.match(app, /\$\('#dsrFilter'\)\.hidden=soConsulta\(\);if\(soConsulta\(\)\)\{dsrFilter='all';return\}/);
   // Extrai e filtra por gestores; não lança, não gera, não fixa dias, não cadastra.
-  assert.match(app, /const canExtract=\(\)=>\['administrador','gestor','gerente','diretoria','geral'\]\.includes\(role\);/);
+  assert.match(app, /const canExtract=\(\)=>\['administrador','gestor','gerente','diretoria','gestor_consulta','geral'\]\.includes\(role\);/);
   assert.match(app, /const canFilterManagers=\(\)=>\(role==='gerente'\|\|role==='diretoria'\|\|role==='geral'\)&&Boolean\(S\.managers\);/);
   for (const fn of ['canLaunch', 'canGenerate']) {
     const list = app.match(new RegExp(`const ${fn}=\\(\\)=>(\\[[^\\]]*\\])\\.includes\\(role\\)`))[1];

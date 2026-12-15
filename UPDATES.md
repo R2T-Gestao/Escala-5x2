@@ -1,5 +1,11 @@
 # Atualizações
 
+## 2026-12-15 — Login de consulta por gestor
+
+- Novo tipo de login, **gestor (consulta)** (`gestor_consulta`, migração 038), separado do login do gestor: o e-mail do gestor não muda. Tem o mesmo acesso do login da diretoria (só a página **Escalas**, visões Tabela e Semanal, sem o filtro de DSR, consulta e extrai planilhas, não altera nada), mas vê **só os funcionários dos gestores ligados a ele**.
+- Um login de consulta pode ver um ou mais gestores. Os logins são criados com `sql/admin/criar_login_gestor_consulta.sql`, uma linha `('e-mail', 'gestor')` por par.
+- No banco, as funções que gravam recusam esse perfil. Teste em banco descartável: `tests/login_gestor_consulta.sql`.
+
 ## 2026-12-15 — Folga por trabalhar no feriado (FC)
 
 - Nova sigla **FC** (turquesa): quem trabalha (T) num dia de feriado ganha **uma folga a mais**, que **não é DSR**. Cada FC precisa de um feriado trabalhado **no mesmo ciclo** (16 a 15; o primeiro vai de 14/12/2026 a 15/01/2027). No ciclo, a quantidade de FC não passa a de feriados trabalhados.
