@@ -1,5 +1,14 @@
 # Atualizações
 
+## 2026-12-15 — Afastamento por doença (AF)
+
+- Novo botão **Afastamento**, ao lado de **Férias**, na página **Escalas**: escolha o funcionário, o **primeiro** e o **último dia** do afastamento por doença. Não tem mínimo de dias (pode ser 1 dia).
+- Funciona como as férias: nos dias de afastamento não se lança Trabalho, DSR nem folga de feriado (FC), e o que já estiver lançado nesses dias é apagado ao cadastrar (o feriado não trabalhado fica). A semana com afastamento não cobra os 2 DSR. Afastamento e férias não podem se cruzar.
+- Na escala aparece como **AF**, em rosa, nas visões Tabela, Mensal e Semanal, nas legendas, no filtro da janela do dia e no Visualizar. No **Excel** sai como **AF**, e o Resumo do período ganha a coluna "Afastamento (AF)" quando alguém tem. **Gerar escala**, **Padrão** e **Dias fixos** não mexem nos dias de afastamento.
+- A lista da janela mostra os afastamentos do funcionário escolhido (ou os atuais e futuros) e permite excluir.
+- Correção: na tela **Gerar escala** e no Excel dela, o dia de folga de feriado (FC) aparecia como "undefined"; agora aparece **FC**.
+- Banco: migração **040** (`sql/040_afastamento_doenca.sql`). Sem a 040, o botão Afastamento fica escondido e o resto funciona normalmente.
+
 ## 2026-12-15 — Login de consulta por gestor
 
 - Novo tipo de login, **gestor (consulta)** (`gestor_consulta`, migração 038), separado do login do gestor: o e-mail do gestor não muda. Tem o mesmo acesso do login da diretoria (só a página **Escalas**, visões Tabela e Semanal, sem o filtro de DSR, consulta e extrai planilhas, não altera nada), mas vê **só os funcionários dos gestores ligados a ele**.

@@ -3,7 +3,7 @@
 // quebrar as regras obrigatórias (viabilidade) e, DEPOIS de gerar, o que foi alcançado em cada dia.
 // Funções puras (sem DOM nem banco). Os padrões salvos ficam neste navegador, como os do Padrão de grupo.
 import { holidayFor } from './holidays.js?v=20261205-1';
-import { parseOps, isWork, vacationTarget, seed } from './scheduler.js?v=folga-feriado';
+import { parseOps, isWork, vacationTarget, seed } from './scheduler.js?v=afastamento';
 import { CHANGE_DATE, getDsrPolicy } from './schedule-policy.js?v=ciclo-14';
 import { criarPadroesSalvos } from './padroes-salvos.js?v=modalidades';
 

@@ -1,7 +1,7 @@
 import { weekDates, uses5x2, weekRequirement, cycleRequirement, enforcedPeriods, periodRanges, periodRule, policyFor, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { isDsrDate } from './dsr-date.js?v=20261205-1';
 import { holidayOf } from './holidays.js?v=20261205-1';
-import { dsrDepoisDasFerias } from './ferias.js?v=ferias';
+import { dsrDepoisDasFerias } from './ferias.js?v=afastamento';
 
 const fmt = d => `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getFullYear()).slice(-2)}`;
 const PORTARIA_SEMANA = 'Portaria MTE 2.041/2026, art. 4º, § 1º';

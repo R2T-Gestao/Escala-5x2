@@ -2,7 +2,8 @@ import { safe } from './csv.js';
 
 const pad = n => String(n).padStart(2, '0');
 // D = DSR e F = Férias (migração 026), como na escala do site.
-export const LABELS = Object.freeze({ T: 'T', HT: 'T (feriado)', F: 'D', H: 'FERIADO', V: 'F' });
+// V = férias (F) ou afastamento por doença (AF, 040); C = folga por trabalhar no feriado (FC, 039).
+export const LABELS = Object.freeze({ T: 'T', HT: 'T (feriado)', F: 'D', H: 'FERIADO', V: 'F', C: 'FC' });
 
 // Biblioteca oficial SheetJS, carregada só quando necessária e conferida por SRI.
 const SHEETJS = {
@@ -23,12 +24,12 @@ export function loadSheetJS() {
 }
 
 /** Matriz da escala: uma linha por pessoa, uma coluna por dia do período (ciclo). */
-export function scheduleRows({ employees, days, codes }) {
+export function scheduleRows({ employees, days, codes }, { afastado = () => false } = {}) {
   const idx = days.map((d, i) => i).filter(i => days[i].inPeriod);
   const header = ['Colaborador', 'Cargo', 'Setor', 'Município', 'Sexo',
     ...idx.map(i => `${pad(days[i].date.getDate())}/${pad(days[i].date.getMonth() + 1)}/${days[i].date.getFullYear()}`), 'DSR no mês'];
   const rows = employees.map((e, pi) => [safe(e.nome ?? e.name), safe(e.cargo ?? e.role ?? ''), safe(e.equipe ?? ''), safe(e.municipio ?? ''),
-    (e.sexo ?? e.sex) === 'F' ? 'F' : 'M', ...idx.map(i => LABELS[codes[pi][i]]), idx.filter(i => codes[pi][i] === 'F').length]);
+    (e.sexo ?? e.sex) === 'F' ? 'F' : 'M', ...idx.map(i => codes[pi][i] === 'V' && afastado(e.id, days[i].key) ? 'AF' : LABELS[codes[pi][i]]), idx.filter(i => codes[pi][i] === 'F').length]);
   const footer = ['Trabalhando no dia', '', '', '', '', ...idx.map(i => codes.filter(row => row[i] === 'T' || row[i] === 'HT').length), ''];
   return [header, ...rows, footer];
 }

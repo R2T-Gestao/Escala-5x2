@@ -7,7 +7,7 @@
 // Férias vêm sempre de fixed(id, key) = 'V': não viram trabalho nem DSR, não são publicadas, a semana com férias
 // não tem mínimo de 2 DSR e, no ciclo, a contagem de DSR recomeça na volta das férias.
 import { holidayFor } from './holidays.js?v=20261205-1';
-import { dsrDepoisDasFerias } from './ferias.js?v=ferias';
+import { dsrDepoisDasFerias } from './ferias.js?v=afastamento';
 import { CHANGE_DATE, dsrPeriods, periodRanges, getDsrPolicy, weeklyHourLimit, cycleFor, cycleDsrTarget } from './schedule-policy.js?v=ciclo-14';
 
 export const MODELS = Object.freeze([
