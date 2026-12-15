@@ -198,6 +198,14 @@ Permite cadastrar na página Jornada um horário diferente para alguns dias da s
 
 Sem a 037, o site continua salvando a jornada normal; só o horário diferente por dia fica indisponível (aparece um aviso ao salvar). Para desfazer: `sql/037_rollback.sql` (apaga os horários diferentes gravados).
 
+## Migração 038 — login de consulta por gestor
+
+1. No **SQL Editor**, execute `sql/038_login_gestor_consulta.sql` inteiro (depois da 034). Ela acrescenta o perfil `gestor_consulta` e a tabela `logins_consulta_gestor`: um login separado, que lê só os funcionários dos gestores ligados a ele e não grava nada, como a diretoria. O login dos gestores não muda. Pode rodar mais de uma vez.
+2. Rode `sql/admin/verificar_migracoes.sql`: a coluna `038_login_gestor_consulta` fica `true`.
+3. Crie os logins com `sql/admin/criar_login_gestor_consulta.sql`. O passo a passo está em `docs/LOGINS_E_GRUPOS.md`.
+
+Para desfazer: troque antes o perfil desses logins e rode `sql/038_rollback.sql` (apaga a tabela de vínculos). Teste em banco descartável: `tests/login_gestor_consulta.sql`, com as migrações 001–038.
+
 ## Migração 039 — folga por trabalhar no feriado (FC)
 
 Quem trabalha (T) num feriado ganha uma folga a mais no mesmo ciclo, a **FC**, que não é DSR. (A 038 é o login de consulta por gestor; a 039 não depende dela.)

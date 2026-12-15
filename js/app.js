@@ -70,7 +70,7 @@ function showPage(nextPage){
   if(!user)return;
   page=nextPage;
   if((page==='generator'||page==='pattern')&&!canGenerate())page='schedule';
-  if(isDiretoria())page='schedule';
+  if(soConsulta())page='schedule';
   for(const [name,id,button] of [['schedule','schedulePage','bSchedule'],['generator','generatorPage','bGenerate'],['employees','employeesPage','bEmployees'],['hours','hoursPage','bHours'],['pattern','patternPage','bPattern']]){
     $('#'+id).hidden=name!==page;
     $('#'+button).classList.toggle('active',name===page);
@@ -135,8 +135,11 @@ const hoursColumnsNow=e=>colunasJornada(hoursNow(e));
 // Jornada por dia da semana (037), para a aba "Jornada por dia" da extração do ciclo.
 const hoursOnWeekday=(e,dow)=>{const h=horarioNoDia(hoursNow(e)[0],dow);return{texto:textoDoDia(h),diferente:h.diferente}};
 const hoursSince=e=>colunasJornada(hoursNow(e)).vigencia;
-// Login da diretoria (034): só a página Escalas, só consulta e extrai planilhas; sem o filtro de DSR.
-const isDiretoria=()=>role==='diretoria';
+// Logins só de consulta: diretoria (034, todos os funcionários) e gestor_consulta (038, só os do seu gestor).
+// Só a página Escalas, nas visões Tabela e Semanal, sem o filtro de DSR; consultam e extraem planilhas.
+const soConsulta=()=>role==='diretoria'||role==='gestor_consulta';
+// Nome do perfil ao lado do nome do login.
+const perfilLabel=p=>p==='visualizacao'||p==='funcionario'?'funcionário':p==='gestor_consulta'?'gestor (consulta)':p;
 // Filtro por gestor na página de escalas (gerente, diretoria e geral): vazio = todos; '' = funcionários sem gestor.
 const canFilterManagers=()=>(role==='gerente'||role==='diretoria'||role==='geral')&&Boolean(S.managers);
 let managerFilter=new Set((()=>{try{return JSON.parse(localStorage.getItem('filtroGestores')||'[]')}catch{return[]}})());
@@ -315,8 +318,8 @@ for(const kind of Object.keys(SCOPE_FILTERS))$(SCOPE_FILTERS[kind].list).addEven
 });
 // Filtro de DSR com as contagens do ciclo exibido (sobre os demais filtros).
 function renderDsrFilter(){
-  // A diretoria não vê o filtro de DSR (quem está com DSR pendente ou semana sem 2 DSR).
-  $('#dsrFilter').hidden=isDiretoria();if(isDiretoria()){dsrFilter='all';return}
+  // Os logins de consulta (diretoria e gestor_consulta) não veem o filtro de DSR (quem está com DSR pendente ou semana sem 2 DSR).
+  $('#dsrFilter').hidden=soConsulta();if(soConsulta()){dsrFilter='all';return}
   const cycle=extractCycle(),base=filteredEmps(),pending=base.filter(dsrMissing).length;
   const select=$('#dsrFilter');
   select.options[0].textContent='DSR: todos ('+base.length+')';
@@ -337,9 +340,9 @@ $('#mfList').addEventListener('change',ev=>{
   render();
 });
 document.addEventListener('click',ev=>{for(const id of ['managerFilter','empFilter','roleFilter','cityFilter','extractMenu']){const d=$('#'+id+' details');if(d?.open&&!ev.target.closest('#'+id))d.open=false}});
-// Extrações (.xlsx): administrador, gestor, gerente, diretoria e geral; o perfil funcionário só consulta na tela.
+// Extrações (.xlsx): administrador, gestor, gerente, diretoria, gestor_consulta e geral; o perfil funcionário só consulta na tela.
 // Saem os funcionários e o ciclo da visão atual, com os filtros de gestor e de funcionário aplicados.
-const canExtract=()=>['administrador','gestor','gerente','diretoria','geral'].includes(role);
+const canExtract=()=>['administrador','gestor','gerente','diretoria','gestor_consulta','geral'].includes(role);
 // Tabela e Mensal: ciclo que começa no mês exibido (como a Tabela e a análise). Semanal: ciclo da semana exibida.
 const extractCycle=()=>mode==='w'?cycleFor(D):cycleStartingIn(D);
 // Nome do ciclo: o mês ("Dezembro 2026") quando o ciclo é o mês do calendário.
@@ -401,8 +404,8 @@ async function runExtraction(kind){
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(b&&!b.disabled)runExtraction(b.dataset.ex)});
 function render(){
   analysisCache=new Map();
-  // Diretoria: só as visões Tabela e Semanal (sem a Mensal).
-  $('#tM').hidden=isDiretoria();if(isDiretoria()&&mode==='m')mode='t';
+  // Logins de consulta: só as visões Tabela e Semanal (sem a Mensal).
+  $('#tM').hidden=soConsulta();if(soConsulta()&&mode==='m')mode='t';
   const t=today();let y=D.getFullYear(),m=D.getMonth(),from,to;
   renderMonthSummary();
   renderManagerFilter();renderScopeFilter('role');renderScopeFilter('city');renderEmpFilter();renderExtractMenu();renderDsrFilter();
@@ -585,7 +588,7 @@ async function refresh(){
     if(seq!==loadSeq)return;
     definirFerias(vacationRows||[]);
     if(!p?.ativo){user=null;role=null;S={emps:[],rec:{},versions:{},empVersions:{}};$('#ovDay').style.display='none';$('#main').hidden=true;$('#mainNav').hidden=true;$('#ovLogin').style.display='flex';$('#loginError').textContent='Conta sem perfil ativo.';setSync('Acesso indisponível',true);return}
-    role=p.perfil;$('#user').textContent=`${p.nome} · ${p.perfil==='visualizacao'||p.perfil==='funcionario'?'funcionário':p.perfil}`;
+    role=p.perfil;$('#user').textContent=`${p.nome} · ${perfilLabel(p.perfil)}`;
     const rec={},versions={};
     for(const r of records){
       (rec[r.funcionario_id]??={})[r.data]=({trabalho:'T',folga:'F',feriado:'H',folga_feriado:'C'})[r.situacao]||'';
@@ -602,8 +605,8 @@ async function refresh(){
     applyBrand();
     $('#bGenerate').hidden=!canGenerate();$('#bPattern').hidden=!canGenerate();$('#bFixed').hidden=$('#bClear').hidden=!canFixDays(role)||!S.schedule?.installed;
     $('#bVacation').hidden=!S.vacationsInstalled;
-    // Diretoria: só a página Escalas (sem Funcionários e Jornada; Gerar escala, Padrão, Dias fixos e Limpar já ficam ocultos).
-    $('#bEmployees').hidden=$('#bHours').hidden=isDiretoria();if(isDiretoria()&&page!=='schedule')showPage('schedule');
+    // Logins de consulta: só a página Escalas (sem Funcionários e Jornada; Gerar escala, Padrão, Dias fixos e Limpar já ficam ocultos).
+    $('#bEmployees').hidden=$('#bHours').hidden=soConsulta();if(soConsulta()&&page!=='schedule')showPage('schedule');
     render();if(page==='employees')cfg();if(page==='generator')generator.refreshData();if(page==='hours')hoursPage.refreshData();if(page==='pattern')patternPage.refreshData();fixedDays.refreshData();
     if($('#ovDay').style.display==='flex')openDay($('#dB').dataset.d,$('#dB').dataset.employee||undefined);
     setSync('Sincronizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
@@ -1097,9 +1100,9 @@ async function showSession(){
     const p=await profile(current.id);
     if(!p||!p.ativo)throw new Error('Conta sem perfil ativo. Solicite acesso ao administrador.');
     if(user?.id!==current.id){S={emps:[],rec:{},versions:{},empVersions:{}};page='schedule'}
-    user=current;role=p.perfil;$('#user').textContent=`${p.nome} · ${p.perfil==='visualizacao'||p.perfil==='funcionario'?'funcionário':p.perfil}`;
+    user=current;role=p.perfil;$('#user').textContent=`${p.nome} · ${perfilLabel(p.perfil)}`;
     $('#main').hidden=false;$('#mainNav').hidden=false;$('#ovLogin').style.display='none';$('#loginError').textContent='';
-    $('#bReload').hidden=false;$('#bOut').hidden=false;$('#bEmployees').hidden=$('#bHours').hidden=isDiretoria();showPage(page);
+    $('#bReload').hidden=false;$('#bOut').hidden=false;$('#bEmployees').hidden=$('#bHours').hidden=soConsulta();showPage(page);
     await refresh();
   }catch(e){user=null;role=null;S={emps:[],rec:{},versions:{},empVersions:{}};$('#ovDay').style.display='none';$('#main').hidden=true;$('#mainNav').hidden=true;$('#ovLogin').style.display='flex';$('#loginError').textContent=explain(e);setSync('Acesso indisponível',true)}
 }
