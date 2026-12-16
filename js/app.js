@@ -159,6 +159,10 @@ let nameFilter=new Set(),nameQuery='';
 // 'week-ne' / 'week-lt' / 'week-gt' = alguma semana (segunda a domingo) do ciclo exibido com DSR diferente de 2,
 // menos de 2 ou mais de 2; 'fc-pending' = trabalhou em feriado no ciclo exibido e ainda falta lançar a FC.
 let dsrFilter='all';
+// Modo seleção (rascunho): com ele ligado, os cliques na escala mudam só a tela (com todas as regras), sem gravar no
+// banco a cada clique. "Salvar tudo" grava tudo de uma vez (salvar_escala_lote). Chave 'funcionário|data' → código
+// T (Trabalho), F (DSR), H (feriado), C (FC) ou '' (sem lançamento).
+let draftMode=false;const draft=new Map();
 // Filtros cruzados (como no Excel): cada filtro mostra só as opções que existem com os OUTROS filtros aplicados.
 // Conjunto vazio = todos marcados (sem filtro); NONE = nenhum marcado (desmarcou "Selecionar todos").
 const NONE='\u0000nenhum';
@@ -409,7 +413,9 @@ async function runExtraction(kind){
   finally{extracting=false;document.querySelectorAll('[data-ex]').forEach(b=>b.disabled=false)}
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(b&&!b.disabled)runExtraction(b.dataset.ex)});
-function render(){
+// Toda renderização da escala marca os dias do rascunho (modo seleção) e atualiza a barra "Salvar tudo".
+function render(){renderView();markDraft()}
+function renderView(){
   analysisCache=new Map();
   // Logins de consulta: só as visões Tabela e Semanal (sem a Mensal).
   $('#tM').hidden=soConsulta();if(soConsulta()&&mode==='m')mode='t';
@@ -605,9 +611,11 @@ async function refresh(){
       (rec[r.funcionario_id]??={})[r.data]=({trabalho:'T',folga:'F',feriado:'H',folga_feriado:'C'})[r.situacao]||'';
       versions[`${r.funcionario_id}|${r.data}`]=r.atualizado_em;
     }
+    // Rascunho do modo seleção: a cópia do banco fica em recDb e as alterações sem salvar voltam por cima.
+    const recDb=JSON.parse(JSON.stringify(rec));applyDraft(rec,recDb);
     const managerNames=new Map((managerRows||[]).map(m=>[m.id,m.nome]));
     const mapped=emps.map(e=>({...e,name:e.nome,sex:e.sexo,role:canonicalRole(e.cargo),gestor:managerNames.get(e.gestor_id)||''}));
-    S={emps:mapped,byId:new Map(mapped.map(e=>[e.id,e])),rec,versions,settings:normalizeSettings(settings||{}),schedule,
+    S={emps:mapped,byId:new Map(mapped.map(e=>[e.id,e])),rec,recDb,versions,settings:normalizeSettings(settings||{}),schedule,
       managers:managerRows||null,managerById:new Map((managerRows||[]).map(m=>[m.id,m])),
       empVersions:Object.fromEntries(emps.map(e=>[e.id,e.atualizado_em])),
       hours:indexarHorarios(hourRows||[]),hoursInstalled:hourRows!==null,
@@ -616,6 +624,8 @@ async function refresh(){
     applyBrand();
     $('#bGenerate').hidden=!canGenerate();$('#bPattern').hidden=!canGenerate();$('#bFixed').hidden=$('#bClear').hidden=!canFixDays(role)||!S.schedule?.installed;
     $('#bVacation').hidden=!S.vacationsInstalled;
+    // Modo seleção: só para quem lança escala.
+    $('#bDraft').hidden=!canLaunch();if(!canLaunch()){draftMode=false;draft.clear()}
     // Afastamento por doença: só com a migração 040 (coluna tipo nas férias).
     $('#bSickLeave').hidden=!S.vacationsInstalled||!S.sickInstalled;
     // Logins de consulta: só a página Escalas (sem Funcionários e Jornada; Gerar escala, Padrão, Dias fixos e Limpar já ficam ocultos).
@@ -654,14 +664,96 @@ async function setSt(id,ds,v){
   }
   if(v==='C'){const message=fcBloqueio(e,date);if(message){toast(message);return}}
   {const message=fcDepende(e,date,v);if(message){toast(message);return}}
+  // Modo seleção: muda só a tela; grava depois, em "Salvar tudo".
+  if(draftMode){setDraft(id,ds,v==='F'&&holidayOf(e,date)?'H':v);closeSingleDay(id,ds);return}
   if(!v && st(id,fromKey(ds)) && !confirm(`Remover o lançamento de ${e.name} em ${ds}?`))return;
   const saved=await mutate(()=>saveJourney({p_funcionario:id,p_data:ds,p_situacao:v==='F'&&holidayOf(e,date)?'feriado':({T:'trabalho',F:'folga',H:'feriado',C:'folga_feriado'})[v]||null,
     p_versao:S.versions[`${id}|${ds}`]??null}));
   // Janela de um funcionário (clique na célula): fecha depois de salvar e volta o foco para a célula.
-  if(saved&&$('#ovDay').style.display==='flex'&&$('#dB').dataset.employee===id&&$('#dB').dataset.d===ds){
+  if(saved)closeSingleDay(id,ds);
+}
+const closeSingleDay=(id,ds)=>{
+  if($('#ovDay').style.display==='flex'&&$('#dB').dataset.employee===id&&$('#dB').dataset.d===ds){
     $('#ovDay').style.display='none';($('#view [data-e="'+id+'"][data-d="'+ds+'"]')||modalReturnFocus)?.focus();
   }
+};
+// Modo seleção: alterações sem salvar por cima do que veio do banco (as iguais ao banco saem do rascunho).
+function applyDraft(rec,recDb){
+  for(const [k,v] of [...draft]){
+    const [id,ds]=k.split('|');
+    if(((recDb[id]||{})[ds]||'')===v){draft.delete(k);continue}
+    if(v)(rec[id]??={})[ds]=v;else if(rec[id])delete rec[id][ds];
+  }
 }
+function setDraft(id,ds,code){
+  const k=id+'|'+ds;
+  if(code===((S.recDb?.[id]||{})[ds]||''))draft.delete(k);else draft.set(k,code);
+  if(code)(S.rec[id]??={})[ds]=code;else if(S.rec[id])delete S.rec[id][ds];
+  render();
+  if($('#ovDay').style.display==='flex')openDay($('#dB').dataset.d,$('#dB').dataset.employee||undefined);
+}
+// Destaca na escala os dias com alteração sem salvar e atualiza a barra "Salvar tudo".
+function markDraft(){
+  for(const k of draft.keys()){const [id,ds]=k.split('|');for(const c of document.querySelectorAll('#view [data-e="'+id+'"][data-d="'+ds+'"]'))c.classList.add('draft')}
+  const n=draft.size;
+  $('#draftBar').hidden=!draftMode&&!n;
+  $('#draftCount').textContent=n?n+(n===1?' alteração sem salvar':' alterações sem salvar'):'Modo seleção ligado: clique nos dias para marcar; nada é gravado até "Salvar tudo".';
+  $('#draftSave').disabled=$('#draftDiscard').disabled=!n||busy;
+  $('#draftSave').textContent=busy&&n?'Salvando…':'Salvar tudo'+(n?' ('+n+')':'');
+  $('#bDraft').classList.toggle('on',draftMode);$('#bDraft').setAttribute('aria-pressed',String(draftMode));
+  $('#bDraft').textContent=draftMode?'Modo seleção: ligado':'Modo seleção';
+}
+// Salvar tudo: um lote só (o banco grava DSR e limpezas antes, depois feriado/FC e por último Trabalho). Se o banco
+// recusar, grava funcionário por funcionário e, nos recusados, dia por dia, para salvar o que for possível; o que for
+// recusado continua no rascunho, com o motivo na barra.
+const DRAFT_SIT={T:'trabalho',F:'folga',H:'feriado',C:'folga_feriado'};
+async function saveDraft(){
+  if(!draft.size||busy)return;
+  const items=[...draft].map(([k,v])=>{const [id,ds]=k.split('|');return{funcionario_id:id,data:ds,situacao:DRAFT_SIT[v]||null}});
+  const byEmp=new Map();for(const it of items){if(!byEmp.has(it.funcionario_id))byEmp.set(it.funcionario_id,[]);byEmp.get(it.funcionario_id).push(it)}
+  const groups=[...byEmp.values()];
+  const done=list=>{for(const it of list)draft.delete(it.funcionario_id+'|'+it.data)};
+  const phase=it=>!it.situacao||it.situacao==='folga'?0:it.situacao==='trabalho'?2:1;
+  let ok=0,ferias=0;const failed=[];
+  busy=true;setSync('Salvando…');markDraft();$('#draftMsg').innerHTML='';
+  const batch=async list=>{const r=await saveScheduleBatch(list,true);ferias+=r.ferias||0;ok+=list.length-(r.ferias||0);done(list)};
+  try{
+    try{for(let i=0;i<items.length;i+=4000)await batch(items.slice(i,i+4000))}
+    catch{
+      for(const g of groups){
+        if(!draft.has(g[0].funcionario_id+'|'+g[0].data))continue;
+        try{await batch(g)}
+        catch{
+          for(const it of [...g].sort((a,b)=>phase(a)-phase(b)||a.data.localeCompare(b.data))){
+            try{await saveJourney({p_funcionario:it.funcionario_id,p_data:it.data,p_situacao:it.situacao,p_versao:S.versions[it.funcionario_id+'|'+it.data]??null});ok++;done([it])}
+            catch(error){failed.push([(empOf(it.funcionario_id)?.name||'?')+' em '+fd(fromKey(it.data)),explain(error)])}
+          }
+        }
+      }
+    }
+  }finally{busy=false}
+  await refresh();
+  $('#draftMsg').innerHTML=failed.length?'<div class="hours-msg erro">O banco recusou '+failed.length+' dia(s); continuam marcados sem salvar:<ul>'
+    +failed.map(([n,why])=>'<li><b>'+esc(n)+'</b> — '+esc(why)+'</li>').join('')+'</ul></div>':'';
+  toast(failed.length?ok+' dia(s) salvo(s); '+failed.length+' recusado(s) pelo banco (veja a barra).':ok+' dia(s) salvo(s) no banco.'+(ferias?' '+ferias+' em férias/afastamento ficaram de fora.':''),!failed.length);
+}
+function discardDraft(){
+  if(!draft.size||busy||!confirm('Descartar '+draft.size+(draft.size===1?' alteração sem salvar?':' alterações sem salvar?')))return;
+  draft.clear();S.rec=JSON.parse(JSON.stringify(S.recDb||{}));$('#draftMsg').innerHTML='';render();
+  if($('#ovDay').style.display==='flex')openDay($('#dB').dataset.d,$('#dB').dataset.employee||undefined);
+}
+$('#bDraft').onclick=async()=>{
+  if(!draftMode){draftMode=true;render();toast('Modo seleção ligado: os cliques não gravam no banco. Ao terminar, clique em "Salvar tudo".',true);return}
+  if(draft.size){
+    if(!confirm('Há '+draft.size+' alteração(ões) sem salvar. Salvar tudo agora?\n\nOK: salva e desliga o modo seleção.\nCancelar: continua no modo seleção.'))return;
+    await saveDraft();if(draft.size)return;
+  }
+  draftMode=false;$('#draftMsg').innerHTML='';render();
+};
+$('#draftSave').onclick=()=>saveDraft();
+$('#draftDiscard').onclick=()=>discardDraft();
+// Fechar ou recarregar a página com alterações sem salvar: o navegador pergunta antes.
+window.addEventListener('beforeunload',ev=>{if(draft.size){ev.preventDefault();ev.returnValue=''}});
 // Janela do dia: cada funcionário tem o grupo T · D · Limpar e os avisos da regra em destaque logo abaixo.
 const DAY_OPTIONS=[['T','T','Trabalho','Dia de trabalho','seg-t'],['F','D','DSR','Descanso semanal','seg-d'],['','—','Limpar','Sem lançamento','seg-x']];
 // Dia de feriado da pessoa: no lugar do DSR fica FE · Feriado (feriado não trabalhado), para voltar a marcar depois de limpar.
@@ -1163,7 +1255,10 @@ $('#passwordForm').addEventListener('submit',async ev=>{
   $('#passwordError').textContent=error?explain(error):'Senha atualizada.';
   if(!error){$('#newPassword').value='';$('#ovPassword').style.display='none';showSession()}
 });
-$('#bOut').onclick=async()=>{await db.auth.signOut();$('#ovDay').style.display='none';page='schedule';showSession()};
+$('#bOut').onclick=async()=>{
+  if(draft.size&&!confirm('Há '+draft.size+' alteração(ões) sem salvar no modo seleção. Sair e descartar?'))return;
+  draft.clear();draftMode=false;
+  await db.auth.signOut();$('#ovDay').style.display='none';page='schedule';showSession()};
 
   if(!configured){$('#loginError').textContent='Configure SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY em js/config.js e verifique o carregamento do SDK.';setSync('Configuração pendente',true)}
 else{
