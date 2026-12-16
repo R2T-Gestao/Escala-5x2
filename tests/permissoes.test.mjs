@@ -33,7 +33,7 @@ test('dias fixos (página Escalas): sobrescreve com confirmação e só para que
   assert.match(fixed, /projetarPadrao\(\{[^}]*sobrescrever: true \}\)/);
   assert.match(fixed, /saveScheduleBatch\(chunks\[i\], true\)/);
   assert.match(fixed, /if \(!confirm\(/);
-  assert.match(app, /\$\('#bFixed'\)\.hidden=\$\('#bClear'\)\.hidden=!canFixDays\(role\)\|\|!S\.schedule\?\.installed/);
+  assert.match(app, /\$\('#bFixed'\)\.hidden=!canFixDays\(role\)\|\|!S\.schedule\?\.installed;\$\('#bClear'\)\.hidden=!canClearSchedule\(role\)\|\|!S\.schedule\?\.installed;/);
   assert.match(html, /id="bFixed"[^>]* hidden/);
   assert.match(html, /id="bClear"[^>]* hidden/);
   // Limpar: só remove (situação vazia), com confirmação, sobrescrevendo.

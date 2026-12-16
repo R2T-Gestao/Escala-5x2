@@ -1,5 +1,11 @@
 # Atualizações
 
+## 2026-12-16 — "Limpar escala" só para o login geral
+
+- O botão **Limpar escala** (apaga de uma vez os lançamentos de vários funcionários num período) agora aparece só para o login **geral**. Gestor e administrador não veem mais o botão; diretoria e gestor consulta já não viam.
+- **Dias fixos** continua como antes (geral, administrador e gestor), e todos que lançam escala ainda podem limpar dia a dia (na célula ou no Modo seleção).
+- A trava é no site; não precisa rodar nada no Supabase.
+
 ## 2026-12-16 — Correção: cores do D e do FE na legenda da Tabela
 
 - Na legenda da visão **Tabela**, o **D** (DSR) voltou a ser verde e o **FE** (feriado) amarelo, como na escala. Desde a entrada do item "Trabalho no feriado" eles apareciam em azul. Agora cada letra da legenda tem a cor própria, sem depender da posição.

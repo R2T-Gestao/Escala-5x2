@@ -28,6 +28,9 @@ const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Da
 const brKey = k => k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(0, 4);
 // Os mesmos que lançam escala: gestor, administrador e geral. O banco confere cada funcionário.
 export const canFixDays = role => ['geral', 'administrador', 'gestor'].includes(role);
+// "Limpar escala" (apagar em massa os lançamentos de vários funcionários num período): só o login geral.
+// Os outros perfis que lançam escala continuam limpando dia a dia (célula ou Modo seleção).
+export const canClearSchedule = role => role === 'geral';
 
 export function initFixedDays({ state, refresh, toast, explain }) {
   const selected = new Set();
@@ -209,7 +212,7 @@ export function initFixedDays({ state, refresh, toast, explain }) {
   // Limpar: busca os lançamentos do período, confirma e remove em lotes (salvar_escala_lote com situação vazia).
   async function applyClear() {
     const from = $('#fxFrom').value, to = $('#fxTo').value, ids = [...selected];
-    if (busy || !ids.length || validarPeriodoLimpeza(from, to, todayKey())) return;
+    if (busy || !ids.length || !canClearSchedule(state().role) || validarPeriodoLimpeza(from, to, todayKey())) return;
     busy = true; update();
     try {
       $('#fxResult').innerHTML = '<p class="hours-msg">Lendo os lançamentos do período…</p>';
@@ -291,6 +294,7 @@ export function initFixedDays({ state, refresh, toast, explain }) {
     // mode: 'fixed' (dias fixos) ou 'clear' (limpar). O período de limpeza começa em hoje e vai até o fim
     // dos ciclos que os Dias fixos e o Padrão preenchem.
     open(nextMode = 'fixed') {
+      if (nextMode === 'clear' && !canClearSchedule(state().role)) return;
       mode = nextMode;
       const today = todayKey(), list = cycles(PADRAO_REGRAS.ciclosAFrente);
       if (kind() === 'cycle') renderCycleGrid();
