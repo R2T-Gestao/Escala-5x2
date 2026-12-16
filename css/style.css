@@ -1543,3 +1543,13 @@ td.f.auto { outline: 1.5px dashed var(--d-tx); outline-offset: -3px; }
 .sheet-legend .cyc-key i, .sheet-legend .out-key i { display: inline-block; width: 22px; height: 12px; border-radius: 2px; background: var(--sh-head); box-shadow: inset 0 -3px 0 var(--cyc-a); }
 .sheet-legend .out-key i { background: repeating-linear-gradient(135deg, var(--sh-head) 0 4px, var(--sh-hatch) 4px 5px); box-shadow: inset 0 0 0 1px var(--bd); }
 .sheet-legend .lg-hint { margin-left: auto; font-weight: 600; }
+/* Gerar escala "Por equipe": cada equipe com uma cor (faixa à esquerda, fundo claro e etiqueta "Equipe N"), nos
+   nomes da prévia (agrupados por equipe, de cima para baixo), no desenho e no passo "Quem é de cada equipe". */
+.eq-row { --eqc: #2563eb; }
+.eq-row.eq1 { --eqc: #ea580c; } .eq-row.eq2 { --eqc: #16a34a; } .eq-row.eq3 { --eqc: #9333ea; } .eq-row.eq4 { --eqc: #0891b2; }
+.eq-row.eq5 { --eqc: #db2777; } .eq-row.eq6 { --eqc: #ca8a04; } .eq-row.eq7 { --eqc: #4f46e5; } .eq-row.eq8 { --eqc: #78716c; } .eq-row.eq9 { --eqc: #0d9488; }
+.eq-tag { display: inline-block; margin: 0 6px 2px 0; padding: 0 7px; border: 1px solid var(--eqc); border-radius: 999px; background: color-mix(in srgb, var(--eqc) 22%, var(--card)); color: var(--tx); font-size: 10px; font-weight: 800; line-height: 16px; white-space: nowrap; }
+.gen-grid tr.eq-row th.nm { background: color-mix(in srgb, var(--eqc) 12%, var(--card)); box-shadow: inset 5px 0 0 var(--eqc); padding-left: 13px; }
+.gen-grid tr.eq-first > * { border-top: 2px solid var(--eqc); }
+.group-grid tr.eq-row th.who { background: color-mix(in srgb, var(--eqc) 12%, var(--card)); box-shadow: inset 4px 0 0 var(--eqc); padding-left: 9px; border-radius: 4px; }
+.group-pick .eq-row { padding: 5px 7px 7px 11px; border-radius: 6px; background: color-mix(in srgb, var(--eqc) 9%, var(--card)); box-shadow: inset 4px 0 0 var(--eqc); }
