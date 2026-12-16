@@ -107,7 +107,7 @@ test('regime compensatório: DSR do ciclo abaixo do mínimo (31 × 2 ÷ 7 → 9)
 test('página de escalas: sem o aviso e sem a tabela "Regras quebradas"; nomes sem vermelho na Tabela', () => {
   const html = read('index.html'), app = read('js/app.js');
   // A empresa não usa mais o aviso nem a tabela: depois da escala (#view) vem direto o resumo do período.
-  assert.match(html, /<div id="view"><\/div>\s*<section id="monthSummary"/);
+  assert.match(html, /<div id="view"><\/div>\s*<div id="draftBar"[^\n]*<\/div><\/div>\s*<section id="monthSummary"/);
   assert.ok(!html.includes('id="alerts"') && !html.includes('id="ruleBreaks"'));
   assert.doesNotMatch(app, /regrasQuebradas|renderRuleBreaks|#ruleBreaks|#alerts|Regras quebradas em/);
   // Tabela: o nome não fica vermelho com DSR pendente (sem a classe dsr-pending) e a ordem é a da lista.

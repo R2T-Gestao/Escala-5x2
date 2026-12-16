@@ -45,7 +45,8 @@ test('janela do dia: grupo T · D · Limpar, avisos em destaque e janela de um f
   assert.match(app, /const DAY_OPTIONS=\[\['T','T','Trabalho'[^\]]*\],\['F','D','DSR'[^\]]*\],\['','—','Limpar'/);
   assert.match(app, /class="seg" role="group"/);
   assert.match(app, /dayNote\('danger','⛔','Descanso obrigatório:'/);
-  assert.match(app, /if\(saved&&\$\('#ovDay'\)\.style\.display==='flex'&&\$\('#dB'\)\.dataset\.employee===id/);
+  assert.match(app, /if\(saved\)closeSingleDay\(id,ds\);/);
+  assert.match(app, /const closeSingleDay=\(id,ds\)=>\{\r?\n\s+if\(\$\('#ovDay'\)\.style\.display==='flex'&&\$\('#dB'\)\.dataset\.employee===id/);
   // Clique na célula continua abrindo a janela (sem troca direta).
   assert.match(app, /if\(c\)openDay\(c\.dataset\.d,c\.dataset\.e\);/);
   assert.doesNotMatch(app, /cycleCell/);

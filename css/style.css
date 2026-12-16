@@ -896,6 +896,18 @@ html .page-heading button.p { background: var(--r2-red); border-color: var(--r2-
    segunda-feira tem uma linha à esquerda. */
 /* Filtro "semana sem 2 DSR": dias da semana fora da regra com contorno vermelho. */
 .cycle-sheet td.c.wk-off { box-shadow: inset 0 0 0 2px var(--dg); }
+/* Modo seleção (rascunho): botão ligado, dias alterados sem salvar e a barra "Salvar tudo" presa no pé da tela. */
+.fixed-days-btn.draft-btn.on { background: #fff1d6; border-color: #b45309; color: #8a3b00; }
+#view .draft { outline: 2px dashed #d97706; outline-offset: -3px; }
+.draft-bar { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; padding: 10px 14px; border: 1px solid #f0b35a; border-radius: 12px; background: #fff8eb; color: #6b3a00; box-shadow: 0 8px 24px #0002; font-weight: 700; }
+.draft-bar[hidden] { display: none; }
+.draft-bar #draftCount { flex: 1 1 260px; }
+.draft-bar #draftMsg { flex: 1 1 100%; font-weight: 500; }
+.draft-bar #draftMsg:empty { display: none; }
+.draft-bar #draftMsg ul { margin: 6px 0 0; padding-left: 18px; }
+[data-theme="dark"] .draft-bar { background: #3a2a12; border-color: #8a5a1a; color: #ffd9a0; }
+[data-theme="dark"] .fixed-days-btn.draft-btn.on { background: #4a3210; border-color: #f0b35a; color: #ffd9a0; }
+[data-theme="dark"] #view .draft { outline-color: #f0b35a; }
 /* Filtro "Falta dar FC": feriado trabalhado do ciclo em destaque. */
 .cycle-sheet td.c.fc-due { box-shadow: inset 0 0 0 2px var(--cbt); }
 .cycle-sheet .sx-col { width: 40px; min-width: 40px; text-align: center; font-weight: 700; color: var(--mut); }

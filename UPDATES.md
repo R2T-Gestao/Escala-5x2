@@ -1,5 +1,13 @@
 # Atualizações
 
+## 2026-12-16 — Modo seleção (salvar tudo de uma vez)
+
+- Novo botão **Modo seleção** na página **Escalas** (para quem lança escala). Com ele ligado, os cliques nos dias mudam só a tela, sem gravar no banco a cada clique: não há mais a espera de salvar e recarregar a escala a cada dia marcado.
+- As regras continuam valendo a cada clique (2 DSR por semana, 7 dias seguidos, férias, afastamento, FC...), já contando o que foi marcado e ainda não salvo.
+- Os dias alterados ficam com borda tracejada laranja, e uma barra no pé da tela mostra quantas alterações faltam salvar, com **Salvar tudo** e **Descartar**. Marcar um dia de volta ao que está no banco tira ele da conta.
+- **Salvar tudo** grava tudo num lote só. Se o banco recusar alguma coisa, grava o que for possível, funcionário por funcionário e dia por dia. O que foi recusado continua marcado, com o motivo na barra.
+- O site pergunta antes de perder alterações sem salvar: ao desligar o modo, ao descartar, ao sair da conta e ao fechar ou recarregar a página.
+
 ## 2026-12-15 — Filtro "Falta dar FC"
 
 - No filtro de DSR da página **Escalas** há a opção nova **Falta dar FC (trabalhou no feriado)**, com a contagem. Ela mostra quem trabalhou em feriado (T no feriado) no ciclo exibido e ainda não tem todas as FC lançadas (folga por trabalhar no feriado).
