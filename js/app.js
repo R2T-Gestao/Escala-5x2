@@ -13,7 +13,7 @@ import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummaryShee
 import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
 import { initHoursPage } from './jornada-page.js?v=afastamento';
 import { initPatternPage } from './padrao-page.js?v=afastamento';
-import { initFixedDays, canFixDays } from './escala-fixa.js?v=afastamento';
+import { initFixedDays, canFixDays, canClearSchedule } from './escala-fixa.js?v=limpar-geral';
 import { aplicarVisao, escolherVisao, aoMudarVisao, opcoesVisao, visaoAtual } from './visao-ciclo.js?v=ciclo-14';
 
 // Clickjacking: o site não pode ser aberto dentro de outra página (o GitHub Pages não permite o cabeçalho
@@ -632,7 +632,7 @@ async function refresh(){
       patterns:new Map((patternRows||[]).map(r=>[r.funcionario_id,r.dias])),patternsInstalled:patternRows!==null,
       vacations:vacationRows||[],vacationsInstalled:vacationRows!==null,sickInstalled:Boolean(vacationRows?.comTipo)};
     applyBrand();
-    $('#bGenerate').hidden=!canGenerate();$('#bPattern').hidden=!canGenerate();$('#bFixed').hidden=$('#bClear').hidden=!canFixDays(role)||!S.schedule?.installed;
+    $('#bGenerate').hidden=!canGenerate();$('#bPattern').hidden=!canGenerate();$('#bFixed').hidden=!canFixDays(role)||!S.schedule?.installed;$('#bClear').hidden=!canClearSchedule(role)||!S.schedule?.installed;
     $('#bVacation').hidden=!S.vacationsInstalled;
     // Modo seleção: só para quem lança escala.
     $('#bDraft').hidden=!canLaunch();if(!canLaunch()){draftMode=false;draft.clear()}
@@ -1188,7 +1188,7 @@ $('#vaList').addEventListener('click',async ev=>{
   finally{vacationBusy=false;if($('#ovVacation').style.display==='flex')renderVacation()}
 });
 $('#bFixed').onclick=()=>{modalReturnFocus=document.activeElement;fixedDays.open('fixed')};
-$('#bClear').onclick=()=>{modalReturnFocus=document.activeElement;fixedDays.open('clear')};
+$('#bClear').onclick=()=>{if(!canClearSchedule(role))return;modalReturnFocus=document.activeElement;fixedDays.open('clear')};
 const patternPage=initPatternPage({state:()=>({emps:S.emps,role,patterns:S.patterns,patternsInstalled:Boolean(S.patternsInstalled),schedule:S.schedule}),refresh,toast,explain});
 $('#bNewEmployee').onclick=()=>{resetForm();$('#employeeFormPanel').scrollIntoView({behavior:'smooth',block:'start'});$('#fN').focus({preventScroll:true})};
 $('#empSearch').addEventListener('input',renderEmployees);$('#empStatus').addEventListener('change',renderEmployees);
