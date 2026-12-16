@@ -7,7 +7,7 @@ import { deFerias, afastadoNoDia } from './ferias.js?v=afastamento';
 import { MODELS, parseOps, buildPeriodDays, validateSchedule, toJourneyItems, chunkByEmployee, compareSchedules, isWork, dateKey } from './scheduler.js?v=afastamento';
 import { DIAS_SEMANA, MODOS_COBERTURA, SINAL_COBERTURA, PRIORIDADES, CONSECUTIVAS, normalizarCobertura, aplicarDiasUteis,
   conferirCobertura, conferirPreferencias, resumoFolgas, resumirAjustes, lerCoberturas, salvarCobertura, excluirCobertura } from './cobertura.js?v=afastamento';
-import { gerarAutomatica, gerarPorGrupo, atribuirLinhas, linhasAutomaticas } from './modalidades-escala.js?v=afastamento';
+import { gerarAutomatica, gerarPorGrupo, atribuirLinhas, linhasAutomaticas } from './modalidades-escala.js?v=cor-equipe';
 import { getDsrPolicy, cycleFor, generationTarget, cycleDsrTarget, weekendDays, CHANGE_DATE, REGIMES_DSR, policyDoRegime, escolhaDoRegime, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor } from './holidays.js?v=20261205-1';
 import { CICLO_DO_SITE, REGIME_DO_SITE } from './settings.js?v=ciclo-14';
@@ -329,7 +329,12 @@ export function initGenerator(ctx) {
       const offRow = `<tr class="off-row"><th scope="row" class="nm">De folga no dia<small>DSR e feriado</small></th><td></td>${days.map((d, i) => `<td class="${semanaCss(i).trim()}">${codes.reduce((sum, row) => sum + (row[i] === 'F' || row[i] === 'H' ? 1 : 0), 0)}</td>`).join('')}${resumoVazio}</tr>`;
       const head = `<tr><th class="nm" scope="col">Colaborador</th><th scope="col">Sexo</th>${days.map((d, i) => `<th scope="col" class="${d.holiday ? 'hol ' : ''}${d.dow === 6 ? 'sun' : ''}${semanaCss(i)}${foraDoCiclo(d) ? ' out-cycle' : ''}" title="${esc(d.key + (d.holiday ? ' — ' + d.holiday.nome : '') + (d.inPeriod && !foraDoCiclo(d) ? '' : foraTip))}">${DW[d.dow]}<br>${d.date.getDate()}</th>`).join('')}<th scope="col" class="sum sum-first" title="Total de DSR no ${mesDoCalendario ? 'mês' : 'ciclo'}${transicao ? ` de ${ddmm(CHANGE_DATE)} em diante (antes vale a regra antiga)` : ''}">DSR<br>${mesDoCalendario ? 'mês' : 'ciclo'}</th><th scope="col" class="sum" title="Sábados e domingos de folga no período (a partir de Publicar a partir de)">Sáb<br>Dom</th><th scope="col" class="sum">Alertas</th></tr>`;
       const from = publishFrom();
-      const body = employees.map((e, pi) => {
+      // Por equipe: os nomes ficam agrupados por equipe (Equipe 1 em cima, depois a 2...), cada equipe com a sua cor;
+      // dentro da equipe, a ordem dos filtros. data-p continua sendo o índice do funcionário no resultado.
+      const eqDe = e => res.equipePorId?.[e.id], ordem = employees.map((_, pi) => pi);
+      if (res.equipePorId) ordem.sort((a, b) => (eqDe(employees[a]) ?? 99) - (eqDe(employees[b]) ?? 99) || a - b);
+      const body = ordem.map((pi, n) => {
+        const e = employees[pi], eq = eqDe(e), novaEquipe = eq != null && (n === 0 || eqDe(employees[ordem[n - 1]]) !== eq);
         const list = v.issues[pi].concat(prefIssues[pi]), errors = list.filter(x => x.level === 'erro').length;
         const cells = codes[pi].map((c, i) => {
           const d = days[i], man = M.man.has(`${e.id}|${d.key}`), editable = d.inPeriod && d.key >= from && c !== 'V' && c !== 'C', h = holidayFor(d.date, e.municipio), dev = devSet.has(pi + '|' + i);
@@ -338,7 +343,7 @@ export function initGenerator(ctx) {
         }).join('');
         const state = errors ? 'bad' : list.length ? 'warn' : 'ok';
         const info = [e.cargo, e.equipe, e.municipio, e.gestor && 'Gestor: ' + e.gestor].filter(Boolean).join(' · ');
-        return `<tr><th scope="row" class="nm" title="${esc(e.nome + (info ? ' · ' + info : ''))}"><b>${esc(e.nome)}</b><small>${esc(info)}</small></th><td class="sx">${e.sexo}</td>${cells}<td class="num sum sum-first">${dsrCol[pi]}</td><td class="num fds sum" title="${folgas[pi].sabados} sábado(s) e ${folgas[pi].domingos} domingo(s) de folga">${folgas[pi].sabados} · ${folgas[pi].domingos}</td><td class="al sum" title="${esc(list.length ? list.map(x => x.text).join('\n') : 'Sem alertas')}"><span class="al-tag ${state}">${list.length ? (errors ? '⛔ ' : '⚠ ') + list.length : '✓ ok'}</span></td></tr>`;
+        return `<tr${eq != null ? ` class="eq-row eq${eq % 10}${novaEquipe ? ' eq-first' : ''}"` : ''}><th scope="row" class="nm" title="${esc(e.nome + (eq != null ? ' · Equipe ' + (eq + 1) : '') + (info ? ' · ' + info : ''))}">${eq != null ? `<span class="eq-tag">Equipe ${eq + 1}</span>` : ''}<b>${esc(e.nome)}</b><small>${esc(info)}</small></th><td class="sx">${e.sexo}</td>${cells}<td class="num sum sum-first">${dsrCol[pi]}</td><td class="num fds sum" title="${folgas[pi].sabados} sábado(s) e ${folgas[pi].domingos} domingo(s) de folga">${folgas[pi].sabados} · ${folgas[pi].domingos}</td><td class="al sum" title="${esc(list.length ? list.map(x => x.text).join('\n') : 'Sem alertas')}"><span class="al-tag ${state}">${list.length ? (errors ? '⛔ ' : '⚠ ') + list.length : '✓ ok'}</span></td></tr>`;
       }).join('');
       const fora = days.filter(foraDoCiclo);
       el('Grid').innerHTML = (fora.length ? `<p class="gen-out-note"><i aria-hidden="true"></i>Semanas completas, de segunda a domingo. Dias com o cabeçalho hachurado (${fora.map(d => ddmm(d.date)).join(', ')}): fora do ciclo, completam a semana. Eles entram na geração e na contagem de folgas, podem ser ajustados e são publicados com esta escala (a partir de "Publicar a partir de").</p>` : '')
@@ -574,7 +579,7 @@ export function initGenerator(ctx) {
         const t = [...linha].filter(c => c === '1').length, nomes = quem(k);
         const resumo = nomes.length > 2 ? nomes.slice(0, 2).join(', ') + ' +' + (nomes.length - 2) : nomes.join(', ');
         const sub = eq ? `${nomes.length} pessoa(s)${nomes.length ? ': ' + resumo : ''}` : resumo;
-        return `<tr><th scope="row" class="who">${R} ${k + 1}${sub ? `<small title="${esc(nomes.join(', '))}"${eq && !nomes.length ? ' class="vazia"' : ''}>${esc(sub)}</small>` : ''}</th>` + [...linha].map((c, i) =>
+        return `<tr${eq ? ` class="eq-row eq${k % 10}"` : ''}><th scope="row" class="who">${R} ${k + 1}${sub ? `<small title="${esc(nomes.join(', '))}"${eq && !nomes.length ? ' class="vazia"' : ''}>${esc(sub)}</small>` : ''}</th>` + [...linha].map((c, i) =>
           `<td class="${i % 7 === 0 && i ? 'wk-start' : ''}"><button type="button" class="gd ${c === '1' ? 'on' : 'off'}" data-gp="${k}" data-gd="${i}" aria-pressed="${c === '1'}" aria-label="${R} ${k + 1}, ${esc(nomeDia(p, i))}: ${c === '1' ? 'trabalho' : 'DSR'}">${c === '1' ? 'T' : 'D'}</button></td>`).join('')
           + `<td class="tot">${t} T · ${tam - t} D</td></tr>`;
       }).join('')
@@ -607,11 +612,15 @@ export function initGenerator(ctx) {
       ? `${team.length} funcionário(s) neste grupo (filtros acima). Só eles entram na geração e na publicação; os outros não são alterados.`
       : 'Escolha os funcionários do grupo nos filtros acima.';
     const auto = linhasAutomaticas(p, team, { porEquipe: eq });
-    $('#grPick').innerHTML = team.map((e, k) => {
+    // Por equipe: a lista fica agrupada por equipe (Equipe 1 em cima, depois a 2...), como na prévia.
+    const ordemPick = team.map((_, k) => k);
+    if (eq) ordemPick.sort((x, y) => atrib[x].linha - atrib[y].linha || x - y);
+    $('#grPick').innerHTML = ordemPick.map(k => {
+      const e = team[k];
       const linhaAuto = auto[k], escolhida = GP.linhas[e.id];
       const domingos = (e.sexo ?? e.sex) === 'F' && a.domingos[atrib[k].linha];
       const desl = eq ? '' : deslocTexto(atrib[k].desloc);
-      return `<div><label for="grPick${k}">${esc(e.nome)}${e.sexo ? ' (' + esc(e.sexo) + ')' : ''}${domingos ? ` <span class="hours-tag" title="${eq ? 'Esta equipe' : 'Esta linha'} trabalha 2 domingos seguidos: para ela, um deles vira DSR (CLT art. 386).">domingos seguidos</span>` : ''}</label>`
+      return `<div${eq ? ` class="eq-row eq${atrib[k].linha % 10}"` : ''}><label for="grPick${k}">${eq ? `<span class="eq-tag">Equipe ${atrib[k].linha + 1}</span>` : ''}${esc(e.nome)}${e.sexo ? ' (' + esc(e.sexo) + ')' : ''}${domingos ? ` <span class="hours-tag" title="${eq ? 'Esta equipe' : 'Esta linha'} trabalha 2 domingos seguidos: para ela, um deles vira DSR (CLT art. 386).">domingos seguidos</span>` : ''}</label>`
         + `<select id="grPick${k}" data-pick="${esc(e.id)}"${desl ? ` aria-describedby="grPickD${k}"` : ''}><option value="">Automática (${R} ${linhaAuto + 1})</option>${p.dias.map((_, i) => `<option value="${i}"${escolhida === i ? ' selected' : ''}>${R} ${i + 1}</option>`).join('')}</select>`
         + `${desl ? `<small id="grPickD${k}" class="pick-shift${atrib[k].coincidem ? ' warn' : ''}">${esc(desl)}${atrib[k].coincidem ? ' · ainda coincide com outro da linha' : ''}</small>` : ''}</div>`;
     }).join('');

@@ -1,5 +1,12 @@
 # Atualizações
 
+## 2026-12-16 — Gerar escala "Por equipe": nomes agrupados e coloridos por equipe
+
+- Em **Gerar escala → Padrão de grupo → Por equipe**, cada equipe tem a sua cor: faixa à esquerda, fundo claro e a etiqueta **Equipe N** ao lado do nome.
+- Na prévia, os nomes ficam **agrupados por equipe, de cima para baixo** (toda a Equipe 1, depois a Equipe 2...), com uma linha na cor da equipe separando uma equipe da outra.
+- A mesma cor aparece no desenho (linha de cada equipe) e no passo **Quem é de cada equipe**, que também fica em ordem de equipe.
+- No modo **Por pessoa**, nada muda. A ordem da planilha extraída e da publicação também não muda.
+
 ## 2026-12-16 — "Limpar escala" só para o login geral
 
 - O botão **Limpar escala** (apaga de uma vez os lançamentos de vários funcionários num período) agora aparece só para o login **geral**. Gestor e administrador não veem mais o botão; diretoria e gestor consulta já não viam.

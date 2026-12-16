@@ -209,7 +209,9 @@ export function gerarPorGrupo({ employees, padrao, inicio = 0, linhas = {}, sepa
     return { opts, ...variantes({ opts, start, end, policy, target, tune }) };
   };
   const melhor = melhorTentativa(montar, seed, tentativas);
-  return { modalidade: 'grupo', days, target, required, cobertura: required ? cob : null, prefs: p, ops: parseOps(ops), feas, padrao: pd, atribuicao, desenho, separar, porEquipe, mesmaLinha, equipes,
+  // Por equipe: id do funcionário → número da equipe (0 = Equipe 1), para a prévia agrupar e colorir por equipe.
+  const equipePorId = porEquipe ? Object.fromEntries(employees.map((e, pi) => [e.id, atribuicao[pi].linha])) : null;
+  return { modalidade: 'grupo', days, target, required, cobertura: required ? cob : null, prefs: p, ops: parseOps(ops), feas, padrao: pd, atribuicao, desenho, separar, porEquipe, equipePorId, mesmaLinha, equipes,
     desvios: melhor.lista.map(v => desviosDoDesenho(v.result, desenho)), ...melhor };
 }
 
