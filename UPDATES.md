@@ -1,5 +1,13 @@
 # Atualizações
 
+## 2026-12-16 — Filtro "Equipe" (equipe da escala)
+
+- Novo filtro **Equipe** na página **Escalas**, ao lado de Função e Cidade. Ele aparece só quando algum funcionário mostrado tem equipe cadastrada (ex.: "Equipe 1", "Equipe 2"), com a quantidade de pessoas em cada opção e "Sem equipe" para quem não tem. Se o filtro some (por exemplo, ao escolher um gestor sem equipes), a seleção é limpa.
+- A equipe é diferente do setor: serve para separar as turmas de um gestor que trabalham em dias diferentes.
+- Na extração **Escala do ciclo**, a coluna **Equipe** entra depois de Setor quando alguém tem equipe. Os filtros escolhidos aparecem na linha "Filtros".
+- Por enquanto a equipe é cadastrada por SQL (modelo em `sql/admin/definir_equipe_escala.sql`); o site só lê.
+- Banco: migração **041** (`sql/041_equipe_escala.sql`). Sem ela, o filtro não aparece e o resto funciona normalmente.
+
 ## 2026-12-16 — Trabalho no feriado com cor própria
 
 - Na página **Escalas**, o dia de trabalho num feriado continua com a letra **T**, mas com fundo **laranja**, para diferenciar do T comum (azul). Vale para as visões Tabela e Semanal, a tela do celular, a janela do dia e a grade do **Gerar escala** (T◆).

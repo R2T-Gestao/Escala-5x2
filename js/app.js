@@ -9,7 +9,7 @@ import { validateMonthlyDsrWork, validateWeeklyDsrWork, validateWeeklyDsrMax, va
 import { periodRanges, cycleStartingIn, cycleFor, setDsrPolicy, getDsrPolicy, activeCycleTarget, policyFor, setRegimesFuncionarios, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor, holidayOf, setCompanyHolidays } from './holidays.js?v=20261205-1';
 import { initGenerator } from './generator-page.js?v=afastamento';
-import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=afastamento';
+import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=filtro-equipe';
 import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
 import { initHoursPage } from './jornada-page.js?v=afastamento';
 import { initPatternPage } from './padrao-page.js?v=afastamento';
@@ -154,6 +154,8 @@ let managerFilter=new Set((()=>{try{return JSON.parse(localStorage.getItem('filt
 const ativos=()=>S.emps.filter(e=>e.ativo);
 // Filtros por função e por cidade (município do cadastro), todos os perfis: vazio = todas; '' = sem função / sem município.
 let roleFilter=new Set(),cityFilter=new Set();
+// Equipe da escala (041, ex.: "Equipe 1"): o filtro só aparece quando algum funcionário mostrado tem equipe.
+let teamFilter=new Set();
 // Filtro por funcionário (todos os perfis): seleção na lista e/ou nome digitado; vale só para a página de escalas.
 let nameFilter=new Set(),nameQuery='';
 // Filtro de DSR (todos os perfis): 'pending' = falta ajustar o DSR do ciclo exibido; 'ok' = DSR em dia;
@@ -171,13 +173,14 @@ const FACETS={
   m:e=>!canFilterManagers()||!managerFilter.size||managerFilter.has(e.gestor_id||''),
   r:e=>!roleFilter.size||roleFilter.has(e.role||''),
   c:e=>!cityFilter.size||cityFilter.has(e.municipio||''),
+  t:e=>!teamFilter.size||teamFilter.has(e.equipe_escala||''),
   n:e=>!nameFilter.size||nameFilter.has(e.id),
   q:e=>!nameQuery||plain(e.name).includes(nameQuery),
   d:e=>dsrFilter==='all'||(dsrFilter==='fc-pending'?fcPending(e):WEEK_FILTERS[dsrFilter]?weekDsr(e).some(w=>WEEK_FILTERS[dsrFilter](w.n)):dsrMissing(e)===(dsrFilter==='pending'))
 };
 // Funcionários ativos que passam em todos os filtros, menos o "skip" (o próprio filtro, para montar as opções dele).
 // Ao montar opções, filtro com nada marcado ("Nenhum") não conta: senão as outras listas ficariam vazias.
-const FACET_SETS={m:()=>managerFilter,r:()=>roleFilter,c:()=>cityFilter,n:()=>nameFilter};
+const FACET_SETS={m:()=>managerFilter,r:()=>roleFilter,c:()=>cityFilter,t:()=>teamFilter,n:()=>nameFilter};
 const facetPool=skip=>ativos().filter(e=>Object.entries(FACETS).every(([k,ok])=>k===skip||skip&&FACET_SETS[k]?.().has(NONE)||ok(e)));
 const filteredEmps=()=>facetPool('d');
 const viewEmps=()=>facetPool(null);
@@ -290,7 +293,7 @@ function renderEmpFilter(){
   $('#efList').dataset.shown=JSON.stringify(pool.map(e=>e.id));
   const chosen=nameFilter.size?pool.filter(e=>nameFilter.has(e.id)):[];
   $('#efLabel').textContent=filterLabel(nameFilter,'Todos','Nenhum',id=>S.byId.get(id)?.name||'1 funcionário','funcionários');
-  $('#clearFilters').hidden=!nameFilter.size&&!nameQuery&&dsrFilter==='all'&&!roleFilter.size&&!cityFilter.size&&!(canFilterManagers()&&managerFilter.size);
+  $('#clearFilters').hidden=!nameFilter.size&&!nameQuery&&dsrFilter==='all'&&!roleFilter.size&&!cityFilter.size&&!teamFilter.size&&!(canFilterManagers()&&managerFilter.size);
   $('#empFilter').classList.toggle('on',nameFilter.size>0);
   const q=plain($('#efSearch').value);
   const shown=pool.filter(e=>!q||plain(e.name).includes(q)||plain(e.matricula).includes(q));
@@ -308,9 +311,12 @@ $('#efSearch').addEventListener('input',renderEmpFilter);
 // Função e cidade: lista de marcar com a quantidade de pessoas em cada opção, dentro dos outros filtros (gestor,
 // funcionário, busca, DSR e o outro destes dois); só aparecem as opções que existem com esses filtros e as já marcadas.
 const SCOPE_FILTERS={role:{set:()=>roleFilter,facet:'r',field:'role',box:'#roleFilter',list:'#rfList',label:'#rfLabel',none:'Sem função',many:'funções'},
-  city:{set:()=>cityFilter,facet:'c',field:'municipio',box:'#cityFilter',list:'#cfList',label:'#cfLabel',none:'Sem município',many:'cidades'}};
+  city:{set:()=>cityFilter,facet:'c',field:'municipio',box:'#cityFilter',list:'#cfList',label:'#cfLabel',none:'Sem município',many:'cidades'},
+  // Equipe (041): só aparece quando alguém dos outros filtros tem equipe; sumindo, a seleção é limpa.
+  team:{set:()=>teamFilter,facet:'t',field:'equipe_escala',box:'#teamFilter',list:'#tfList',label:'#tfLabel',none:'Sem equipe',many:'equipes',optional:true}};
 function renderScopeFilter(kind){
   const f=SCOPE_FILTERS[kind],set=f.set(),base=facetPool(f.facet),counts=new Map();
+  if(f.optional){const has=base.some(e=>e[f.field]);$(f.box).hidden=!has;if(!has){set.clear();return}}
   base.forEach(e=>counts.set(e[f.field]||'',(counts.get(e[f.field]||'')||0)+1));
   for(const v of set)if(v!==NONE&&!counts.has(v))counts.set(v,0);
   const values=[...counts.keys()].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR')).concat(counts.has('')?['']:[]);
@@ -344,14 +350,14 @@ function renderDsrFilter(){
 }
 $('#dsrFilter').addEventListener('change',()=>{dsrFilter=$('#dsrFilter').value;render()});
 $('#empFilterText').addEventListener('input',()=>{nameQuery=plain($('#empFilterText').value.trim());render()});
-$('#clearFilters').onclick=()=>{nameFilter.clear();roleFilter.clear();cityFilter.clear();nameQuery='';dsrFilter='all';$('#empFilterText').value='';$('#efSearch').value='';managerFilter.clear();localStorage.setItem('filtroGestores','[]');render()};
+$('#clearFilters').onclick=()=>{nameFilter.clear();roleFilter.clear();cityFilter.clear();teamFilter.clear();nameQuery='';dsrFilter='all';$('#empFilterText').value='';$('#efSearch').value='';managerFilter.clear();localStorage.setItem('filtroGestores','[]');render()};
 $('#mfList').addEventListener('change',ev=>{
   const box=ev.target.closest('[data-mf]');if(!box)return;
   if(box.dataset.mf==='*')toggleAll(managerFilter,box.checked);else toggleOption(managerFilter,box.dataset.mf,box.checked,JSON.parse($('#mfList').dataset.shown||'[]'));
   localStorage.setItem('filtroGestores',JSON.stringify([...managerFilter]));
   render();
 });
-document.addEventListener('click',ev=>{for(const id of ['managerFilter','empFilter','roleFilter','cityFilter','extractMenu']){const d=$('#'+id+' details');if(d?.open&&!ev.target.closest('#'+id))d.open=false}});
+document.addEventListener('click',ev=>{for(const id of ['managerFilter','empFilter','roleFilter','cityFilter','teamFilter','extractMenu']){const d=$('#'+id+' details');if(d?.open&&!ev.target.closest('#'+id))d.open=false}});
 // Extrações (.xlsx): administrador, gestor, gerente, diretoria, gestor_consulta e geral; o perfil funcionário só consulta na tela.
 // Saem os funcionários e o ciclo da visão atual, com os filtros de gestor e de funcionário aplicados.
 const canExtract=()=>['administrador','gestor','gerente','diretoria','gestor_consulta','geral'].includes(role);
@@ -370,6 +376,7 @@ function filterInfo(){
   if(canFilterManagers()&&managerFilter.size)parts.push('Gestores: '+listed(managerFilter,id=>id?S.managerById?.get(id)?.nome||'?':'Sem gestor'));
   if(roleFilter.size)parts.push('Funções: '+listed(roleFilter,v=>v||'Sem função'));
   if(cityFilter.size)parts.push('Cidades: '+listed(cityFilter,v=>v||'Sem município'));
+  if(teamFilter.size)parts.push('Equipes: '+listed(teamFilter,v=>v||'Sem equipe'));
   if(nameFilter.size){const names=[...nameFilter].map(id=>S.byId?.get(id)?.name).filter(Boolean);parts.push('Funcionários: '+(names.length>5?names.slice(0,5).join(', ')+' e mais '+(names.length-5):names.join(', ')))}
   const typed=$('#empFilterText').value.trim();if(typed)parts.push('Busca: "'+typed+'"');
   if(dsrFilter!=='all')parts.push({pending:'DSR: falta ajustar',ok:'DSR: em dia','week-ne':'DSR: semana sem 2','week-lt':'DSR: semana com menos de 2','week-gt':'DSR: semana com mais de 2','fc-pending':'Falta dar FC'}[dsrFilter]);
@@ -418,6 +425,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if
 function render(){renderView();markDraft()}
 function renderView(){
   analysisCache=new Map();
+  // Equipe primeiro: se o filtro sumir (ninguém com equipe), a seleção é limpa antes das contas e das outras listas.
+  renderScopeFilter('team');
   // Logins de consulta: só as visões Tabela e Semanal (sem a Mensal).
   $('#tM').hidden=soConsulta();if(soConsulta()&&mode==='m')mode='t';
   const t=today();let y=D.getFullYear(),m=D.getMonth(),from,to;

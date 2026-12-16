@@ -52,16 +52,18 @@ const hoursCells = (hoursOf, e) => { if (!hoursOf) return []; const h = hoursOf(
 // saem em cinza (muted); a coluna "DSR semanas" conta os DSR de todas essas semanas (dsrOf de app.js).
 export function cycleScheduleSheet({ cycle, employees, codeAt, dsrOf, hoursOf, fullWeeks = false }) {
   const days = fullWeeks ? cycleWeekDays(cycle) : cycleDays(cycle), label = cycleLabel(cycle);
+  // Equipe da escala (041): a coluna "Equipe" só entra quando alguém da extração tem equipe.
+  const teams = employees.some(e => e.equipe_escala);
   const outside = d => +d < +cycle.start || +d > +cycle.end;
   const columns = [
     { header: 'Matrícula', width: 13 }, { header: 'Funcionário', width: 36 }, { header: 'Sexo', width: 7, center: true },
-    { header: 'Função', width: 22 }, { header: 'Setor', width: 34 }, { header: 'Cidade', width: 22 }, { header: 'Gestor', width: 28 }, ...hoursColumns(hoursOf), { header: 'Ciclo', width: 25 },
+    { header: 'Função', width: 22 }, { header: 'Setor', width: 34 }, ...(teams ? [{ header: 'Equipe', width: 12 }] : []), { header: 'Cidade', width: 22 }, { header: 'Gestor', width: 28 }, ...hoursColumns(hoursOf), { header: 'Ciclo', width: 25 },
     ...days.map(d => ({ header: `${SHEET_WEEKDAY[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`, width: 11, center: true, wrap: true, tones: CODE_TONES, otherTone: REST_TONE, ...(outside(d) ? { muted: true } : {}) })),
     { header: fullWeeks ? 'DSR semanas' : 'DSR ciclo', width: 11, center: true }, { header: 'Mínimo DSR', width: 15, center: true }, { header: 'Faltam', width: 9, center: true }
   ];
   const rows = employees.map(e => {
     const dsr = dsrOf(e);
-    return [e.matricula || '', e.name, e.sex || '', e.role || '', e.equipe || '', e.municipio || '', e.gestor || '', ...hoursCells(hoursOf, e), label, ...days.map(d => codeAt(e, d) || ''), dsr.granted, dsr.label, dsr.missing];
+    return [e.matricula || '', e.name, e.sex || '', e.role || '', e.equipe || '', ...(teams ? [e.equipe_escala || ''] : []), e.municipio || '', e.gestor || '', ...hoursCells(hoursOf, e), label, ...days.map(d => codeAt(e, d) || ''), dsr.granted, dsr.label, dsr.missing];
   });
   // Linha acima do cabeçalho, como a "Trabalhando" da Tabela da tela: quantas pessoas com T em cada dia.
   const topRow = columns.map((c, i) => i === 1 ? 'Trabalhando' : c.tones === CODE_TONES ? { countOf: 'T' } : '');
