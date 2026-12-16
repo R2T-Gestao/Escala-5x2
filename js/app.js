@@ -94,7 +94,8 @@ function info(e,d){
     const assessment=assessWork(e,d,W,S.settings.regras);
     if(assessment.restrictions.length)return{c:'bad',t:'⛔ Descanso obrigatório',detail:assessment.restrictions.map(r=>r.short).join(' · ')};
     if(assessment.warnings.length)return{c:'exception',t:'⚠ Aviso',detail:assessment.warnings.map(r=>r.short).join(' · ')};
-    return{c:'t',t:'● Trabalho',detail:''};
+    // Trabalho em feriado: continua T, com cor própria (classe 'th'); dá direito à folga de feriado (FC).
+    return holidayOf(e,d)?{c:'t th',t:'● Trabalho no feriado',detail:''}:{c:'t',t:'● Trabalho',detail:''};
   }
   const reasons=restReasonsOn(e,d),alert=criticalRest(reasons)?' rule-alert':'';
   if(c==='H'||!c&&holidayOf(e,d)&&reasons.length)return{c:'h'+alert,t:'◆ Feriado — não soma DSR',detail:reasons.map(r=>r.short).join(' · ')};
@@ -474,7 +475,7 @@ function renderView(){
     const wkCss=d=>d.getDay()===1&&+d!==+days[0]?' wk-start':'';
     const colCss=d=>(inCycle(d)?' in-cycle':' out-cycle')+([0,6].includes(d.getDay())?' wkd':'')+(+d===+t?' today-col':'')+(+d===+cycle.start?' cyc-first':'')+(+d===+cycle.end?' cyc-last':'')+wkCss(d);
     const tEmps=viewEmps();
-    let h='<p class="sheet-legend"><b>T</b> Trabalho <b>D</b> DSR <b class="v">F</b> Férias <b>FE</b> Feriado <b class="fc">FC</b> Folga por trabalhar no feriado (não é DSR) <b class="af">AF</b> Afastamento por doença <b class="auto">D</b> DSR automático (descanso obrigatório ainda sem lançamento)'
+    let h='<p class="sheet-legend"><b>T</b> Trabalho <b class="th">T</b> Trabalho no feriado <b>D</b> DSR <b class="v">F</b> Férias <b>FE</b> Feriado <b class="fc">FC</b> Folga por trabalhar no feriado (não é DSR) <b class="af">AF</b> Afastamento por doença <b class="auto">D</b> DSR automático (descanso obrigatório ainda sem lançamento)'
       +'<span class="lg-sep"></span><span class="cyc-key"><i></i> Dias do ciclo ('+fd(cycle.start).slice(0,5)+' a '+fd(cycle.end).slice(0,5)+')</span><span class="out-key"><i></i> Fora do ciclo (só completa a semana)</span><span class="lg-hint">Passe o mouse para ver o detalhe</span></p>'
       +'<div class="cycle-sheet-wrap" role="region" aria-label="Tabela do ciclo '+fd(cycle.start)+' a '+fd(cycle.end)+'" tabindex="0"><table class="week-table cycle-sheet"><thead><tr class="wk-row"><th class="nm" scope="col" rowspan="2">Colaborador <small>'+tEmps.length+'</small></th><th scope="col" class="sx-col" rowspan="2">Sexo</th>'
       +weeks.map((w,i)=>'<th scope="colgroup" colspan="'+w.length+'" class="wk-band'+(i?' wk-start':'')+'" title="'+esc('Semana de segunda a domingo: '+fd(w[0])+' a '+fd(w[w.length-1])+' · a regra é 2 DSR por semana')+'">Semana '+(i+1)+'<small>'+fd(w[0]).slice(0,5)+' a '+fd(w[w.length-1]).slice(0,5)+'</small></th>').join('')

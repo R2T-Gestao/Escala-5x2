@@ -36,6 +36,9 @@
   --cbt: #0d5e6b;
   --ab: #fce7f3;
   --abt: #9d174d;
+  /* Trabalho em feriado (T): laranja, para não confundir com o T azul nem com o FE amarelo. */
+  --thb: #fdba74;
+  --tht: #7c2d12;
   --vbt: #5b21b6;
   --dgb: #fcebef;
   --dg: #a62a43;
@@ -60,7 +63,7 @@
   --wk-line: #6f8db3;
   --holiday-bg: #403420;
   --holiday-text: #ffe0a1;
-  --tb: #233f5e; --tbt: #d2e7ff; --fb: #203d34; --fbt: #b9e5c8; --t-bg: #1f4c86; --t-tx: #e4f0ff; --d-bg: #1b5a37; --d-tx: #d7f7e2; --vb: #3b2d5c; --vbt: #ddd2ff; --cb: #163f46; --cbt: #b4ecf2; --ab: #4a1f35; --abt: #ffc7de;
+  --tb: #233f5e; --tbt: #d2e7ff; --fb: #203d34; --fbt: #b9e5c8; --t-bg: #1f4c86; --t-tx: #e4f0ff; --d-bg: #1b5a37; --d-tx: #d7f7e2; --vb: #3b2d5c; --vbt: #ddd2ff; --cb: #163f46; --cbt: #b4ecf2; --ab: #4a1f35; --abt: #ffc7de; --thb: #7a3b12; --tht: #ffe1c7;
   --dgb: #4b2933; --dg: #ffc1cf; --ok: #25835d;
   --warn: #ffd2aa; --warn-bg: #51352a;
   --sh: 0 8px 26px rgba(0,0,0,.16);
@@ -1272,6 +1275,9 @@ td.af, td.af .cell-status, .status-pill.af, .day-summary .summary-af { backgroun
 td.af { cursor: not-allowed; }
 .lg .lg-af { color: var(--abt); }
 .sheet-legend b.af { display: inline-block; min-width: 18px; padding: 0 4px; border-radius: 3px; background: var(--ab); color: var(--abt); text-align: center; font-weight: 800; }
+/* Trabalho em feriado: continua a letra T, com fundo laranja (Tabela, Semanal, celular, janela do dia, Gerar escala). */
+td.t.th, td.t.th .cell-status, .status-pill.t.th, .gen-grid td.HT, .sheet-legend b.th { background: var(--thb); color: var(--tht); }
+.lg .lg-th { color: var(--tht); }
 .day-count.af { background: var(--ab); color: var(--abt); border-color: var(--abt); }
 .view-group.af h3 { color: var(--abt); }
 .view-group.af .view-list li { border-left-color: var(--abt); }
