@@ -21,5 +21,12 @@ test('cor laranja (claro e escuro) e legendas', () => {
   assert.match(css, /--thb: #7a3b12; --tht: #ffe1c7;/);
   assert.match(css, /td\.t\.th, td\.t\.th \.cell-status, \.status-pill\.t\.th, \.gen-grid td\.HT, \.sheet-legend b\.th \{ background: var\(--thb\); color: var\(--tht\); \}/);
   assert.match(html, /<span class="lg-work">● Trabalho<\/span><span class="lg-th">● Trabalho no feriado<\/span>/);
-  assert.match(app, /<b>T<\/b> Trabalho <b class="th">T<\/b> Trabalho no feriado <b>D<\/b> DSR/);
+  assert.match(app, /<b>T<\/b> Trabalho <b class="th">T<\/b> Trabalho no feriado <b class="d">D<\/b> DSR/);
+});
+
+test('legenda da Tabela: D verde e FE amarelo pela classe da letra, não pela posição', () => {
+  assert.match(app, /<b class="d">D<\/b> DSR <b class="v">F<\/b> Férias <b class="fe">FE<\/b> Feriado/);
+  assert.match(css, /\.sheet-legend b\.d \{ background: var\(--d-bg\); color: var\(--d-tx\); \}/);
+  assert.match(css, /\.sheet-legend b\.fe \{ background: var\(--holiday-bg\); color: var\(--holiday-text\); \}/);
+  assert.doesNotMatch(css, /\.sheet-legend b:nth-of-type/, 'cor pela posição quebra quando entra um item novo');
 });

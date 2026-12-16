@@ -1,5 +1,9 @@
 # Atualizações
 
+## 2026-12-16 — Correção: cores do D e do FE na legenda da Tabela
+
+- Na legenda da visão **Tabela**, o **D** (DSR) voltou a ser verde e o **FE** (feriado) amarelo, como na escala. Desde a entrada do item "Trabalho no feriado" eles apareciam em azul. Agora cada letra da legenda tem a cor própria, sem depender da posição.
+
 ## 2026-12-16 — Filtro "Equipe" (equipe da escala)
 
 - Novo filtro **Equipe** na página **Escalas**, ao lado de Função e Cidade. Ele aparece só quando algum funcionário mostrado tem equipe cadastrada (ex.: "Equipe 1", "Equipe 2"), com a quantidade de pessoas em cada opção e "Sem equipe" para quem não tem. Se o filtro some (por exemplo, ao escolher um gestor sem equipes), a seleção é limpa.
