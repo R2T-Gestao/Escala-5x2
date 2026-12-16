@@ -1,5 +1,11 @@
 # Atualizações
 
+## 2026-12-16 — Trabalho no feriado com cor própria
+
+- Na página **Escalas**, o dia de trabalho num feriado continua com a letra **T**, mas com fundo **laranja**, para diferenciar do T comum (azul). Vale para as visões Tabela e Semanal, a tela do celular, a janela do dia e a grade do **Gerar escala** (T◆).
+- Passando o mouse, o título mostra "Trabalho no feriado". As legendas ganharam o item "Trabalho no feriado".
+- T no feriado com aviso ou descanso obrigatório continua com as cores do aviso. As planilhas .xlsx não mudaram.
+
 ## 2026-12-16 — Modo seleção (salvar tudo de uma vez)
 
 - Novo botão **Modo seleção** na página **Escalas** (para quem lança escala). Com ele ligado, os cliques nos dias mudam só a tela, sem gravar no banco a cada clique: não há mais a espera de salvar e recarregar a escala a cada dia marcado.
