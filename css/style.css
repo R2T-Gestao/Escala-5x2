@@ -883,8 +883,9 @@ html .page-heading button.p { background: var(--r2-red); border-color: var(--r2-
 /* Tabela do ciclo (aba Tabela): planilha com um colaborador por linha e os dias do ciclo em colunas. */
 .sheet-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 8px; color: var(--mut); font-size: 11px; font-weight: 650; }
 .sheet-legend b { display: inline-block; min-width: 22px; padding: 1px 4px; border-radius: 3px; background: var(--t-bg); color: var(--t-tx); text-align: center; font-weight: 800; }
-.sheet-legend b:nth-of-type(2) { background: var(--d-bg); color: var(--d-tx); }
-.sheet-legend b:nth-of-type(4) { background: var(--holiday-bg); color: var(--holiday-text); }
+/* Cor de cada letra pela classe (não pela posição: um item novo na legenda não troca as cores). */
+.sheet-legend b.d { background: var(--d-bg); color: var(--d-tx); }
+.sheet-legend b.fe { background: var(--holiday-bg); color: var(--holiday-text); }
 .sheet-legend b.x { background: var(--dgb); color: var(--dg); }
 .cycle-sheet-wrap { overflow: auto; max-width: 100%; max-height: min(74vh, 900px); border: 1px solid var(--bd); border-radius: 12px; background: var(--card); }
 .cycle-sheet { min-width: 0; }
