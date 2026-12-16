@@ -233,6 +233,16 @@ Cadastro de afastamento por doença, como as férias: nos dias de afastamento n�
 
 Sem a 040, o botão Afastamento fica escondido. Para desfazer: `sql/040_rollback.sql`. Ele só roda sem nenhum afastamento cadastrado; exclua antes os afastamentos.
 
+## Migração 041 — equipe da escala (filtro "Equipe")
+
+Cria no cadastro do funcionário a **equipe da escala** (coluna `equipe_escala`, ex.: "Equipe 1"), usada pelo filtro **Equipe** da página Escalas. É diferente do setor. Não muda permissões.
+
+1. No **SQL Editor**, execute `sql/041_equipe_escala.sql` inteiro. Não altera os dados gravados: todos ficam sem equipe.
+2. Cadastre as equipes com o modelo `sql/admin/definir_equipe_escala.sql`. Copie o modelo para `sql/admin/privado/` antes de preencher com matrículas reais.
+3. Rode `sql/admin/verificar_migracoes.sql`: a coluna `041_equipe_escala` fica `true`.
+
+Sem a 041, o filtro Equipe não aparece. Para desfazer: `sql/041_rollback.sql` (apaga a coluna e as equipes cadastradas).
+
 ## Correção de erro `column "empresa_id" does not exist`
 
 Se os scripts 007–010 já foram aplicados, mas gravar uma jornada apresenta esse erro, execute **somente `sql/011_compatibilidade_banco_legado.sql`**, inteiro, no SQL Editor. Ele corrige funções para funcionar com ou sem a estrutura opcional de empresa/horários. Não adiciona colunas, não troca de banco e não regrava funcionários ou jornadas. Depois, atualize o site e repita a operação. Não é necessário reaplicar os scripts de criação de tabelas para resolver esse erro.
