@@ -127,7 +127,35 @@ Com a [migração 038](../sql/038_login_gestor_consulta.sql), o perfil `gestor_c
 Para criar os logins:
 1. Crie cada conta de consulta em *Authentication → Users* (marque "Auto Confirm User"), com um e-mail novo, que não seja o login do gestor.
 2. Rode [criar_login_gestor_consulta.sql](../sql/admin/criar_login_gestor_consulta.sql) com uma linha `('e-mail', 'NOME DO GESTOR')` por par, com o nome exato de [listar_gestores.sql](../sql/admin/listar_gestores.sql). Para um login ver mais de um gestor, repita o e-mail com o outro gestor. Use uma cópia em `sql/admin/privado/`.
-3. Confira a coluna `situacao` de cada linha. Conta que já tem outro perfil (gestor, geral, administrador...) não é alterada.
+3. Confira a tabela do resultado (E-mail, Gestor, Perfil anterior, Perfil atual, Situação):
+   - **Atualizado**: a conta não tinha perfil e virou gestor consulta.
+   - **Gestor adicionado ao login**: já era gestor consulta e passou a ver mais um gestor.
+   - **Já vinculado**: já via esse gestor. Rodar de novo não duplica nada.
+   - **Reativado**: o acesso tinha sido revogado e voltou.
+   - **Usuário não encontrado**: o e-mail não existe em *Authentication → Users*.
+   - **Protegido**: a conta tem outro perfil (geral, administrador, gerente, gestor, diretoria...) ou é o login de um gestor. Ela não é alterada. Para trocar uma conta da diretoria, use `converter_diretoria = true` no script.
+   - **Bloqueado**: a conta está bloqueada. Desbloqueie antes.
+
+O script roda numa transação (se der erro, nada é gravado) e cada mudança fica na auditoria (`public.auditoria`).
+
+## Gerenciar usuários pelo SQL Editor
+
+Scripts em `sql/admin/`. Os que alteram algo são modelos: copie para `sql/admin/privado/` antes de pôr e-mails reais. Todos rodam numa transação, podem rodar de novo sem duplicar nada e gravam cada mudança na auditoria (`public.auditoria`, operação `SCRIPT`, além dos gatilhos).
+
+| Script | O que faz |
+|---|---|
+| [listar_usuarios_perfis.sql](../sql/admin/listar_usuarios_perfis.sql) | Lista todas as contas com perfil, situação, gestores, criação e último acesso (horário de Brasília). Só leitura. |
+| [listar_gestor_consulta.sql](../sql/admin/listar_gestor_consulta.sql) | Lista os gestores consulta e os gestores que cada um vê. Só leitura. |
+| [criar_login_gestor_consulta.sql](../sql/admin/criar_login_gestor_consulta.sql) | Liga vários e-mails ao gestor consulta, cada um com seus gestores. |
+| [alterar_perfil_usuario.sql](../sql/admin/alterar_perfil_usuario.sql) | Troca o perfil de uma ou mais contas e encerra as sessões delas. |
+| [revogar_acessos.sql](../sql/admin/revogar_acessos.sql) | Tira o acesso de uma ou mais contas: desativa o perfil, desfaz os vínculos de consulta e encerra as sessões. |
+| [bloquear_desbloquear_usuarios.sql](../sql/admin/bloquear_desbloquear_usuarios.sql) | Bloqueia (perfil desativado, login barrado e sessões encerradas) ou desbloqueia, mantendo os vínculos. |
+
+Proteções em todos eles:
+- Contas **geral** e **administrador** só mudam com `permitir_privilegiado = true` no script.
+- O **último login geral ativo** nunca perde o perfil, nunca é revogado e nunca é bloqueado.
+- Nada é apagado de *Authentication* nem de `perfis`; o histórico fica na auditoria.
+- Bloquear tira o acesso aos dados na hora, porque todas as regras de acesso do banco passam por `meu_perfil()`, que só vale para perfil ativo. Se o Supabase não deixar o SQL Editor mudar `auth.users` (login barrado), o script avisa na coluna "Login"; nesse caso, bloqueie também em *Authentication → Users*.
 
 ## Adicionar funcionários a um setor
 

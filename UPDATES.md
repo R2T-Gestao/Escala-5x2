@@ -1,5 +1,12 @@
 # Atualizações
 
+## 2026-12-17 — Segurança (fase 1): scripts para gerenciar usuários
+
+- **Gestor consulta em lote** (`sql/admin/criar_login_gestor_consulta.sql`, revisto): liga vários e-mails de uma vez, cada um ao(s) gestor(es) que vê. Mostra a tabela E-mail, Gestor, Perfil anterior, Perfil atual e Situação (Atualizado, Já vinculado, Usuário não encontrado, Protegido...). Contas com outro perfil, o login de um gestor e contas bloqueadas não são alteradas.
+- Novos scripts no SQL Editor: **listar usuários e perfis**, **listar gestores consulta**, **alterar perfil**, **revogar acessos** (um ou vários) e **bloquear/desbloquear usuários**.
+- Proteções: contas geral e administrador só mudam com uma opção explícita no script, e o último login geral ativo nunca é removido nem bloqueado. Nada é apagado de Authentication nem dos perfis.
+- Tudo roda em transação, pode rodar de novo sem duplicar e fica registrado na auditoria. O site não muda nesta fase. Passo a passo em `docs/LOGINS_E_GRUPOS.md`.
+
 ## 2026-12-17 — Gerar escala: "Intercalar a cada semana"
 
 - Em **Gerar escala → Padrão de grupo** (por pessoa ou por equipe), há uma nova opção no passo do desenho: **Intercalar a cada semana**. Com ela, a cada semana (segunda a domingo) cada funcionário ou equipe passa a fazer os dias da linha seguinte do desenho: a Equipe 1 faz na semana seguinte os dias da Equipe 2, e a última volta para a Equipe 1. Assim o sábado e o domingo de trabalho revezam e não ficam sempre com os mesmos.

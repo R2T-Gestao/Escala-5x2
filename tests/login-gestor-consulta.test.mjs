@@ -47,8 +47,8 @@ test('banco (038): gestor_consulta lê como o gestor e não grava; rollback, scr
   assert.match(adm, /Rode antes a migração sql\/038_login_gestor_consulta\.sql/);
   assert.match(adm, /\('pessoa@empresa\.com\.br', 'NOME DO GESTOR'\)/);
   assert.match(adm, /NÃO mexe no login \(e-mail\) do gestor/);
-  assert.match(adm, /coalesce\(perfil_da_conta, 'gestor_consulta'\) = 'gestor_consulta'/);
-  assert.match(adm, /Não aplicado: a conta já é ' \|\| a\.perfil_da_conta/);
+  assert.match(adm, /when coalesce\(a\.perfil_anterior, 'gestor_consulta'\) not in \('gestor_consulta', 'diretoria'\) then 'Protegido'/);
+  assert.match(adm, /when a\.login_de_gestor then 'Protegido: é o login de um gestor'/);
   assert.doesNotMatch(adm, /update public\.gestores|delete from public\.perfil_equipes/);
   const t = read('tests/login_gestor_consulta.sql');
   for (const m of ['Falha: gestor_consulta deveria ler só o gestor ligado', 'Falha: gestor_consulta lançou escala',
