@@ -23,6 +23,9 @@ Este repositório é público. O site roda no GitHub Pages e os dados ficam no S
   matriz no banco de teste, e `sql/admin/validar_permissoes.sql` confere o banco de verdade.
 - **Auditoria:** toda gravação fica em `public.auditoria` (gatilhos), que o site não lê e ninguém altera nem apaga (042).
 - **Usuários:** perfis só mudam pelo SQL Editor (`sql/admin/`). Bloquear ou revogar tira o acesso aos dados na hora.
+- **Acessos e sessões (043):** entradas, páginas, exportações, saídas e tentativas de login com erro ficam registradas,
+  fora do alcance do site (consulta pelo SQL Editor: `usuarios_online.sql` e `historico_acessos.sql`). O site sai sozinho
+  depois de 30 minutos sem uso ou 8 horas de sessão.
 - **Login:** não há cadastro público. No Supabase, *Authentication → Sign In / Providers*: **Allow new users to sign up**
   desligado. Conta sem perfil em `public.perfis` não vê nada.
 - **Site:** Content-Security-Policy em `index.html` (só scripts do próprio site e das bibliotecas conferidas por SRI,

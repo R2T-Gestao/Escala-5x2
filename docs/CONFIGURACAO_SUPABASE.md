@@ -256,6 +256,49 @@ A revisão não achou brecha: todas as tabelas têm RLS, ninguém grava direto n
 
 Para desfazer: `sql/042_rollback.sql`. A auditoria volta a aceitar alteração pelo SQL Editor; o site continua sem acesso a ela.
 
+## Migração 043 — histórico de acessos e sessões (segurança, fase 3)
+
+Registra quem entrou no site, quando, por quanto tempo, de qual IP e navegador, as páginas abertas, as exportações de planilha, como saiu (botão Sair, inatividade, tempo máximo) e as tentativas de login com erro. **Ninguém vê esse histórico pelo site**: as tabelas não têm acesso para o site, que só chama as funções de registro. Por enquanto, a consulta é pelo SQL Editor; a página de Segurança, só para o login geral, vem na fase 4.
+
+O site também passa a **sair sozinho**:
+- depois de **30 minutos sem uso** (mouse, teclado, toque ou rolagem; o uso em outra aba do site também conta);
+- quando a sessão passa de **8 horas**;
+- quando a conta é bloqueada ou fica sem perfil, em até 2 minutos.
+
+A saída por inatividade vale só para aquele navegador; o botão Sair continua saindo de todos.
+
+1. No **SQL Editor**, execute `sql/043_historico_acessos.sql` inteiro. Pode rodar de novo.
+2. Rode `sql/admin/verificar_migracoes.sql`: a coluna `043_historico_acessos` fica `true`.
+3. Entre no site, abra uma página e rode `sql/admin/usuarios_online.sql`: você aparece como **Ativo**.
+
+Consultas (só leem; o resultado tem e-mails e IPs reais, então não salve no repositório):
+- `sql/admin/usuarios_online.sql`: quem está no site agora, como Ativo (usou nos últimos 5 minutos), Inativo (site aberto e parado há até 15 minutos) ou Offline (fechou sem sair).
+- `sql/admin/historico_acessos.sql`: sessões, eventos e tentativas de login com erro dos últimos 7 dias, com filtro por e-mail.
+
+Para mudar os tempos, rode no SQL Editor (exemplo com 20 minutos de inatividade):
+`update public.config_seguranca set valores = valores || '{"inatividade_min": 20}', atualizado_em = now();`
+As chaves são `inatividade_min`, `sessao_max_horas`, `ativo_min`, `inativo_min` e `retencao_dias`.
+
+**O que é confirmado e o que é informado:**
+- O servidor confirma a conta, o perfil, os horários e o IP de origem.
+- O navegador informa o user-agent (navegador, sistema e aparelho), a página e o tipo de exportação.
+- Na tentativa de login com erro, o e-mail registrado é o que foi digitado.
+- IP e navegador servem de referência, não de prova.
+
+**Limites:**
+- Quem burlar o site não sai por inatividade, mas continua limitado pelas regras do banco.
+- A duração da sessão no próprio Supabase (Authentication → Sessions) é do plano Pro.
+
+**Consumo:**
+- 1 chamada no login.
+- 1 a cada 2 minutos, só enquanto a pessoa usa o site.
+- 1 por troca de página e 1 por exportação.
+- Há limite de eventos por pessoa e de tentativas de login por IP; o excesso é ignorado.
+
+**LGPD:** IP e navegador são dados pessoais. O registro serve à segurança do sistema; avise os usuários de que os acessos são registrados. A rotina para apagar registros antigos (`retencao_dias`, padrão 365 dias) vem numa próxima fase.
+
+Para desfazer: `sql/043_rollback.sql`. Ele **apaga o histórico de acessos**, e o site para de registrar e de sair sozinho, mas continua funcionando.
+
 ## Configurações de segurança no painel do Supabase
 
 Estas configurações ficam no painel, não no SQL. O login do site é por **e-mail e senha**.

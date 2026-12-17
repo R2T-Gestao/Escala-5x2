@@ -151,6 +151,8 @@ Scripts em `sql/admin/`. Os que alteram algo são modelos: copie para `sql/admin
 | [revogar_acessos.sql](../sql/admin/revogar_acessos.sql) | Tira o acesso de uma ou mais contas: desativa o perfil, desfaz os vínculos de consulta e encerra as sessões. |
 | [bloquear_desbloquear_usuarios.sql](../sql/admin/bloquear_desbloquear_usuarios.sql) | Bloqueia (perfil desativado, login barrado e sessões encerradas) ou desbloqueia, mantendo os vínculos. |
 | [corrigir_gestor_consulta_sem_gestor.sql](../sql/admin/corrigir_gestor_consulta_sem_gestor.sql) | Gestor consulta que entra e não vê nenhum funcionário: liga o login de um gestor ao próprio gestor e aponta os outros e-mails que ainda precisam de um gestor. Não precisa preencher nada. |
+| [usuarios_online.sql](../sql/admin/usuarios_online.sql) | Quem está no site agora (Ativo, Inativo ou Offline), com IP e navegador. Precisa da 043. |
+| [historico_acessos.sql](../sql/admin/historico_acessos.sql) | Sessões, páginas abertas, exportações, saídas e tentativas de login com erro, com filtro por dias e e-mail. Precisa da 043. |
 
 Proteções em todos eles:
 - Contas **geral** e **administrador** só mudam com `permitir_privilegiado = true` no script.

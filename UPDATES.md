@@ -1,5 +1,16 @@
 # Atualizações
 
+## 2026-12-17 — Segurança (fase 3): histórico de acessos e saída automática
+
+- Migração **043**: registra entradas, páginas abertas, exportações de planilha, saídas e tentativas de login com erro, com IP, navegador, sistema e aparelho. O site não lê esse histórico; a consulta é pelo SQL Editor (`sql/admin/usuarios_online.sql` e `sql/admin/historico_acessos.sql`).
+- O site sai sozinho:
+  - depois de 30 minutos sem uso;
+  - quando a sessão passa de 8 horas;
+  - quando a conta é bloqueada ou fica sem perfil.
+  Uma mensagem explica o motivo na tela de login. Os tempos são configuráveis (`public.config_seguranca`).
+- Feito para não pesar no Supabase: sinal a cada 2 minutos só durante o uso, e limites contra excesso de registros.
+- Sem a 043 no banco, o site funciona como antes; só a saída por inatividade (30 minutos) já vale.
+
 ## 2026-12-17 — Segurança (fase 2): revisão de permissões
 
 - Revisão completa das permissões do banco, com um teste novo (`tests/permissoes_perfis.sql`): cada perfil tenta todas as gravações do site pela API e também direto nas tabelas. **Resultado:**

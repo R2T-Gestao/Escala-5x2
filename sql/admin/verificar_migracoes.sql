@@ -1,6 +1,6 @@
 -- ATENÇÃO (repositório público): copie este modelo para sql/admin/privado/ antes de preencher com e-mails,
 -- nomes ou matrículas reais. A pasta privado/ é ignorada pelo git; aqui fica só o modelo.
--- Quais migrações já estão aplicadas neste banco? (013 a 042) Só lê dados. Cole no SQL Editor e clique em Run.
+-- Quais migrações já estão aplicadas neste banco? (013 a 043) Só lê dados. Cole no SQL Editor e clique em Run.
 -- Cada coluna "true" indica migração aplicada. Aplique as que estiverem "false", em ordem.
 select
   coalesce((select public.dsr_minimo_mensal(date '2026-12-20') = 7
@@ -51,4 +51,5 @@ select
   to_regprocedure('public.salvar_afastamento(uuid,date,date)') is not null           as "040_afastamento_doenca",
   exists(select 1 from information_schema.columns where table_schema = 'public'
     and table_name = 'funcionarios' and column_name = 'equipe_escala')               as "041_equipe_escala",
-  exists(select 1 from pg_trigger where tgrelid = 'public.auditoria'::regclass and tgname = 'auditoria_sem_alteracao') as "042_revisao_permissoes";
+  exists(select 1 from pg_trigger where tgrelid = 'public.auditoria'::regclass and tgname = 'auditoria_sem_alteracao') as "042_revisao_permissoes",
+  to_regprocedure('public.registrar_acesso(text,uuid,text)') is not null as "043_historico_acessos";

@@ -41,6 +41,7 @@ checagens as (
   union all
   select 7, 'Funções do sistema executáveis por anon (não logado)',
     coalesce(string_agg(distinct proname, ', '), '') from funcs where has_function_privilege('anon', oid, 'execute')
+      and proname <> 'registrar_tentativa_login' -- 043: registra a tentativa de login com erro, antes de entrar
   union all
   select 8, 'Auditoria imutável (042): bloqueio de UPDATE/DELETE/TRUNCATE',
     case when (select count(*) from pg_trigger where tgrelid = 'public.auditoria'::regclass

@@ -17,7 +17,7 @@ test('042: auditoria imutável, objetos novos fechados por padrão e rollback', 
   assert.doesNotMatch(sql, /\b(insert into|delete from|update public\.)/i);
   const rb = read('sql/042_rollback.sql');
   for (const t of ['auditoria_sem_alteracao', 'auditoria_sem_truncate']) assert.match(rb, new RegExp(`drop trigger if exists ${t} on public\\.auditoria`));
-  assert.match(read('sql/admin/verificar_migracoes.sql'), /as "042_revisao_permissoes";/);
+  assert.match(read('sql/admin/verificar_migracoes.sql'), /as "042_revisao_permissoes"[,;]/);
 });
 
 test('matriz de permissões no banco: todos os perfis, gravação pelas funções e direta, leitura e anônimo', () => {
