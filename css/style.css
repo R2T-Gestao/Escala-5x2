@@ -1583,3 +1583,38 @@ td.f.auto { outline: 1.5px dashed var(--d-tx); outline-offset: -3px; }
 .seg-empty { color: var(--mut); text-align: center; padding: 18px !important; }
 .seg-voce { color: var(--mut); font-size: 11.5px; white-space: nowrap; }
 .seg-table button.seg-end { padding: 4px 9px; color: var(--dg); font-size: 11.5px; }
+
+/* Fase 5 (045): alertas, gráficos e configurações. */
+.seg-badge { display: inline-block; min-width: 18px; margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: var(--dg); color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
+.seg-badge:empty { display: none; }
+.seg-table tr.seg-n-alto td:first-child { color: var(--dg); font-weight: 800; }
+.seg-table tr.seg-n-medio td:first-child { color: var(--warn); font-weight: 750; }
+.seg-table tr.seg-n-info td:first-child { color: var(--mut); }
+.seg-extra { margin-top: 14px; }
+.seg-extra[hidden], .seg-table-wrap[hidden] { display: none; }
+.seg-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 14px; }
+.seg-fig { margin: 0; padding: 12px 14px 6px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); }
+.seg-fig figcaption { display: grid; gap: 1px; margin-bottom: 6px; }
+.seg-fig figcaption strong { color: var(--navy); font-size: 14px; }
+.seg-fig figcaption span { color: var(--mut); font-size: 11.5px; }
+.seg-chart { display: block; width: 100%; height: auto; }
+.seg-chart .seg-grid { stroke: var(--bd); stroke-width: 1; }
+.seg-chart .seg-ax { fill: var(--mut); font-size: 11px; }
+.seg-chart .seg-lab { fill: var(--tx); font-size: 12px; }
+.seg-chart .seg-val { fill: var(--tx); font-size: 11.5px; font-weight: 700; }
+.seg-chart .seg-bar { fill: var(--navy2); }
+.seg-chart .seg-hit { fill: transparent; }
+.seg-chart .seg-col:hover .seg-bar { fill: var(--cyc-a); }
+.seg-chart .seg-col:hover .seg-hit { fill: color-mix(in srgb, var(--navy2) 7%, transparent); }
+.seg-details { margin-top: 12px; }
+.seg-details summary { cursor: pointer; color: var(--navy2); font-size: 12.5px; font-weight: 650; }
+.seg-details .seg-table { margin-top: 8px; border: 1px solid var(--bd); }
+.seg-config { display: grid; gap: 12px; }
+.seg-config fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px 14px; margin: 0; padding: 12px 14px; border: 1px solid var(--bd); border-radius: 12px; }
+.seg-config legend { padding: 0 6px; color: var(--navy); font-weight: 750; }
+.seg-field { display: grid; gap: 4px; color: var(--mut); font-size: 12.5px; font-weight: 600; }
+.seg-field input { max-width: 140px; }
+.seg-clean { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--bd); border-radius: 12px; }
+.seg-clean h4 { margin: 0 0 4px; color: var(--navy); }
+#segCount:empty { display: none; }
+.seg-clean button.clear { color: var(--dg); }

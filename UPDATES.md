@@ -1,5 +1,13 @@
 # Atualizações
 
+## 2026-12-17 — Segurança (fase 5): alertas, gráficos e configurações
+
+- Página Segurança ganha três abas (migração **045**, só login geral):
+  - **Alertas**, com contador, nos níveis Alto, Médio e Info: tentativas de login com erro em sequência, IP tentando vários e-mails, acesso fora do horário, conta aberta em dois lugares, muitas extrações, alterações ou exclusões em massa na escala e mudanças de perfil. O botão **Ver** abre o histórico já filtrado.
+  - **Gráficos** de acessos, alterações e logins com erro por dia, e de acessos por perfil.
+  - **Configurações**: tempos de sessão, limites dos alertas, tempo de guarda do histórico e limpeza do histórico antigo, com prévia e confirmação. A auditoria de alterações nunca é apagada.
+- Tudo calculado na hora em que a página abre, sem rotina rodando no Supabase, com índices novos para continuar rápido.
+
 ## 2026-12-17 — Segurança (fase 4): página Segurança e Auditoria
 
 - Nova página **Segurança**, só para o login geral (migração **044**):

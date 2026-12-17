@@ -28,6 +28,9 @@ Este repositório é público. O site roda no GitHub Pages e os dados ficam no S
   depois de 30 minutos sem uso ou 8 horas de sessão.
 - **Página Segurança (044):** só o login geral; cada função do banco confere o perfil. Mostra quem está online, o
   histórico de acessos, os logins com erro e a auditoria, só para consulta, e permite encerrar uma sessão (registrado).
+- **Alertas (045):** tentativas de login em sequência, IP tentando vários e-mails, acesso fora do horário, conta em
+  dois lugares, extrações e alterações em massa e mudanças de perfil aparecem na página Segurança. O histórico de
+  acessos antigo pode ser apagado (mínimo 90 dias); a auditoria de alterações, nunca.
 - **Login:** não há cadastro público. No Supabase, *Authentication → Sign In / Providers*: **Allow new users to sign up**
   desligado. Conta sem perfil em `public.perfis` não vê nada.
 - **Site:** Content-Security-Policy em `index.html` (só scripts do próprio site e das bibliotecas conferidas por SRI,
