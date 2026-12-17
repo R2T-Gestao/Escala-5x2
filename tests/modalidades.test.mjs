@@ -333,7 +333,7 @@ test('modalidades independentes: a configuração de uma não muda a outra', wit
   assert.doesNotMatch(bloco('lerConfigGrupo'), /#g[A-Z]|A\.ops|readCoverage/);
   assert.doesNotMatch(bloco('lerConfigAutomatica'), /#gp|GP\./);
   assert.match(page, /executar: \(base, conf\) => gerarAutomatica\(\{ \.\.\.base, ops: conf\.ops, cobertura: conf\.cobertura, prefs: conf\.prefs \}\)/);
-  assert.match(page, /executar: \(base, conf\) => gerarPorGrupo\(\{ \.\.\.base, padrao: conf\.padrao, inicio: conf\.inicio, linhas: conf\.linhas, separar: conf\.separar, porEquipe: conf\.porEquipe, minimo: conf\.minimo, prefs: conf\.prefs \}\)/);
+  assert.match(page, /executar: \(base, conf\) => gerarPorGrupo\(\{ \.\.\.base, padrao: conf\.padrao, inicio: conf\.inicio, linhas: conf\.linhas, separar: conf\.separar, porEquipe: conf\.porEquipe, intercalar: conf\.intercalar, minimo: conf\.minimo, prefs: conf\.prefs \}\)/);
   // Cada modalidade liga o próprio botão Gerar, a própria prévia e os próprios ajustes manuais.
   assert.match(page, /el\('Generate'\)\.onclick = \(\) => \{ M\.seed = 0; generate\(\); \}/);
   assert.match(page, /const M = \{ man: new Map\(\)/);

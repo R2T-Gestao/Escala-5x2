@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=cor-equipe">
+<link rel="stylesheet" href="./css/style.css?v=intercalar">
 </head>
 <body>
 <header>
@@ -138,7 +138,7 @@
           <div class="group-size"><div><label for="grPeople" id="grPeopleLabel">Linhas (pessoas) no desenho</label><select id="grPeople"></select></div><div><label for="grWeeks">Semanas que se repetem</label><select id="grWeeks"></select></div><div><label for="grStart">No 1º dia do ciclo, usar a</label><select id="grStart"></select></div><div class="group-tools"><button type="button" id="grAllWeek">Todos Seg–Sex</button><button type="button" id="grStagger" title="A Pessoa 1 fica como está; as outras recebem o mesmo desenho com as folgas deslocadas na semana">Escalonar folgas</button></div></div>
           <div id="grGrid" class="group-grid" role="group" aria-label="Dias de trabalho de cada linha do desenho"></div>
           <p class="hours-hint" id="grGridHint">Clique num dia para alternar <b>T</b> (trabalho) e <b>D</b> (DSR). A linha "Trabalhando" mostra quantas linhas do desenho trabalham em cada dia.</p>
-          <div id="grMsgs" class="hours-msgs" aria-live="polite"></div>
+          <div id="grRodizioBox"><label class="gen-check gen-check-strong"><input type="checkbox" id="grRodizio" aria-describedby="grRodizioHint"> <span id="grRodizioLabel">Intercalar a cada semana (revezar o fim de semana entre as linhas)</span></label><p class="cov-hint" id="grRodizioHint"></p></div><div id="grMsgs" class="hours-msgs" aria-live="polite"></div>
         </section>
         <div class="gen-steps gen-steps-2">
           <section class="gen-step" aria-labelledby="gpStep3"><h3 id="gpStep3"><span class="gen-step-n">3</span> <span id="gpStep3Title">Quem segue cada linha</span></h3>
@@ -266,6 +266,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=cor-equipe"></script>
+<script type="module" src="./js/app.js?v=intercalar"></script>
 </body>
 </html>
