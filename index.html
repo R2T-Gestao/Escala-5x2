@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=alertas">
+<link rel="stylesheet" href="./css/style.css?v=analise">
 </head>
 <body>
 <header>
@@ -21,7 +21,7 @@
   <div class="head-actions"><span id="sync" role="status">Aguardando conexão</span><span id="user"></span><button id="bReload" hidden>Atualizar</button><button id="bOut" hidden>Sair</button></div>
 </header>
 <nav class="main-nav" id="mainNav" aria-label="Navegação principal" hidden>
-  <div class="main-nav-inner"><button id="bSchedule" class="active" aria-current="page">Escalas</button><button id="bGenerate" hidden>Gerar escala</button><button id="bEmployees">Funcionários</button><button id="bHours">Jornada</button><button id="bPattern" hidden>Padrão</button><button id="bSecurity" hidden>Segurança</button></div>
+  <div class="main-nav-inner"><button id="bSchedule" class="active" aria-current="page">Escalas</button><button id="bGenerate" hidden>Gerar escala</button><button id="bEmployees">Funcionários</button><button id="bHours">Jornada</button><button id="bPattern" hidden>Padrão</button><button id="bAnalysis" hidden>Análise</button><button id="bSecurity" hidden>Segurança</button></div>
 </nav>
 <main id="main" hidden>
   <div class="page-section" id="schedulePage">
@@ -248,6 +248,37 @@
       <p class="hours-hint">Horários de Brasília. IP, navegador e aparelho servem de referência, não de prova. Encerrar uma sessão não bloqueia a conta; para bloquear, use o script <code>bloquear_desbloquear_usuarios.sql</code> no SQL Editor.</p>
     </section>
   </section>
+  <section class="page-section" id="analysisPage" hidden>
+    <div class="page-heading"><div><span class="eyebrow">Análise</span><h2>Comparativo 6x1 × 5x2</h2><p>Quanto a escala 5x2 lançada muda em pessoas por dia e em horas, comparada com uma 6x1 simulada com as mesmas pessoas e as mesmas datas. Só consulta: nada é gravado. Você vê só os funcionários do seu acesso.</p></div><div class="page-heading-actions"><button id="anExport" type="button">Extrair planilha</button></div></div>
+    <section class="panel an-filters" aria-label="Filtros da análise">
+      <div class="an-row">
+        <div class="an-field"><span class="an-label" id="anTipoLbl">Período</span><div class="tabs an-tipo" role="group" aria-labelledby="anTipoLbl"><button type="button" data-antipo="semana" aria-pressed="false">Semana</button><button type="button" data-antipo="mes" aria-pressed="false">Mês</button><button type="button" data-antipo="ciclo" aria-pressed="true">Ciclo</button></div></div>
+        <div class="an-field an-nav"><span class="an-label">Datas</span><div class="an-step"><button type="button" id="anPrev" class="icon-button" aria-label="Período anterior">‹</button><strong id="anPeriodo" aria-live="polite"></strong><button type="button" id="anNext" class="icon-button" aria-label="Próximo período">›</button><button type="button" id="anHoje">Atual</button></div></div>
+        <div class="an-field"><label class="an-label" for="anIr">Ir para a data</label><input id="anIr" type="date"></div>
+        <div class="an-field"><label class="an-label" for="anCarga">Carga semanal 6x1 (h)</label><input id="anCarga" type="number" min="20" max="60" step="0.5" inputmode="decimal"></div>
+        <div class="an-field an-wide"><label class="an-label" for="anFolga">Folga da 6x1 simulada</label><select id="anFolga"></select></div>
+      </div>
+      <div class="an-row">
+        <div class="an-field"><span class="an-label">Gestor</span><div id="anManager"></div></div>
+        <div class="an-field"><span class="an-label">Cidade</span><div id="anCity"></div></div>
+        <div class="an-field"><span class="an-label">Função</span><div id="anRole"></div></div>
+        <div class="an-field"><span class="an-label">Setor</span><div id="anSector"></div></div>
+        <div class="an-field" id="anTeamWrap"><span class="an-label">Equipe</span><div id="anTeam"></div></div>
+        <div class="an-field"><span class="an-label">Funcionário</span><div id="anEmp"></div></div>
+      </div>
+      <div id="anChips" class="ms-chips" hidden></div>
+      <div class="an-comp" id="anComp" aria-label="Datas do período por dia da semana"></div>
+    </section>
+    <p class="an-active"><span id="anFiltrosAtivos"></span> <span id="anStatus" class="an-status" aria-live="polite"></span></p>
+    <div id="anCards" class="an-cards" aria-live="polite"></div>
+    <section class="panel an-block"><h3>Gráficos</h3><div id="anGraficos" class="an-charts"></div></section>
+    <section class="panel an-block"><h3>Resumo</h3><div id="anResumo" class="an-text"></div></section>
+    <section class="panel an-block"><div class="an-block-head"><h3>Por grupo</h3><label for="anDim">Agrupar por</label><select id="anDim"></select></div><div id="anGrupoGrafico"></div><div id="anGrupos"></div></section>
+    <section class="panel an-block"><h3>Cobertura por dia da semana</h3><p class="hours-hint">Média de pessoas trabalhando nas datas de cada dia da semana. A linha de segunda a sexta é a média ponderada pela quantidade de datas.</p><div id="anCobertura"></div></section>
+    <section class="panel an-block"><h3>Por semana</h3><div id="anSemanas"></div></section>
+    <section class="panel an-block"><h3>De onde vem a diferença de horas</h3><p class="hours-hint">Ponte das horas da 6x1 para as da 5x2, em passos que somam exatamente a diferença.</p><div id="anCausas"></div></section>
+    <section class="panel an-block"><h3>Premissas e regras do cálculo</h3><div id="anPremissas" class="an-text"></div></section>
+  </section>
 </main>
 
 <div class="ov" id="ovDay"><div class="box day-box" role="dialog" aria-modal="true" aria-labelledby="dT"><div class="modal-heading"><div><span class="eyebrow" id="dEyebrow">Lançamentos do dia</span><h2 id="dT"></h2></div><button class="icon-button" data-close="ovDay" aria-label="Fechar">×</button></div><div id="dSummary" class="day-summary"></div><div class="day-tools"><div><label for="dSearch">Buscar funcionário</label><input id="dSearch" type="search" placeholder="Digite um nome" autocomplete="off"></div><div><label for="dFilter">Mostrar</label><select id="dFilter"><option value="all">Todos</option><option value="work">Trabalho</option><option value="off">DSR</option><option value="vacation">Férias</option><option value="af">Afastamento por doença</option><option value="holiday">Feriado não trabalhado</option><option value="fc">Folga de feriado (FC)</option><option value="blocked">Descanso obrigatório</option><option value="exception">Avisos</option><option value="empty">Sem lançamento</option></select></div></div><div class="day-batch" id="dBatch" hidden><label class="db-all"><input type="checkbox" id="dPickAll"> Marcar todos os mostrados</label><span id="dPickCount" class="db-count">0 marcados</span><span class="db-actions"><button type="button" class="db-t" data-batch="T" disabled>Trabalho para os marcados</button><button type="button" class="db-d" data-batch="F" disabled>DSR para os marcados</button><button type="button" class="db-h" id="dBatchH" data-batch="H" disabled hidden>Feriado (FE) para os marcados</button><button type="button" class="db-x" data-batch="" disabled>Limpar os marcados</button></span></div><div id="dBatchMsg" class="day-batch-msg" aria-live="polite"></div><div id="dB"></div><div class="modal-footer day-footer"><span class="day-keys" id="dKeys" hidden>Atalhos: <kbd>T</kbd> Trabalho · <kbd>D</kbd> DSR · <kbd>C</kbd> Folga FC · <kbd>Del</kbd> Limpar</span><button type="button" id="dAll" hidden>Ver todos do dia</button><button data-close="ovDay">Fechar</button></div></div></div>
@@ -289,6 +320,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=alertas"></script>
+<script type="module" src="./js/app.js?v=analise"></script>
 </body>
 </html>

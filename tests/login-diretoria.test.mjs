@@ -5,13 +5,13 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('site: diretoria só vê Escalas, extrai planilhas e não vê o filtro de DSR nem os botões de alterar', () => {
+test('site: diretoria só vê Escalas e Análise, extrai planilhas e não vê o filtro de DSR nem os botões de alterar', () => {
   const app = read('js/app.js');
   assert.match(app, /const soConsulta=\(\)=>role==='diretoria'\|\|role==='gestor_consulta';/);
   // Só a página Escalas.
-  assert.match(app, /if\(soConsulta\(\)\)page='schedule';/);
-  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);(\$\('#bSecurity'\)\.hidden=!canSeeSecurity\(role\);)?showPage\(page\);/);
-  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);if\(soConsulta\(\)&&page!=='schedule'\)showPage\('schedule'\);/);
+  assert.match(app, /if\(soConsulta\(\)&&page!=='analysis'\)page='schedule';/);
+  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);(\$\('#bSecurity'\)\.hidden=!canSeeSecurity\(role\);)?(\$\('#bAnalysis'\)\.hidden=false;)?showPage\(page\);/);
+  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);if\(soConsulta\(\)&&page!=='schedule'&&page!=='analysis'\)showPage\('schedule'\);/);
   // Só as visões Tabela e Semanal: o botão Mensal some e a visão Mensal volta para a Tabela.
   assert.match(app, /\$\('#tM'\)\.hidden=soConsulta\(\);if\(soConsulta\(\)&&mode==='m'\)mode='t';/);
   assert.match(read('index.html'), /<button id="tT" class="on">Tabela<\/button><button id="tM">Mensal<\/button><button id="tW">Semanal<\/button>/);

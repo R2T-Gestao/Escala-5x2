@@ -82,6 +82,6 @@ test('página: aba Alertas primeiro, com contador; período; links Ver; cache no
   assert.match(page, /let aba = 'alertas'/);
   assert.match(page, /data-segver="' \+ i \+ '"/);
   assert.match(page, /confirm\('Apagar ' \+ resumoLimpeza\(previa\)/);
-  assert.match(html, /app\.js\?v=alertas/);
+  assert.match(html, /app\.js\?v=[\w-]+/);
   assert.match(read('js/app.js'), /seguranca-page\.js\?v=alertas/);
 });

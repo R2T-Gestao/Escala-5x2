@@ -1,5 +1,26 @@
 # Atualizações
 
+## 2026-12-17 — Página Análise: comparativo 6x1 × 5x2
+
+- Nova página **Análise** para todos os perfis, cada um no seu escopo: gestor e gestor consulta veem só os funcionários ligados a eles; o geral vê todos. Só leitura: nada é gravado e não precisa de migração.
+- A **5x2** é a escala lançada no sistema (escalado, não ponto), com a jornada cadastrada de cada dia (horário diferente por dia da semana e turno que passa da meia-noite).
+- A **6x1** é **simulada por cálculo**, com as mesmas pessoas e datas: 6 dias e 1 DSR por semana, carga semanal editável (padrão 44 h, ou 7h20 por dia). A folga pode ser distribuída igualmente, sempre no domingo ou no dia do 1º DSR da pessoa.
+- Férias, afastamento, feriado não trabalhado, FC e dias sem lançamento ficam fora dos dois cenários. Os dias sem lançamento aparecem em "Dados incompletos".
+- Período por semana, mês ou ciclo (16 a 15), sempre com semanas de segunda a domingo; a semana que cruza a ponta do período aparece como incompleta.
+- Filtros num só painel: gestor, cidade, função, setor, equipe (aparece quando há equipe cadastrada) e funcionário.
+- O que a página mostra:
+  - cartões: dias-pessoa, pessoas por dia, DSR, horas, redução e capacidade mantida;
+  - gráficos com o valor escrito em cada barra;
+  - tabela por gestor, setor, cidade, função ou equipe;
+  - cobertura por dia da semana, com mínimo, máximo e média ponderada de segunda a sexta;
+  - horas por semana;
+  - de onde vem a diferença de horas (efeito dos dias e efeito da jornada);
+  - resumo em texto simples e as premissas do cálculo.
+- **Extrair planilha** gera as abas Resumo, Cobertura, Por semana e Por grupo, mais:
+  - **Base**: uma linha por pessoa, data e cenário;
+  - **Conferência**: as fórmulas CONT.SES e SOMASES calculadas no Excel ao lado dos números do sistema;
+  - **Premissas**.
+
 ## 2026-12-17 — Segurança (fase 5): alertas, gráficos e configurações
 
 - Página Segurança ganha três abas (migração **045**, só login geral):

@@ -237,7 +237,7 @@ export async function downloadExtraction({ filename, title, info = [], sheets })
     const cellTones = raw.map(row => row.map(v => own(v) ? v.tone || null : null));
     const rows = raw.map(row => row.map(v => own(v) ? v.value ?? '' : v));
     ws.addTable({
-      name: 'Tabela' + (index + 1), ref: 'A' + headerRow, headerRow: true, totalsRow: false,
+      name: sheet.tableName || 'Tabela' + (index + 1), ref: 'A' + headerRow, headerRow: true, totalsRow: false,
       style: { theme: 'TableStyleMedium2', showRowStripes: true },
       columns: names.map(name => ({ name, filterButton: true })), rows
     });
