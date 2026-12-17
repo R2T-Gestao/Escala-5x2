@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=intercalar">
+<link rel="stylesheet" href="./css/style.css?v=seguranca">
 </head>
 <body>
 <header>
@@ -21,7 +21,7 @@
   <div class="head-actions"><span id="sync" role="status">Aguardando conexão</span><span id="user"></span><button id="bReload" hidden>Atualizar</button><button id="bOut" hidden>Sair</button></div>
 </header>
 <nav class="main-nav" id="mainNav" aria-label="Navegação principal" hidden>
-  <div class="main-nav-inner"><button id="bSchedule" class="active" aria-current="page">Escalas</button><button id="bGenerate" hidden>Gerar escala</button><button id="bEmployees">Funcionários</button><button id="bHours">Jornada</button><button id="bPattern" hidden>Padrão</button></div>
+  <div class="main-nav-inner"><button id="bSchedule" class="active" aria-current="page">Escalas</button><button id="bGenerate" hidden>Gerar escala</button><button id="bEmployees">Funcionários</button><button id="bHours">Jornada</button><button id="bPattern" hidden>Padrão</button><button id="bSecurity" hidden>Segurança</button></div>
 </nav>
 <main id="main" hidden>
   <div class="page-section" id="schedulePage">
@@ -225,6 +225,27 @@
       </section>
     </div>
   </section>
+  <section class="page-section" id="securityPage" hidden>
+    <div class="page-heading"><div><span class="eyebrow">Login geral</span><h2>Segurança e Auditoria</h2><p>Quem está no site, histórico de acessos, tentativas de login com erro e alterações registradas. Só consulta: a auditoria não pode ser alterada nem apagada.</p></div><div class="page-heading-actions"><span id="segCount" class="page-count"></span></div></div>
+    <div id="segNotice"></div>
+    <div id="segCards" class="seg-cards" aria-live="polite"></div>
+    <section class="panel seg-panel">
+      <div class="tabs seg-tabs" role="group" aria-label="Consulta"><button type="button" data-segtab="online">Online agora</button><button type="button" data-segtab="sessoes">Acessos</button><button type="button" data-segtab="eventos">Eventos</button><button type="button" data-segtab="tentativas">Login com erro</button><button type="button" data-segtab="auditoria">Auditoria</button></div>
+      <form id="segFilters" class="seg-filters">
+        <div data-segfiltro="sessoes eventos tentativas auditoria"><label for="segDe">De</label><input id="segDe" type="date"></div>
+        <div data-segfiltro="sessoes eventos tentativas auditoria"><label for="segAte">Até</label><input id="segAte" type="date"></div>
+        <div data-segfiltro="sessoes eventos auditoria"><label for="segEmail">E-mail</label><input id="segEmail" type="search" placeholder="Parte do e-mail" autocomplete="off"></div>
+        <div data-segfiltro="eventos"><label for="segTipo">Evento</label><select id="segTipo"></select></div>
+        <div data-segfiltro="auditoria"><label for="segTabela">Onde</label><select id="segTabela"></select></div>
+        <div data-segfiltro="auditoria"><label for="segOperacao">Operação</label><select id="segOperacao"></select></div>
+        <div data-segfiltro="auditoria"><label for="segTexto">Busca</label><input id="segTexto" type="search" placeholder="Funcionário ou valor" autocomplete="off"></div>
+        <div class="seg-actions"><button class="p" id="segRun" type="submit">Consultar</button><button id="segExport" type="button">Extrair planilha</button></div>
+      </form>
+      <div id="segMsg" class="hours-msgs" aria-live="polite"></div>
+      <div class="seg-table-wrap"><table class="seg-table" id="segTable"></table></div>
+      <p class="hours-hint">Horários de Brasília. IP, navegador e aparelho servem de referência, não de prova. Encerrar uma sessão não bloqueia a conta; para bloquear, use o script <code>bloquear_desbloquear_usuarios.sql</code> no SQL Editor.</p>
+    </section>
+  </section>
 </main>
 
 <div class="ov" id="ovDay"><div class="box day-box" role="dialog" aria-modal="true" aria-labelledby="dT"><div class="modal-heading"><div><span class="eyebrow" id="dEyebrow">Lançamentos do dia</span><h2 id="dT"></h2></div><button class="icon-button" data-close="ovDay" aria-label="Fechar">×</button></div><div id="dSummary" class="day-summary"></div><div class="day-tools"><div><label for="dSearch">Buscar funcionário</label><input id="dSearch" type="search" placeholder="Digite um nome" autocomplete="off"></div><div><label for="dFilter">Mostrar</label><select id="dFilter"><option value="all">Todos</option><option value="work">Trabalho</option><option value="off">DSR</option><option value="vacation">Férias</option><option value="af">Afastamento por doença</option><option value="holiday">Feriado não trabalhado</option><option value="fc">Folga de feriado (FC)</option><option value="blocked">Descanso obrigatório</option><option value="exception">Avisos</option><option value="empty">Sem lançamento</option></select></div></div><div class="day-batch" id="dBatch" hidden><label class="db-all"><input type="checkbox" id="dPickAll"> Marcar todos os mostrados</label><span id="dPickCount" class="db-count">0 marcados</span><span class="db-actions"><button type="button" class="db-t" data-batch="T" disabled>Trabalho para os marcados</button><button type="button" class="db-d" data-batch="F" disabled>DSR para os marcados</button><button type="button" class="db-h" id="dBatchH" data-batch="H" disabled hidden>Feriado (FE) para os marcados</button><button type="button" class="db-x" data-batch="" disabled>Limpar os marcados</button></span></div><div id="dBatchMsg" class="day-batch-msg" aria-live="polite"></div><div id="dB"></div><div class="modal-footer day-footer"><span class="day-keys" id="dKeys" hidden>Atalhos: <kbd>T</kbd> Trabalho · <kbd>D</kbd> DSR · <kbd>C</kbd> Folga FC · <kbd>Del</kbd> Limpar</span><button type="button" id="dAll" hidden>Ver todos do dia</button><button data-close="ovDay">Fechar</button></div></div></div>
@@ -266,6 +287,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=acessos"></script>
+<script type="module" src="./js/app.js?v=seguranca"></script>
 </body>
 </html>
