@@ -414,6 +414,7 @@ export function initGenerator(ctx) {
         const safeName = cfg.nomeArquivo().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 50);
         const sheets = (M.variants.length > 1 ? M.variants : [M.variants[M.active]]).map(x => ({ name: x.name.split(' (')[0], rows: scheduleRows(x.result, { afastado: afastadoNoDia }) }));
         downloadWorkbook(XLSX, sheets, `escala_${safeName}_${$('#gCycle').value}.xlsx`);
+        document.dispatchEvent(new CustomEvent('jt:exportacao', { detail: 'Gerar escala' }));
         message('Planilha exportada.');
       } catch (error) { message(error.message || 'Falha ao exportar.', true); }
     }

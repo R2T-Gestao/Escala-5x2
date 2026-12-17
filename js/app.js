@@ -8,12 +8,13 @@ import { dayPeople, showCoverageAlert, mondayOffset } from './calendar-state.js?
 import { validateMonthlyDsrWork, validateWeeklyDsrWork, validateWeeklyDsrMax, validateCycleDsrWork, validate5x2Work, weeklyDsr, weeklyRestRestrictions, cycleRestRestrictions } from './monthly-dsr.js?v=afastamento';
 import { periodRanges, cycleStartingIn, cycleFor, setDsrPolicy, getDsrPolicy, activeCycleTarget, policyFor, setRegimesFuncionarios, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor, holidayOf, setCompanyHolidays } from './holidays.js?v=20261205-1';
-import { initGenerator } from './generator-page.js?v=intercalar';
+import { initGenerator } from './generator-page.js?v=acessos';
 import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=filtro-equipe';
 import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
 import { initHoursPage } from './jornada-page.js?v=afastamento';
 import { initPatternPage } from './padrao-page.js?v=afastamento';
 import { initFixedDays, canFixDays, canClearSchedule } from './escala-fixa.js?v=limpar-geral';
+import { criarMonitorAcesso, mensagemEncerramento, EVENTOS_DE_USO, VERIFICAR_MS } from './acessos.js?v=acessos';
 import { aplicarVisao, escolherVisao, aoMudarVisao, opcoesVisao, visaoAtual } from './visao-ciclo.js?v=ciclo-14';
 
 // Clickjacking: o site não pode ser aberto dentro de outra página (o GitHub Pages não permite o cabeçalho
@@ -74,6 +75,7 @@ function showPage(nextPage){
   page=nextPage;
   if((page==='generator'||page==='pattern')&&!canGenerate())page='schedule';
   if(soConsulta())page='schedule';
+  acesso.pagina(page);
   for(const [name,id,button] of [['schedule','schedulePage','bSchedule'],['generator','generatorPage','bGenerate'],['employees','employeesPage','bEmployees'],['hours','hoursPage','bHours'],['pattern','patternPage','bPattern']]){
     $('#'+id).hidden=name!==page;
     $('#'+button).classList.toggle('active',name===page);
@@ -166,6 +168,17 @@ let dsrFilter='all';
 // banco a cada clique. "Salvar tudo" grava tudo de uma vez (salvar_escala_lote). Chave 'funcionário|data' → código
 // T (Trabalho), F (DSR), H (feriado), C (FC) ou '' (sem lançamento).
 let draftMode=false;const draft=new Map();
+// Histórico de acessos e saída automática (043). Sem a 043 no banco, só a saída por inatividade continua.
+let loginAgora=false;
+const acesso=criarMonitorAcesso({
+  rpc:async(fn,args)=>{const r=await db.rpc(fn,args);if(r.error)throw r.error;return r.data},
+  armazenamento:(()=>{try{return window.localStorage}catch{return null}})(),
+  aoEncerrar:async motivo=>{
+    draft.clear();draftMode=false;$('#ovDay').style.display='none';page='schedule';
+    try{await db.auth.signOut({scope:'local'})}catch{}
+    await showSession();$('#loginError').textContent=mensagemEncerramento(motivo);
+  }
+});
 // Filtros cruzados (como no Excel): cada filtro mostra só as opções que existem com os OUTROS filtros aplicados.
 // Conjunto vazio = todos marcados (sem filtro); NONE = nenhum marcado (desmarcou "Selecionar todos").
 const NONE='\u0000nenhum';
@@ -416,6 +429,7 @@ async function runExtraction(kind){
     const x=EXTRACTIONS[kind]();
     const lines=[...(x.employeeFilters?[]:[filterInfo()]),...x.info,extractStamp()];
     await downloadExtraction({filename:safeFileName(x.file)+'.xlsx',title:x.title,info:lines,sheets:x.sheets});
+    acesso.exportacao(x.title);
     toast('Planilha extraída.',true);
   }catch(error){toast(error?.message||'Falha ao extrair a planilha.')}
   finally{extracting=false;document.querySelectorAll('[data-ex]').forEach(b=>b.disabled=false)}
@@ -1236,7 +1250,7 @@ $('#bAdd').onclick=async()=>{
 };
 async function showSession(){
   const {data:{user:current},error}=await db.auth.getUser();
-  if(error||!current){user=null;role=null;loadSeq++;S={emps:[],rec:{},versions:{},empVersions:{}};$('#ovDay').style.display='none';$('#main').hidden=true;$('#mainNav').hidden=true;$('#ovLogin').style.display='flex';$('#bReload').hidden=true;$('#bOut').hidden=true;$('#user').textContent='';setSync('Aguardando login');return}
+  if(error||!current){acesso.parar();user=null;role=null;loadSeq++;S={emps:[],rec:{},versions:{},empVersions:{}};$('#ovDay').style.display='none';$('#main').hidden=true;$('#mainNav').hidden=true;$('#ovLogin').style.display='flex';$('#bReload').hidden=true;$('#bOut').hidden=true;$('#user').textContent='';setSync('Aguardando login');return}
   try{
     const p=await profile(current.id);
     if(!p||!p.ativo)throw new Error('Conta sem perfil ativo. Solicite acesso ao administrador.');
@@ -1244,15 +1258,20 @@ async function showSession(){
     user=current;role=p.perfil;$('#user').textContent=`${p.nome} · ${perfilLabel(p.perfil)}`;
     $('#main').hidden=false;$('#mainNav').hidden=false;$('#ovLogin').style.display='none';$('#loginError').textContent='';
     $('#bReload').hidden=false;$('#bOut').hidden=false;$('#bEmployees').hidden=$('#bHours').hidden=soConsulta();showPage(page);
+    acesso.iniciar(current.id,{novoLogin:loginAgora});loginAgora=false;
     await refresh();
-  }catch(e){user=null;role=null;S={emps:[],rec:{},versions:{},empVersions:{}};$('#ovDay').style.display='none';$('#main').hidden=true;$('#mainNav').hidden=true;$('#ovLogin').style.display='flex';$('#loginError').textContent=explain(e);setSync('Acesso indisponível',true)}
+  }catch(e){if(loginAgora&&current){loginAgora=false;acesso.iniciar(current.id,{novoLogin:true})}user=null;role=null;S={emps:[],rec:{},versions:{},empVersions:{}};$('#ovDay').style.display='none';$('#main').hidden=true;$('#mainNav').hidden=true;$('#ovLogin').style.display='flex';$('#loginError').textContent=explain(e);setSync('Acesso indisponível',true)}
 }
 $('#loginForm').addEventListener('submit',async ev=>{
   ev.preventDefault();if(!configured)return;
   $('#bLogin').disabled=true;$('#loginError').textContent='Entrando…';
-  const {error}=await db.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});
+  const email=$('#email').value.trim();loginAgora=true;
+  const {error}=await db.auth.signInWithPassword({email,password:$('#password').value});
   $('#password').value='';$('#bLogin').disabled=false;
-  if(error)$('#loginError').textContent='Não foi possível entrar. Confira e-mail, senha e autorização.';
+  if(error){
+    loginAgora=false;$('#loginError').textContent='Não foi possível entrar. Confira e-mail, senha e autorização.';
+    db.rpc('registrar_tentativa_login',{p_email:email}).then(()=>{},()=>{});
+  }
   else await showSession();
 });
 $('#bReset').onclick=async()=>{
@@ -1268,6 +1287,7 @@ $('#passwordForm').addEventListener('submit',async ev=>{
 $('#bOut').onclick=async()=>{
   if(draft.size&&!confirm('Há '+draft.size+' alteração(ões) sem salvar no modo seleção. Sair e descartar?'))return;
   draft.clear();draftMode=false;
+  await acesso.sair();
   await db.auth.signOut();$('#ovDay').style.display='none';page='schedule';showSession()};
 
   if(!configured){$('#loginError').textContent='Configure SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY em js/config.js e verifique o carregamento do SDK.';setSync('Configuração pendente',true)}
@@ -1279,4 +1299,8 @@ else{
   showSession();
   setInterval(checkChanges,60000);
   document.addEventListener('visibilitychange',checkChanges);
+  for(const ev of EVENTOS_DE_USO)document.addEventListener(ev,()=>acesso.uso(),{passive:true,capture:true});
+  document.addEventListener('jt:exportacao',ev=>acesso.exportacao(ev.detail));
+  setInterval(()=>acesso.verificar(),VERIFICAR_MS);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)acesso.verificar()});
 }
