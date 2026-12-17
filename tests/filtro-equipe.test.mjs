@@ -39,5 +39,5 @@ test('migração 041, rollback, modelo de cadastro e verificação', () => {
   const tpl = read('sql/admin/definir_equipe_escala.sql');
   assert.match(tpl, /ATENÇÃO \(repositório público\)/);
   assert.match(tpl, /\('000001', 'Equipe 1'\)/);
-  assert.match(read('sql/admin/verificar_migracoes.sql'), /as "041_equipe_escala";/);
+  assert.match(read('sql/admin/verificar_migracoes.sql'), /as "041_equipe_escala"[,;]/);
 });
