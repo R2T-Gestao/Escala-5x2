@@ -30,7 +30,7 @@ test('044: toda função confere o login geral no banco, com search_path e sem a
   assert.match(sql, /'encerrada_admin'\)\);/);
   const rb = read('sql/044_rollback.sql');
   for (const f of funcs) assert.match(rb, new RegExp(`drop function if exists public\\.${f}\\(`));
-  assert.match(read('sql/admin/verificar_migracoes.sql'), /as "044_pagina_seguranca";/);
+  assert.match(read('sql/admin/verificar_migracoes.sql'), /as "044_pagina_seguranca"[,;]/);
 });
 
 test('resumo da auditoria: escala, alteração de campos, inclusão', () => {
@@ -63,8 +63,8 @@ test('abas: cabeçalhos e linhas com o mesmo número de colunas (tela e planilha
     tentativas: [{ email: null, ip: '192.0.2.1', tentativas: '4', email_existe: false }],
     auditoria: [{ criado_em: '2026-12-17T10:00:00Z', operacao: 'INSERT', tabela: 'ferias', valores_novos: { inicio: '2027-01-04', fim: '2027-02-02' } }],
   };
-  for (const [aba, def] of Object.entries(ABAS)) {
-    const [linha] = def.linhas(exemplo[aba]);
+  for (const [aba, lista] of Object.entries(exemplo)) {
+    const def = ABAS[aba], [linha] = def.linhas(lista);
     assert.equal(linha.length, def.colunas.length, aba);
   }
   assert.equal(ABAS.eventos.linhas(exemplo.eventos)[0][3], 'Segurança');
@@ -80,6 +80,6 @@ test('site: botão só para o geral, página guardada no showPage, escape em tud
   assert.match(app, /initSecurityPage\(\{rpc:rpcCall,toast,explain,download:downloadExtraction,onExport:t=>acesso\.exportacao\(t\)/);
   assert.match(page, /linha\.map\(\(v, c\) => '<td'[^\n]*esc\(v\)/);
   assert.match(page, /confirm\('Encerrar a sessão de /);
-  assert.match(html, /app\.js\?v=seguranca/);
-  assert.match(html, /style\.css\?v=seguranca/);
+  assert.match(html, /app\.js\?v=(seguranca|alertas)/);
+  assert.match(html, /style\.css\?v=(seguranca|alertas)/);
 });

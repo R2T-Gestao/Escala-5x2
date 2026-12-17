@@ -321,6 +321,27 @@ As funções do banco recusam qualquer outro perfil. A regra está no banco, nã
 
 Sem a 044, a página mostra o aviso "Migração 044 pendente". Para desfazer: `sql/044_rollback.sql`. Ele tira só as funções, sem apagar histórico nem auditoria.
 
+## Migração 045 — alertas, gráficos, configuração e limpeza (segurança, fase 5)
+
+Acrescenta três abas à página Segurança (só login geral):
+- **Alertas** (primeira aba, com contador dos alertas Alto e Médio). Calculados na hora em que a página abre, sem rotina rodando no Supabase:
+  - **Alto:** muitas tentativas de login com erro no mesmo e-mail em 1 hora; o mesmo IP tentando vários e-mails no dia.
+  - **Médio:** a mesma conta aberta em IPs diferentes ao mesmo tempo; muitas extrações de planilha em 1 hora; muitos lançamentos da escala alterados ou apagados em 10 minutos; conta que passou a ser geral ou administrador.
+  - **Info:** acesso fora do horário; outras mudanças de perfil, bloqueio e desbloqueio; gestor ligado ou desligado de um gestor consulta; configuração alterada, histórico limpo, sessão encerrada.
+  - Gerar escala não dispara o alerta de massa, porque só inclui lançamentos. Cada alerta tem o botão **Ver**, que abre o histórico já filtrado.
+- **Gráficos:** acessos, alterações e logins com erro por dia, e acessos por perfil (7, 30 ou 90 dias), com a tabela dos números.
+- **Configurações:**
+  - os tempos de sessão (inatividade, duração máxima, Ativo e Inativo), que valem para o site na próxima ação de cada pessoa;
+  - os limites dos alertas;
+  - por quanto tempo guardar o histórico de acessos (mínimo 90 dias);
+  - o botão **Apagar histórico antigo**, com prévia e confirmação. A auditoria de alterações **nunca** é apagada.
+  - Salvar a configuração e limpar o histórico ficam registrados na auditoria.
+
+1. No **SQL Editor**, execute `sql/045_alertas_seguranca.sql` inteiro (precisa da 044). Pode rodar de novo.
+2. Rode `sql/admin/verificar_migracoes.sql`: a coluna `045_alertas_seguranca` fica `true`.
+
+A 045 também cria índices para os alertas continuarem rápidos com o histórico crescendo. Sem ela, as três abas novas mostram "Migração 045 pendente" e as outras continuam funcionando. Para desfazer: `sql/045_rollback.sql`. Ele não apaga histórico, configuração nem auditoria.
+
 ## Configurações de segurança no painel do Supabase
 
 Estas configurações ficam no painel, não no SQL. O login do site é por **e-mail e senha**.

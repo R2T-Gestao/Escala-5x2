@@ -14,7 +14,7 @@ import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, coluna
 import { initHoursPage } from './jornada-page.js?v=afastamento';
 import { initPatternPage } from './padrao-page.js?v=afastamento';
 import { initFixedDays, canFixDays, canClearSchedule } from './escala-fixa.js?v=limpar-geral';
-import { initSecurityPage, canSeeSecurity } from './seguranca-page.js?v=seguranca';
+import { initSecurityPage, canSeeSecurity } from './seguranca-page.js?v=alertas';
 import { criarMonitorAcesso, mensagemEncerramento, EVENTOS_DE_USO, VERIFICAR_MS } from './acessos.js?v=acessos';
 import { aplicarVisao, escolherVisao, aoMudarVisao, opcoesVisao, visaoAtual } from './visao-ciclo.js?v=ciclo-14';
 

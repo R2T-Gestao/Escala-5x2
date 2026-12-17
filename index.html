@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=seguranca">
+<link rel="stylesheet" href="./css/style.css?v=alertas">
 </head>
 <body>
 <header>
@@ -230,8 +230,9 @@
     <div id="segNotice"></div>
     <div id="segCards" class="seg-cards" aria-live="polite"></div>
     <section class="panel seg-panel">
-      <div class="tabs seg-tabs" role="group" aria-label="Consulta"><button type="button" data-segtab="online">Online agora</button><button type="button" data-segtab="sessoes">Acessos</button><button type="button" data-segtab="eventos">Eventos</button><button type="button" data-segtab="tentativas">Login com erro</button><button type="button" data-segtab="auditoria">Auditoria</button></div>
+      <div class="tabs seg-tabs" role="group" aria-label="Consulta"><button type="button" data-segtab="alertas">Alertas <span id="segAlertCount" class="seg-badge"></span></button><button type="button" data-segtab="online">Online agora</button><button type="button" data-segtab="sessoes">Acessos</button><button type="button" data-segtab="eventos">Eventos</button><button type="button" data-segtab="tentativas">Login com erro</button><button type="button" data-segtab="auditoria">Auditoria</button><button type="button" data-segtab="graficos">Gráficos</button><button type="button" data-segtab="config">Configurações</button></div>
       <form id="segFilters" class="seg-filters">
+        <div data-segfiltro="alertas graficos"><label for="segDias">Período</label><select id="segDias"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></div>
         <div data-segfiltro="sessoes eventos tentativas auditoria"><label for="segDe">De</label><input id="segDe" type="date"></div>
         <div data-segfiltro="sessoes eventos tentativas auditoria"><label for="segAte">Até</label><input id="segAte" type="date"></div>
         <div data-segfiltro="sessoes eventos auditoria"><label for="segEmail">E-mail</label><input id="segEmail" type="search" placeholder="Parte do e-mail" autocomplete="off"></div>
@@ -242,7 +243,8 @@
         <div class="seg-actions"><button class="p" id="segRun" type="submit">Consultar</button><button id="segExport" type="button">Extrair planilha</button></div>
       </form>
       <div id="segMsg" class="hours-msgs" aria-live="polite"></div>
-      <div class="seg-table-wrap"><table class="seg-table" id="segTable"></table></div>
+      <div class="seg-table-wrap" id="segTableWrap"><table class="seg-table" id="segTable"></table></div>
+      <div id="segExtra" class="seg-extra" hidden></div>
       <p class="hours-hint">Horários de Brasília. IP, navegador e aparelho servem de referência, não de prova. Encerrar uma sessão não bloqueia a conta; para bloquear, use o script <code>bloquear_desbloquear_usuarios.sql</code> no SQL Editor.</p>
     </section>
   </section>
@@ -287,6 +289,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=seguranca"></script>
+<script type="module" src="./js/app.js?v=alertas"></script>
 </body>
 </html>

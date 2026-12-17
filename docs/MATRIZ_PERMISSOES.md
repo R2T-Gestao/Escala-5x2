@@ -46,6 +46,8 @@ A coluna do banco é garantida pelo teste `tests/permissoes_perfis.sql`, que rod
 | Alterar ou apagar a auditoria | ❌ (ninguém) | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Página Segurança: quem está online, histórico de acessos, logins com erro e auditoria (só consulta) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Encerrar a sessão de outra pessoa no site | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Alertas, gráficos e configurações de segurança | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Apagar histórico de acessos antigo (mínimo 90 dias; nunca a auditoria) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 Observações:
 - **Limpar escala:** o site mostra o botão só para o geral. O banco aceita apagar dia a dia para quem lança escala, porque a mesma função também limpa um dia só.
