@@ -1,5 +1,27 @@
 # Atualizações
 
+## 2026-12-17 — Página Análise refeita: capacidade 6x1 × 5x2 pela quantidade de funcionários
+
+- A página **Análise** agora é uma simulação matemática: usa só a **quantidade de funcionários únicos** dos filtros. Não lê mais os dias, as folgas, as férias nem os feriados lançados na escala.
+- Premissas na página:
+  - jornada diária de cada escala, sem o intervalo (padrão 8h24 nas duas, com botão para voltar ao padrão);
+  - mês de referência, que define os dias usados nas estimativas mensais.
+- Fórmulas (N = funcionários, H = jornada diária, D = dias do mês):
+  - jornadas semanais = N × 6 (6x1) ou N × 5 (5x2); média estimada por dia = jornadas ÷ 7;
+  - horas semanais = jornadas × H; por dia = ÷ 7; mensais (estimativa) = × D ÷ 7;
+  - horas faltantes = 6x1 − 5x2 e redução % sobre a 6x1; quando a 5x2 tem mais horas, a página mostra o aumento;
+  - funcionários necessários na 5x2 = arredondar para cima (horas semanais 6x1 ÷ (5 × H5)); adicionais = máximo entre 0 e (necessários − N).
+- Exemplo conferido nos testes: 47 funcionários com 8h24 nas duas dão 2.368h48 × 1.974h por semana, 394h48 faltando (16,67%), 1.692h em 30 dias e 10 funcionários adicionais.
+- O que a página mostra:
+  - cartões: total de funcionários, capacidade semanal 6x1 e 5x2, horas faltantes, redução e funcionários adicionais;
+  - tabela comparativa com todos os indicadores;
+  - gráficos: média de funcionários por dia, horas semanais, horas mensais e redução em %;
+  - consolidado por gestor (ou cidade, função, setor, equipe) com o total geral dos filtros;
+  - resumo, ponte das horas e premissas.
+- Médias por dia aparecem como estimadas (não são as pessoas presentes em uma data) e os valores mensais como estimativas. Filtros sem funcionários e jornada zerada não dão erro.
+- A planilha tem as abas Comparativo e Por gestor com fórmulas do Excel: mudar a jornada ou os dias do mês na aba Comparativo recalcula tudo. Também tem as abas Funcionários (quem entrou na conta) e Premissas.
+- Saíram a necessidade por dia, o déficit por data, os gargalos e as simulações de contratar e de redistribuir, que dependiam da escala lançada. Não precisa de migração.
+
 ## 2026-12-17 — Página Análise: necessidade, déficit e simulações
 
 - Nova seção **Necessidade e déficit** na página Análise. Você informa quantas pessoas precisam trabalhar em cada dia da semana.

@@ -9,13 +9,13 @@ import { validateMonthlyDsrWork, validateWeeklyDsrWork, validateWeeklyDsrMax, va
 import { periodRanges, cycleStartingIn, cycleFor, setDsrPolicy, getDsrPolicy, activeCycleTarget, policyFor, setRegimesFuncionarios, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor, holidayOf, setCompanyHolidays } from './holidays.js?v=20261205-1';
 import { initGenerator } from './generator-page.js?v=acessos';
-import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=analise';
-import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, horarioEm, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
+import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=capacidade';
+import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
 import { initHoursPage } from './jornada-page.js?v=afastamento';
 import { initPatternPage } from './padrao-page.js?v=afastamento';
 import { initFixedDays, canFixDays, canClearSchedule } from './escala-fixa.js?v=limpar-geral';
 import { initSecurityPage, canSeeSecurity } from './seguranca-page.js?v=alertas';
-import { initAnalysisPage } from './analise-page.js?v=deficit';
+import { initAnalysisPage } from './analise-page.js?v=capacidade';
 import { criarMonitorAcesso, mensagemEncerramento, EVENTOS_DE_USO, VERIFICAR_MS } from './acessos.js?v=acessos';
 import { aplicarVisao, escolherVisao, aoMudarVisao, opcoesVisao, visaoAtual } from './visao-ciclo.js?v=ciclo-14';
 
@@ -1214,26 +1214,9 @@ $('#bClear').onclick=()=>{if(!canClearSchedule(role))return;modalReturnFocus=doc
 const patternPage=initPatternPage({state:()=>({emps:S.emps,role,patterns:S.patterns,patternsInstalled:Boolean(S.patternsInstalled),schedule:S.schedule}),refresh,toast,explain});
 const securityPage=initSecurityPage({rpc:rpcCall,toast,explain,download:downloadExtraction,onExport:t=>acesso.exportacao(t),sessaoAtual:()=>acesso.sessao,stamp:extractStamp});
 $('#bSecurity').onclick=()=>showPage('security');
-// Análise 6x1 × 5x2 (todos os perfis, cada um no seu escopo): escala do período (semanas completas e mais 1 semana antes,
-// para as regras de dias seguidos) lida do banco, com as alterações sem salvar do modo seleção por cima. A situação
-// de cada dia é a mesma da Tabela (info): S.rec é trocado só durante o cálculo, que é síncrono, e volta logo depois.
-async function analysisPeople(inicio,fim){
-  const rows=await journeys(key(add(fromKey(inicio),-7)),fim),rec={};
-  for(const r of rows)(rec[r.funcionario_id]??={})[r.data]=({trabalho:'T',folga:'F',feriado:'H',folga_feriado:'C'})[r.situacao]||'';
-  for(const [k,v] of draft){const [id,ds]=k.split('|');if(v)(rec[id]??={})[ds]=v;else if(rec[id])delete rec[id][ds]}
-  const saved=S.rec,ini=fromKey(inicio),last=fromKey(fim);S.rec=rec;
-  try{
-    return ativos().map(e=>{
-      const dias={};
-      for(let d=ini;+d<=+last;d=add(d,1)){
-        const i=info(e,d),k=key(d),h=horarioNoDia(horarioEm(S.hours,e.id,k),d.getDay());
-        dias[k]={codigo:SHEET_CODE[i.c.split(' ')[0]]??'',auto:/\bauto\b/.test(i.c),horas:h.carga/60};
-      }
-      return{id:e.id,nome:e.name,name:e.name,matricula:e.matricula,gestor:e.gestor,setor:e.equipe,equipe:e.equipe,municipio:e.municipio,cargo:e.role,role:e.role,equipe_escala:e.equipe_escala||'',semJornada:!S.hours?.get(e.id)?.length,dias};
-    });
-  }finally{S.rec=saved}
-}
-const analysisPage=initAnalysisPage({carregar:analysisPeople,cicloDe:d=>cycleFor(d),toast,explain,download:downloadExtraction,onExport:t=>acesso.exportacao(t),stamp:extractStamp,usuario:()=>user?.id||''});
+// Página Análise: só a QUANTIDADE de funcionários (ativos que a conta pode ver), sem ler a escala. Cada funcionário uma vez.
+const analysisPeople=async()=>ativos().map(e=>({id:e.id,nome:e.name,name:e.name,matricula:e.matricula,gestor:e.gestor,setor:e.equipe,equipe:e.equipe,municipio:e.municipio,cargo:e.role,role:e.role,equipe_escala:e.equipe_escala||''}));
+const analysisPage=initAnalysisPage({carregar:analysisPeople,toast,explain,download:downloadExtraction,onExport:t=>acesso.exportacao(t),stamp:extractStamp});
 $('#bAnalysis').onclick=()=>showPage('analysis');
 $('#bNewEmployee').onclick=()=>{resetForm();$('#employeeFormPanel').scrollIntoView({behavior:'smooth',block:'start'});$('#fN').focus({preventScroll:true})};
 $('#empSearch').addEventListener('input',renderEmployees);$('#empStatus').addEventListener('change',renderEmployees);

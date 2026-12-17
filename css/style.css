@@ -1619,7 +1619,7 @@ td.f.auto { outline: 1.5px dashed var(--d-tx); outline-offset: -3px; }
 #segCount:empty { display: none; }
 .seg-clean button.clear { color: var(--dg); }
 
-/* Página Análise: comparativo 6x1 (simulada) × 5x2 (escalada). Duas séries com cores validadas para daltonismo
+/* Página Análise: capacidade operacional 6x1 × 5x2 pela quantidade de funcionários. Duas séries com cores validadas para daltonismo
    (claro: laranja #f47230 e azul #257de0; escuro: #e76624 e #338ced); o valor fica escrito em cada barra. */
 :root { --an-6: #f47230; --an-5: #257de0; }
 [data-theme="dark"] { --an-6: #e76624; --an-5: #338ced; }
@@ -1632,12 +1632,6 @@ td.f.auto { outline: 1.5px dashed var(--d-tx); outline-offset: -3px; }
 .an-field.an-wide { min-width: min(260px, 100%); }
 .an-field input[type=number] { max-width: 120px; }
 .an-label { color: var(--mut); font-size: 12px; font-weight: 650; }
-.an-tipo { width: max-content; }
-.an-step { display: flex; align-items: center; gap: 6px; }
-.an-step strong { min-width: 170px; color: var(--navy); font-size: 14px; text-align: center; white-space: nowrap; }
-.an-comp { display: flex; flex-wrap: wrap; gap: 6px 14px; padding-top: 10px; border-top: 1px solid var(--bd); color: var(--mut); font-size: 12px; }
-.an-comp b { color: var(--tx); }
-.an-comp .an-faixa { margin-left: auto; }
 .an-active { margin: 12px 2px 0; color: var(--mut); font-size: 12.5px; }
 .an-status { color: var(--navy2); font-weight: 650; }
 .an-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin: 12px 0 16px; }
@@ -1693,23 +1687,14 @@ td.f.auto { outline: 1.5px dashed var(--d-tx); outline-offset: -3px; }
 .an-empty { color: var(--mut); text-align: center !important; padding: 18px !important; }
 .an-text ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--tx); font-size: 13.5px; line-height: 1.5; }
 .an-block-head select { width: auto; min-width: 180px; }
-#anGrupoGrafico .an-chart { max-width: 880px; }
 .an-table th:first-child, .an-table td:first-child { text-align: left; }
 
-/* Análise: necessidade, déficit e simulações. */
-.an-escopo { color: var(--mut); font-size: 12px; }
-.an-nec-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 8px 0 14px; }
-.an-nec { display: flex; flex-wrap: wrap; gap: 8px; }
-.an-nec-dia { display: grid; gap: 3px; color: var(--mut); font-size: 12px; font-weight: 650; }
-.an-nec-dia input { width: 76px; text-align: right; }
-.an-nec-tools { display: flex; flex-wrap: wrap; gap: 8px; }
-.an-block h4 { margin: 16px 0 8px; color: var(--navy); font-size: 13.5px; }
-#anDeficit .an-cards { margin-top: 0; }
-#anDeficit .an-fig { margin-bottom: 4px; }
+/* Análise: premissas, gráficos de barras horizontais e total geral da tabela. */
+.an-hint { min-height: 1.2em; color: var(--mut); font-size: 11.5px; }
+.an-field input[type=time], .an-field input[type=month] { max-width: 190px; }
 .an-vazio { margin: 0; color: var(--mut); font-size: 13px; }
-.an-sim { margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--bd); }
-.an-sim[hidden] { display: none; }
-.an-legend i.meta { height: 3px; border-radius: 2px; background: var(--tx); }
-.an-chart .an-meta { stroke: var(--tx); stroke-width: 3; stroke-linecap: round; }
-.an-chart .an-falta { fill: var(--dg); font-weight: 700; }
-#anDeficit .an-fig { max-width: 920px; }
+#analysisPage .an-charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+.an-table tfoot td { border-top: 2px solid var(--bd); border-bottom: 0; background: var(--sh-head); color: var(--navy); font-weight: 750; white-space: nowrap; }
+.an-table.an-num tfoot td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.an-table.an-grupos th { white-space: normal; min-width: 92px; vertical-align: bottom; }
+.an-table.an-grupos th:first-child { min-width: 180px; }
