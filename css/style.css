@@ -1695,3 +1695,21 @@ td.f.auto { outline: 1.5px dashed var(--d-tx); outline-offset: -3px; }
 .an-block-head select { width: auto; min-width: 180px; }
 #anGrupoGrafico .an-chart { max-width: 880px; }
 .an-table th:first-child, .an-table td:first-child { text-align: left; }
+
+/* Análise: necessidade, déficit e simulações. */
+.an-escopo { color: var(--mut); font-size: 12px; }
+.an-nec-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 8px 0 14px; }
+.an-nec { display: flex; flex-wrap: wrap; gap: 8px; }
+.an-nec-dia { display: grid; gap: 3px; color: var(--mut); font-size: 12px; font-weight: 650; }
+.an-nec-dia input { width: 76px; text-align: right; }
+.an-nec-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.an-block h4 { margin: 16px 0 8px; color: var(--navy); font-size: 13.5px; }
+#anDeficit .an-cards { margin-top: 0; }
+#anDeficit .an-fig { margin-bottom: 4px; }
+.an-vazio { margin: 0; color: var(--mut); font-size: 13px; }
+.an-sim { margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--bd); }
+.an-sim[hidden] { display: none; }
+.an-legend i.meta { height: 3px; border-radius: 2px; background: var(--tx); }
+.an-chart .an-meta { stroke: var(--tx); stroke-width: 3; stroke-linecap: round; }
+.an-chart .an-falta { fill: var(--dg); font-weight: 700; }
+#anDeficit .an-fig { max-width: 920px; }

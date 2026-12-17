@@ -1,5 +1,22 @@
 # Atualizações
 
+## 2026-12-17 — Página Análise: necessidade, déficit e simulações
+
+- Nova seção **Necessidade e déficit** na página Análise. Você informa quantas pessoas precisam trabalhar em cada dia da semana.
+  - Fica salvo só neste navegador, para o seu login e o filtro de gestor escolhido. Nada vai para o banco e não precisa de migração.
+  - Botões para copiar a média da 6x1 simulada, copiar segunda para terça a sexta e limpar.
+- O que a seção mostra:
+  - déficit e excedente no período, em dias-pessoa e em horas;
+  - cobertura da necessidade e datas abaixo da necessidade;
+  - gráfico com a necessidade marcada sobre as barras da 5x2;
+  - tabela por dia da semana e gargalos (as datas com maior falta).
+- Data em que ninguém tem escala lançada fica fora ("sem dados"), porque não se sabe quem vai trabalhar. Data com parte das pessoas sem lançamento entra e fica marcada nos gargalos.
+- **Quantas pessoas faltam**: o maior entre o dia mais descoberto e os dias-pessoa (cada pessoa nova trabalha 5 dias). A conta por horas também aparece, com o aviso de que horas não cobrem o dia em que falta gente.
+- **Simulação de contratar**: N pessoas a mais na 5x2, cada uma nos 5 dias com maior falta, mostrando a falta que sobra em cada dia.
+- **Simulação de redistribuir as folgas**: o mesmo quadro e os mesmos dias-pessoa, mudando o dia da folga sem passar das pessoas disponíveis no dia. Quando a necessidade passa do quadro, a página avisa que só contratando a falta diminui.
+- As simulações são estimativas por semana média: não geram nem publicam escala e não conferem as regras de domingo nem de dias seguidos.
+- A planilha ganha as abas Déficit por dia, Gargalos e Simulações, e as premissas da necessidade.
+
 ## 2026-12-17 — Página Análise: comparativo 6x1 × 5x2
 
 - Nova página **Análise** para todos os perfis, cada um no seu escopo: gestor e gestor consulta veem só os funcionários ligados a eles; o geral vê todos. Só leitura: nada é gravado e não precisa de migração.

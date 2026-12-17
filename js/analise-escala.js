@@ -80,7 +80,7 @@ export function calcularComparativo({ pessoas, datas, premissas = PREMISSAS_PADR
   const carga6 = Number(premissas.carga6x1) > 0 ? Number(premissas.carga6x1) : PREMISSAS_PADRAO.carga6x1;
   const folga = FOLGAS_6X1[premissas.folga6x1] ? premissas.folga6x1 : 'proporcional';
   const h6 = carga6 / DIAS_6X1, noPeriodo = new Set(datas);
-  const porData = new Map(datas.map(k => [k, { data: k, dow: diaSemana(deChave(k)), p5: 0, p6: 0, h5: 0, h6: 0 }]));
+  const porData = new Map(datas.map(k => [k, { data: k, dow: diaSemana(deChave(k)), p5: 0, p6: 0, h5: 0, h6: 0, disp: 0, vazio: 0, pessoas: pessoas.length }]));
   const componentes = { T: 0, D: 0, F: 0, AF: 0, FE: 0, FC: 0, '': 0 };
   let dsrAuto = 0;
   const linhas = [], base = [];
@@ -109,7 +109,7 @@ export function calcularComparativo({ pessoas, datas, premissas = PREMISSAS_PADR
       }
       r.disp += disponivel ? 1 : 0; r.dp5 += t5; r.dp6 += t6; r.h5 += horas5; r.h6 += t6 * h6;
       r.dsr5 += c === 'D' ? 1 : 0; r.dsr6 += disponivel ? 1 - t6 : 0;
-      info.p5 += t5; info.p6 += t6; info.h5 += horas5; info.h6 += t6 * h6;
+      info.p5 += t5; info.p6 += t6; info.disp += disponivel ? 1 : 0; info.vazio += c === '' ? 1 : 0; info.h5 += horas5; info.h6 += t6 * h6;
       base.push({ p, data: k, escala: '6x1 simulado', situacao: disponivel ? (t6 === 1 ? 'T' : t6 === 0 ? 'D' : 'T parcial') : c, trabalho: arred(t6, 4), horas: arred(t6 * h6, 4) });
       base.push({ p, data: k, escala: '5x2 escalado', situacao: c, trabalho: t5, horas: arred(horas5, 4) });
     }
@@ -136,7 +136,7 @@ export function calcularComparativo({ pessoas, datas, premissas = PREMISSAS_PADR
     const m6 = media('p6'), m5 = media('p5');
     return { dow, nome, datas: xs.length, media6: m6, media5: m5, min6: xs.length ? Math.min(...xs.map(x => x.p6)) : null, max6: xs.length ? Math.max(...xs.map(x => x.p6)) : null,
       min5: xs.length ? Math.min(...xs.map(x => x.p5)) : null, max5: xs.length ? Math.max(...xs.map(x => x.p5)) : null,
-      diferenca: m6 === null ? null : m6 - m5, reducaoPct: m6 ? ((m6 - m5) / m6) * 100 : null, h6: media('h6'), h5: media('h5') };
+      mediaDisp: media('disp'), diferenca: m6 === null ? null : m6 - m5, reducaoPct: m6 ? ((m6 - m5) / m6) * 100 : null, h6: media('h6'), h5: media('h5') };
   });
   const uteis = cobertura.slice(0, 5), du = uteis.reduce((s, c) => s + c.datas, 0);
   const ponderada = campo => divide(uteis.reduce((s, c) => s + (c[campo] ?? 0) * c.datas, 0), du);

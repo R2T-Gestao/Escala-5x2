@@ -148,8 +148,8 @@ test('página: botão para todos os perfis (cada um no seu escopo), só leitura 
   assert.match(page, /6x1 \(simulada\)/); assert.match(page, /6x1 sim\./);
   assert.match(calc, /simulada por cálculo/);
   assert.ok(resumoGerencial(calcularComparativo({ pessoas: [pessoa(1, CINCO_DOIS)], datas: SEMANA })).some(x => /simulada/.test(x)));
-  assert.match(html, /app\.js\?v=analise/); assert.match(html, /style\.css\?v=analise/);
-  assert.match(app, /analise-page\.js\?v=analise/);
+  assert.match(html, /app\.js\?v=(analise|deficit)/); assert.match(html, /style\.css\?v=(analise|deficit)/);
+  assert.match(app, /analise-page\.js\?v=(analise|deficit)/);
 });
 
 test('planilha: aba Base em tabela do Excel, fórmulas CONT.SES/SOMASES de conferência e premissas', () => {

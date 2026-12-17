@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=analise">
+<link rel="stylesheet" href="./css/style.css?v=deficit">
 </head>
 <body>
 <header>
@@ -272,6 +272,17 @@
     <p class="an-active"><span id="anFiltrosAtivos"></span> <span id="anStatus" class="an-status" aria-live="polite"></span></p>
     <div id="anCards" class="an-cards" aria-live="polite"></div>
     <section class="panel an-block"><h3>Gráficos</h3><div id="anGraficos" class="an-charts"></div></section>
+    <section class="panel an-block" id="anDeficitBlock"><div class="an-block-head"><h3>Necessidade e déficit</h3><span class="an-escopo" id="anNecEscopo"></span></div>
+      <p class="hours-hint">Quantas pessoas precisam estar trabalhando em cada dia da semana. Fica salvo só neste navegador, para o seu login e o filtro de gestor escolhido. Dia vazio = sem necessidade informada (fica fora do déficit).</p>
+      <div class="an-nec-row"><div class="an-nec" id="anNec" role="group" aria-label="Necessidade de pessoas por dia da semana"></div><div class="an-nec-tools"><button type="button" id="anNecRef">Usar a média da 6x1 simulada</button><button type="button" id="anNecCopia">Copiar segunda para terça a sexta</button><button type="button" id="anNecLimpar">Limpar</button></div></div>
+      <div id="anDeficit" aria-live="polite"></div>
+      <div id="anSim" class="an-sim" hidden>
+        <h4>Quantas pessoas faltam</h4><div id="anDimensionamento" class="an-text"></div>
+        <h4>Simulação: contratar</h4><div class="an-row"><div class="an-field"><label class="an-label" for="anContratar">Pessoas a mais na 5x2</label><input id="anContratar" type="number" min="0" max="999" step="1" inputmode="numeric"></div></div><div id="anSimContratacao"></div>
+        <h4>Simulação: redistribuir as folgas (mesmo quadro)</h4><div id="anSimRedistribuir"></div>
+        <p class="hours-hint">Simulações por semana média: são estimativas. Não geram nem publicam escala e não conferem as regras de domingo nem de dias seguidos; para lançar, use Gerar escala.</p>
+      </div>
+    </section>
     <section class="panel an-block"><h3>Resumo</h3><div id="anResumo" class="an-text"></div></section>
     <section class="panel an-block"><div class="an-block-head"><h3>Por grupo</h3><label for="anDim">Agrupar por</label><select id="anDim"></select></div><div id="anGrupoGrafico"></div><div id="anGrupos"></div></section>
     <section class="panel an-block"><h3>Cobertura por dia da semana</h3><p class="hours-hint">Média de pessoas trabalhando nas datas de cada dia da semana. A linha de segunda a sexta é a média ponderada pela quantidade de datas.</p><div id="anCobertura"></div></section>
@@ -320,6 +331,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=analise"></script>
+<script type="module" src="./js/app.js?v=deficit"></script>
 </body>
 </html>

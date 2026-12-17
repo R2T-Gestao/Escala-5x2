@@ -2,8 +2,9 @@
 // escopo (o banco só devolve os funcionários que a conta pode ver). Só leitura: nada é gravado.
 // Os cálculos ficam em analise-escala.js; aqui só a interface, os gráficos e a planilha.
 import { PREMISSAS_PADRAO, FOLGAS_6X1, DIMENSOES, DIAS_SEMANA, SITUACOES, calcularComparativo, porGrupo, resumoGerencial, teorico, periodoDe,
-  periodoVizinho, datasEntre, faixaSemanas, composicao, chave, deChave, br, horasTexto, num, pct } from './analise-escala.js?v=analise';
+  periodoVizinho, datasEntre, faixaSemanas, composicao, chave, deChave, br, horasTexto, num, pct } from './analise-escala.js?v=deficit';
 import { createMultiFilters } from './filtros-funcionarios.js?v=analise';
+import { calcularDeficit, simularContratacao, normalizarNecessidade, temNecessidade, CARGA_5X2 } from './analise-deficit.js?v=deficit';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TIPOS = { semana: 'Semana', mes: 'Mês', ciclo: 'Ciclo' };
@@ -41,6 +42,30 @@ export function graficoAgrupado({ titulo, categorias, series, formato = v => num
   return svg + '</svg>';
 }
 
+// Barras (pessoas trabalhando na 5x2) com a necessidade marcada por um traço escuro mais largo que a barra.
+// O valor da barra fica em cima dela; a necessidade fica escrita embaixo do nome do dia.
+export function graficoNecessidade({ titulo, categorias, valores, metas }) {
+  const W = 760, H = 250, L = 44, R = 8, T = 22, B = 44, pw = W - L - R, ph = H - T - B, n = categorias.length || 1;
+  const max = escalaRedonda(Math.max(0, ...valores.map(v => v || 0), ...metas.map(v => v || 0)) * 1.12);
+  const passo = pw / n, bw = Math.max(6, Math.min(40, passo * 0.45)), y = v => T + ph - ((v || 0) / max) * ph, base = T + ph;
+  const rotulo = categorias.map((c, i) => c + ': 5x2 ' + num(valores[i], 1) + (metas[i] === null ? '' : ', necessidade ' + num(metas[i], 1))).join('; ');
+  let svg = '<svg class="an-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(titulo + '. ' + rotulo) + '">';
+  for (const v of [0, max / 2, max]) svg += '<line class="an-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="an-ax" x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + esc(num(v, v < 10 && v % 1 ? 1 : 0)) + '</text>';
+  categorias.forEach((cat, i) => {
+    const v = valores[i] || 0, m = metas[i], cx = L + passo * i + passo / 2, x = cx - bw / 2, h = base - y(v), r = Math.min(4, bw / 2, h);
+    const falta = m !== null && m > v + 1e-9;
+    svg += '<g class="an-col"><title>' + esc(cat + ' · 5x2 (escalada): ' + num(valores[i], 1) + (m === null ? ' · sem necessidade informada' : ' · necessidade: ' + num(m, 1) + (falta ? ' · faltam ' + num(m - v, 1) : ''))) + '</title>'
+      + '<rect class="an-hit" x="' + (L + passo * i) + '" y="' + T + '" width="' + passo + '" height="' + ph + '"/>';
+    if (h > 0) svg += '<path class="an-bar s5" d="M' + x + ',' + base + 'V' + (base - h + r) + 'Q' + x + ',' + (base - h) + ' ' + (x + r) + ',' + (base - h) + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + (base - h) + ' ' + (x + bw) + ',' + (base - h + r) + 'V' + base + 'Z"/>';
+    if (m !== null) svg += '<line class="an-meta" x1="' + (x - 7) + '" x2="' + (x + bw + 7) + '" y1="' + y(m) + '" y2="' + y(m) + '"/>';
+    const topo = Math.min(base - h, m === null ? base : y(m));
+    svg += '<text class="an-val" x="' + cx + '" y="' + (topo - 6) + '" text-anchor="middle">' + esc(num(valores[i], 1)) + '</text>'
+      + '<text class="an-ax an-cat" x="' + cx + '" y="' + (H - 26) + '" text-anchor="middle">' + esc(cat) + '</text>'
+      + '<text class="an-ax' + (falta ? ' an-falta' : '') + '" x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(m === null ? '—' : 'nec. ' + num(m, m % 1 ? 1 : 0)) + '</text></g>';
+  });
+  return svg + '</svg>';
+}
+
 // Barras horizontais (perda de horas por grupo): nome à esquerda, valor e % no fim.
 export function graficoPerdas({ titulo, itens }) {
   const W = 760, linha = 30, H = Math.max(1, itens.length) * linha + 6, L = 210, R = 130, max = Math.max(1, ...itens.map(i => Math.abs(i.valor)));
@@ -69,11 +94,44 @@ export const LINHAS = {
   grupos: grupos => grupos.map(g => [g.grupo, g.n, num(g.dp6, 1), num(g.dp5), horasTexto(g.h6), horasTexto(g.h5), sinal(g.diferenca), pct(g.reducaoPct)]),
 };
 
-export function initAnalysisPage({ carregar, cicloDe, toast, explain, download, onExport, stamp = () => '' }) {
+// Necessidade de pessoas por dia guardada só no navegador: { [login]: { [gestores do filtro ou '*']: [7 números ou null] } }.
+export const CHAVE_NECESSIDADE = 'jt_analise_necessidade';
+export function lerNecessidade(armazenamento, usuario, escopo) {
+  try { const tudo = JSON.parse(armazenamento?.getItem(CHAVE_NECESSIDADE) || '{}'); return normalizarNecessidade(tudo?.[usuario]?.[escopo]); }
+  catch { return normalizarNecessidade(null); }
+}
+export function gravarNecessidade(armazenamento, usuario, escopo, necessidade) {
+  let tudo = {};
+  try { tudo = JSON.parse(armazenamento?.getItem(CHAVE_NECESSIDADE) || '{}'); } catch { tudo = {}; }
+  if (!tudo || typeof tudo !== 'object' || Array.isArray(tudo)) tudo = {};
+  if (!tudo[usuario] || typeof tudo[usuario] !== 'object' || Array.isArray(tudo[usuario])) tudo[usuario] = {};
+  if (temNecessidade(necessidade)) tudo[usuario][escopo] = normalizarNecessidade(necessidade); else delete tudo[usuario][escopo];
+  if (!Object.keys(tudo[usuario]).length) delete tudo[usuario];
+  try { armazenamento?.setItem(CHAVE_NECESSIDADE, JSON.stringify(tudo)); return true; } catch { return false; }
+}
+
+export function initAnalysisPage({ carregar, cicloDe, toast, explain, download, onExport, stamp = () => '', usuario = () => '', armazenamento = globalThis.localStorage }) {
   const $ = s => document.querySelector(s);
   let periodo = periodoDe('ciclo', new Date(), cicloDe), pessoas = [], faixaCarregada = '', busy = false, resultado = null, grupos = [], dimensao = 'gestor', seq = 0;
   const premissas = { ...PREMISSAS_PADRAO };
-  const filtros = createMultiFilters({ manager: '#anManager', city: '#anCity', role: '#anRole', sector: '#anSector', team: '#anTeam', employee: '#anEmp' }, () => { preencher(); calcular(); }, { chips: '#anChips' });
+  const filtros = createMultiFilters({ manager: '#anManager', city: '#anCity', role: '#anRole', sector: '#anSector', team: '#anTeam', employee: '#anEmp' }, () => { preencher(); trocarEscopo(); calcular(); }, { chips: '#anChips' });
+  let necessidade = normalizarNecessidade(null), escopoAtual = null, usuarioAtual = null, deficit = null;
+  $('#anNec').innerHTML = DIAS_SEMANA.map((d, i) => '<label class="an-nec-dia"><span>' + esc(d.slice(0, 3)) + '</span><input type="number" min="0" max="99999" step="1" inputmode="numeric" data-nec="' + i + '" aria-label="Necessidade de pessoas na ' + esc(d.toLowerCase()) + '"></label>').join('');
+  const escopo = () => { const g = filtros.read().manager || []; return g.length ? [...g].sort().join('|') : '*'; };
+  const textoEscopo = () => { const g = filtros.read().manager || []; return g.length ? 'Gestor: ' + g.map(v => filtros.labelOf('manager', v)).join(', ') : 'Todos os gestores do seu acesso'; };
+  function mostrarNecessidade() { document.querySelectorAll('[data-nec]').forEach(i => { const v = necessidade[+i.dataset.nec]; i.value = v === null ? '' : String(v); }); }
+  // Troca de gestor no filtro (ou de login): carrega a necessidade guardada para esse escopo.
+  function trocarEscopo() {
+    const e = escopo(), u = String(usuario() || '-');
+    if (e === escopoAtual && u === usuarioAtual) return;
+    escopoAtual = e; usuarioAtual = u; necessidade = lerNecessidade(armazenamento, u, e); mostrarNecessidade();
+    $('#anNecEscopo').textContent = 'Salvo neste navegador para: ' + textoEscopo();
+  }
+  function mudouNecessidade() {
+    necessidade = normalizarNecessidade([...document.querySelectorAll('[data-nec]')].map(i => i.value));
+    if (!gravarNecessidade(armazenamento, usuarioAtual || '-', escopoAtual || '*', necessidade)) toast('Não foi possível salvar a necessidade neste navegador.');
+    desenharDeficit();
+  }
 
   $('#anFolga').innerHTML = Object.entries(FOLGAS_6X1).map(([k, v]) => '<option value="' + k + '">' + esc(v) + '</option>').join('');
   $('#anDim').innerHTML = Object.entries(DIMENSOES).map(([k, v]) => '<option value="' + k + '">' + esc(v) + '</option>').join('');
@@ -120,6 +178,7 @@ export function initAnalysisPage({ carregar, cicloDe, toast, explain, download, 
     $('#anStatus').textContent = '';
     $('#anFiltrosAtivos').textContent = textoPeriodo() + ' · ' + textoFiltros();
     desenhar();
+    desenharDeficit();
   }
 
   function card(rotulo, v6, v5, nota = '', classe = '') {
@@ -173,6 +232,53 @@ export function initAnalysisPage({ carregar, cicloDe, toast, explain, download, 
       + '<li>Hora noturna reduzida não é aplicada; a jornada que passa da meia-noite conta no dia da entrada.</li></ul>';
   }
 
+  function desenharDeficit() {
+    if (!resultado) return;
+    trocarEscopo();
+    const r = resultado, sim = $('#anSim');
+    if (!temNecessidade(necessidade)) {
+      deficit = null; sim.hidden = true;
+      $('#anDeficit').innerHTML = '<p class="an-vazio">Sem necessidade informada. Preencha quantas pessoas precisam trabalhar em cada dia para ver o déficit, os gargalos e as simulações. Referência: a 6x1 simulada teria em média ' + esc(num(r.segSex.media6, 1)) + ' pessoas de segunda a sexta, ' + esc(num(r.cobertura[5].media6, 1)) + ' no sábado e ' + esc(num(r.cobertura[6].media6, 1)) + ' no domingo (use o botão para copiar).</p>';
+      return;
+    }
+    const d = deficit = calcularDeficit(r, necessidade), t = d.totais, dm = d.dimensionamento;
+    const cardsDef = [
+      card('Déficit no período', null, num(t.deficitDP, 1), 'dias-pessoa abaixo da necessidade · ' + horasTexto(t.deficitHoras), t.deficitDP > 0 ? 'perda' : 'ok'),
+      card('Excedente no período', null, num(t.excedenteDP, 1), 'dias-pessoa acima da necessidade · ' + horasTexto(t.excedenteHoras)),
+      card('Cobertura da necessidade', null, pct(t.cobertura), 'dias-pessoa atendidos ÷ necessidade'),
+      card('Datas abaixo da necessidade', null, num(t.datasAbaixo) + ' de ' + num(t.datasComNecessidade), (t.datasAbaixo ? 'veja os gargalos abaixo' : 'nenhuma data abaixo') + (t.datasSemDados ? ' · ' + num(t.datasSemDados) + ' data(s) sem lançamento ficaram fora' : ''), t.datasAbaixo ? 'aviso' : 'ok'),
+      card('Pessoas a mais (estimativa)', null, num(dm.pessoas), dm.pessoas ? 'na 5x2, para cobrir a falta média de cada dia' : 'a necessidade média já está coberta'),
+    ].join('');
+    const linhasDia = d.porDia.map(x => [x.nome, x.necessidade === null ? '—' : num(x.necessidade, x.necessidade % 1 ? 1 : 0), num(x.media5, 1), x.datas ? num(x.min5) : 'sem dados', x.falta === null ? '—' : num(x.falta, 1), x.sobra === null ? '—' : num(x.sobra, 1), pct(x.cobertura), x.necessidade === null ? '—' : num(x.abaixo) + ' de ' + num(x.datas), x.semDados ? num(x.semDados) : '']);
+    const gargalos = d.gargalos.map(g => [br(g.data), DIAS_SEMANA[g.dow], num(g.necessidade, g.necessidade % 1 ? 1 : 0), num(g.escalado), num(g.falta, 1), g.semLancamento ? num(g.semLancamento) + ' sem lançamento' : '']);
+    $('#anDeficit').innerHTML = '<div class="an-cards">' + cardsDef + '</div>'
+      + '<figure class="an-fig"><figcaption><strong>Pessoas trabalhando na 5x2 × necessidade</strong><span>média das datas do período; o traço escuro é a necessidade informada</span></figcaption>'
+      + '<div class="an-legend"><span><i class="s5"></i>5x2 (escalada)</span><span><i class="meta"></i>Necessidade</span></div>'
+      + graficoNecessidade({ titulo: 'Pessoas trabalhando na 5x2 e necessidade por dia da semana', categorias: DIAS_SEMANA.map(x => x.slice(0, 3)), valores: d.porDia.map(x => x.media5), metas: d.porDia.map(x => x.necessidade) }) + '</figure>'
+      + '<h4>Por dia da semana</h4><p class="hours-hint">Médias só das datas com lançamento; a data em que ninguém tem lançamento fica fora (não se sabe quem vai trabalhar).</p>' + tabela(['Dia', 'Necessidade', 'Média 5x2', 'Pior data 5x2', 'Falta (média)', 'Sobra (média)', 'Cobertura', 'Datas abaixo', 'Datas sem dados'], linhasDia, 'an-num')
+      + '<h4>Gargalos: datas com maior falta</h4>' + (gargalos.length ? tabela(['Data', 'Dia', 'Necessidade', 'Escalados (T)', 'Falta', 'Atenção'], gargalos, 'an-num') : '<p class="an-vazio">Nenhuma data abaixo da necessidade.</p>');
+    sim.hidden = false;
+    $('#anDimensionamento').innerHTML = '<ul>'
+      + '<li>Falta média por semana: <b>' + esc(num(dm.faltaSemana, 1)) + ' dias-pessoa</b> (' + esc(horasTexto(dm.horasSemana)) + '); maior falta num dia: <b>' + esc(num(dm.maiorFalta, 1)) + ' pessoas</b>.</li>'
+      + '<li>Pelo dia mais descoberto: <b>' + esc(num(dm.porDia)) + '</b> pessoa(s). Pelos dias-pessoa (cada pessoa nova trabalha 5 dias): <b>' + esc(num(dm.porDiasPessoa)) + '</b>. Pelas horas (' + CARGA_5X2 + ' h por semana cada): <b>' + esc(num(dm.porHoras)) + '</b>.</li>'
+      + '<li><b>Mínimo para cobrir a média de todos os dias: ' + esc(num(dm.pessoas)) + ' pessoa(s)</b>, o maior entre o dia mais descoberto e os dias-pessoa. Pelas horas o número pode ser menor, mas as horas não cobrem o dia em que falta gente.</li></ul>';
+    desenharContratacao();
+    const rd = d.redistribuicao;
+    $('#anSimRedistribuir').innerHTML = '<p class="hours-hint">Mesmo quadro e os mesmos ' + esc(num(rd.diasPessoaSemana, 1)) + ' dias-pessoa por semana, mudando só em que dia cada folga cai, sem passar das pessoas disponíveis no dia. Falta por semana: de <b>' + esc(num(rd.antes, 1)) + '</b> para <b>' + esc(num(rd.depois, 1)) + '</b>.'
+      + (rd.depois >= rd.antes - 0.05 && rd.antes > 0 ? ' <b>Redistribuir não reduz a falta:</b> a necessidade (com o limite de pessoas disponíveis em cada dia) passa dos dias-pessoa escalados; a falta só pode ser dividida de outro jeito entre os dias. Para reduzir, é preciso contratar.' : '') + '</p>'
+      + tabela(['Dia', 'Necessidade', 'Disponíveis (média)', 'Atual 5x2', 'Sugerida', 'Falta antes', 'Falta depois'], rd.linhas.map(l => [l.nome, l.necessidade === null ? '— (mantido)' : num(l.necessidade, l.necessidade % 1 ? 1 : 0), num(l.disponiveis, 1), num(l.atual, 1), num(l.sugerida, 1), l.faltaAntes === null ? '—' : num(l.faltaAntes, 1), l.faltaDepois === null ? '—' : num(l.faltaDepois, 1)]), 'an-num');
+  }
+
+  function desenharContratacao() {
+    if (!deficit) return;
+    const faltas = deficit.porDia.map(x => x.falta ?? 0), campo = $('#anContratar');
+    const n = campo.value === '' ? deficit.dimensionamento.pessoas : Math.max(0, Math.min(999, Math.floor(Number(campo.value) || 0)));
+    campo.placeholder = String(deficit.dimensionamento.pessoas);
+    const sc = simularContratacao(faltas, n), semanas = resultado.totais.datas / 7;
+    $('#anSimContratacao').innerHTML = '<p class="hours-hint">' + esc(num(sc.pessoas)) + ' pessoa(s) a mais na 5x2, cada uma trabalhando nos 5 dias com maior falta: falta por semana de <b>' + esc(num(sc.antes, 1)) + '</b> para <b>' + esc(num(sc.depois, 1)) + '</b> dias-pessoa; + ' + esc(horasTexto(sc.pessoas * CARGA_5X2 * semanas)) + ' no período (' + CARGA_5X2 + ' h por semana cada).' + (campo.value === '' ? ' Valor sugerido; digite outro número para simular.' : '') + '</p>'
+      + tabela(['Dia', 'Necessidade', 'Média 5x2', 'Pessoas novas no dia', 'Depois', 'Falta depois'], deficit.porDia.map((x, i) => [x.nome, x.necessidade === null ? '—' : num(x.necessidade, x.necessidade % 1 ? 1 : 0), num(x.media5, 1), num(sc.novos[i]), num((x.media5 || 0) + sc.novos[i], 1), x.necessidade === null ? '—' : num(sc.falta[i], 1)]), 'an-num');
+  }
+
   async function exportar() {
     if (!resultado) { toast('Aguarde o cálculo.'); return; }
     const r = resultado, t = r.totais, info = [textoPeriodo() + ' · Semanas de segunda a domingo', 'Filtros: ' + textoFiltros(),
@@ -209,8 +315,24 @@ export function initAnalysisPage({ carregar, cicloDe, toast, explain, download, 
         ['Redução % = (6x1 − 5x2) ÷ 6x1 × 100. Capacidade mantida = horas 5x2 ÷ horas 6x1 × 100. Média de pessoas por dia = dias-pessoa ÷ datas do período.'],
         ['Causas: efeito dos dias = (dias-pessoa 5x2 − dias-pessoa 6x1) × jornada 6x1; efeito da jornada = horas 5x2 − dias-pessoa 5x2 × jornada 6x1. A soma fecha com a diferença.'],
         ['Semanas de segunda a domingo; a semana que cruza o início ou o fim do período conta só as datas do período (incompleta).'],
-        ...(linhasBase.length ? [] : [['A aba Base ficou vazia porque passaria de 60.000 linhas: reduza o período ou use filtros.']])] },
+        ...(linhasBase.length ? [] : [['A aba Base ficou vazia porque passaria de 60.000 linhas: reduza o período ou use filtros.']]),
+        ...(deficit ? [['Necessidade (' + textoEscopo() + '): ' + DIAS_SEMANA.map((x, i) => x.slice(0, 3) + ' ' + (deficit.necessidade[i] === null ? '—' : num(deficit.necessidade[i], 1))).join(', ') + '. Informada na página e guardada só no navegador.'],
+          ['Déficit e excedente por data = necessidade − pessoas em T na 5x2 (só a parte positiva). Em horas: × jornada média da 5x2 (' + horasTexto(deficit.totais.jornada) + '). Cobertura = dias-pessoa atendidos ÷ necessidade.'],
+          ['Simulações por semana média: estimativas que não geram escala, não conferem as regras de domingo nem de dias seguidos e não publicam nada.']] : [])] },
     ];
+    if (deficit) {
+      const d = deficit, dm = d.dimensionamento, campo = $('#anContratar'), sc = simularContratacao(d.porDia.map(x => x.falta ?? 0), campo.value === '' ? dm.pessoas : campo.value);
+      const n1 = v => (v === null ? '' : Number(v.toFixed(2)));
+      sheets.splice(4, 0,
+        { name: 'Déficit por dia', columns: ['Dia', 'Necessidade', 'Média 5x2', 'Pior data 5x2', 'Falta (média)', 'Sobra (média)', 'Cobertura %', 'Datas abaixo', 'Datas com lançamento', 'Datas sem dados', 'Déficit (dias-pessoa)', 'Excedente (dias-pessoa)'].map((header, i) => ({ header, width: i ? 14 : 16 })),
+          rows: d.porDia.map(x => [x.nome, x.necessidade ?? '', n1(x.media5), x.min5 ?? '', n1(x.falta), n1(x.sobra), n1(x.cobertura), x.necessidade === null ? '' : x.abaixo, x.datas, x.semDados, n1(x.deficitDP), n1(x.excedenteDP)]) },
+        { name: 'Gargalos', columns: [{ header: 'Data', width: 12, date: true }, { header: 'Dia', width: 12 }, { header: 'Necessidade', width: 13 }, { header: 'Escalados (T)', width: 14 }, { header: 'Falta', width: 10 }, { header: 'Sem lançamento', width: 15 }],
+          rows: d.gargalos.map(g => [deChave(g.data), DIAS_SEMANA[g.dow], g.necessidade, g.escalado, n1(g.falta), g.semLancamento || '']) },
+        { name: 'Simulações', columns: [{ header: 'Simulação', width: 34 }, { header: 'Dia', width: 12 }, { header: 'Necessidade', width: 13 }, { header: 'Atual 5x2', width: 12 }, { header: 'Simulado', width: 12 }, { header: 'Falta depois', width: 13 }],
+          rows: [...d.porDia.map((x, i) => ['Contratar ' + sc.pessoas + ' pessoa(s) na 5x2', x.nome, x.necessidade ?? '', n1(x.media5), n1((x.media5 || 0) + sc.novos[i]), x.necessidade === null ? '' : n1(sc.falta[i])]),
+            ...d.redistribuicao.linhas.map(l => ['Redistribuir folgas (mesmo quadro)', l.nome, l.necessidade ?? '', n1(l.atual), n1(l.sugerida), n1(l.faltaDepois)]),
+            ['Dimensionamento: mínimo ' + dm.pessoas + ' (dia mais descoberto ' + dm.porDia + ', dias-pessoa ' + dm.porDiasPessoa + ', horas ' + dm.porHoras + ')', '', '', '', '', '']] });
+    }
     try {
       await download({ filename: 'analise_6x1_5x2_' + chave(periodo.inicio) + '_a_' + chave(periodo.fim) + '.xlsx', title: 'Comparativo 6x1 (simulada) × 5x2 (escalada)', info, sheets });
       onExport?.('Análise 6x1 × 5x2');
@@ -227,6 +349,11 @@ export function initAnalysisPage({ carregar, cicloDe, toast, explain, download, 
   $('#anFolga').addEventListener('change', () => { if (resultado) calcular(); });
   $('#anDim').addEventListener('change', ev => { dimensao = ev.target.value; if (resultado) calcular(); });
   $('#anExport').onclick = exportar;
+  $('#anNec').addEventListener('input', mudouNecessidade);
+  $('#anContratar').addEventListener('input', desenharContratacao);
+  $('#anNecRef').onclick = () => { if (!resultado) return; resultado.cobertura.forEach((c, i) => { const el = document.querySelector('[data-nec="' + i + '"]'); el.value = c.media6 === null ? '' : String(Math.round(c.media6)); }); mudouNecessidade(); };
+  $('#anNecCopia').onclick = () => { const seg = document.querySelector('[data-nec="0"]').value; for (let i = 1; i <= 4; i++) document.querySelector('[data-nec="' + i + '"]').value = seg; mudouNecessidade(); };
+  $('#anNecLimpar').onclick = () => { document.querySelectorAll('[data-nec]').forEach(i => { i.value = ''; }); $('#anContratar').value = ''; mudouNecessidade(); };
 
   return {
     show: atualizar,

@@ -15,7 +15,7 @@ import { initHoursPage } from './jornada-page.js?v=afastamento';
 import { initPatternPage } from './padrao-page.js?v=afastamento';
 import { initFixedDays, canFixDays, canClearSchedule } from './escala-fixa.js?v=limpar-geral';
 import { initSecurityPage, canSeeSecurity } from './seguranca-page.js?v=alertas';
-import { initAnalysisPage } from './analise-page.js?v=analise';
+import { initAnalysisPage } from './analise-page.js?v=deficit';
 import { criarMonitorAcesso, mensagemEncerramento, EVENTOS_DE_USO, VERIFICAR_MS } from './acessos.js?v=acessos';
 import { aplicarVisao, escolherVisao, aoMudarVisao, opcoesVisao, visaoAtual } from './visao-ciclo.js?v=ciclo-14';
 
@@ -1233,7 +1233,7 @@ async function analysisPeople(inicio,fim){
     });
   }finally{S.rec=saved}
 }
-const analysisPage=initAnalysisPage({carregar:analysisPeople,cicloDe:d=>cycleFor(d),toast,explain,download:downloadExtraction,onExport:t=>acesso.exportacao(t),stamp:extractStamp});
+const analysisPage=initAnalysisPage({carregar:analysisPeople,cicloDe:d=>cycleFor(d),toast,explain,download:downloadExtraction,onExport:t=>acesso.exportacao(t),stamp:extractStamp,usuario:()=>user?.id||''});
 $('#bAnalysis').onclick=()=>showPage('analysis');
 $('#bNewEmployee').onclick=()=>{resetForm();$('#employeeFormPanel').scrollIntoView({behavior:'smooth',block:'start'});$('#fN').focus({preventScroll:true})};
 $('#empSearch').addEventListener('input',renderEmployees);$('#empStatus').addEventListener('change',renderEmployees);
