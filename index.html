@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=deficit">
+<link rel="stylesheet" href="./css/style.css?v=capacidade">
 </head>
 <body>
 <header>
@@ -249,14 +249,13 @@
     </section>
   </section>
   <section class="page-section" id="analysisPage" hidden>
-    <div class="page-heading"><div><span class="eyebrow">Análise</span><h2>Comparativo 6x1 × 5x2</h2><p>Quanto a escala 5x2 lançada muda em pessoas por dia e em horas, comparada com uma 6x1 simulada com as mesmas pessoas e as mesmas datas. Só consulta: nada é gravado. Você vê só os funcionários do seu acesso.</p></div><div class="page-heading-actions"><button id="anExport" type="button">Extrair planilha</button></div></div>
-    <section class="panel an-filters" aria-label="Filtros da análise">
+    <div class="page-heading"><div><span class="eyebrow">Análise</span><h2>Capacidade operacional 6x1 × 5x2</h2><p>Simulação matemática pela quantidade de funcionários dos filtros: quanto a mudança da 6x1 para a 5x2 muda em funcionários por dia e em horas. Não usa os dias nem as folgas lançados na escala. Médias por dia e valores mensais são estimativas. Só consulta: nada é gravado. Você vê só os funcionários do seu acesso.</p></div><div class="page-heading-actions"><button id="anExport" type="button">Extrair planilha</button></div></div>
+    <section class="panel an-filters" aria-label="Filtros e premissas da análise">
       <div class="an-row">
-        <div class="an-field"><span class="an-label" id="anTipoLbl">Período</span><div class="tabs an-tipo" role="group" aria-labelledby="anTipoLbl"><button type="button" data-antipo="semana" aria-pressed="false">Semana</button><button type="button" data-antipo="mes" aria-pressed="false">Mês</button><button type="button" data-antipo="ciclo" aria-pressed="true">Ciclo</button></div></div>
-        <div class="an-field an-nav"><span class="an-label">Datas</span><div class="an-step"><button type="button" id="anPrev" class="icon-button" aria-label="Período anterior">‹</button><strong id="anPeriodo" aria-live="polite"></strong><button type="button" id="anNext" class="icon-button" aria-label="Próximo período">›</button><button type="button" id="anHoje">Atual</button></div></div>
-        <div class="an-field"><label class="an-label" for="anIr">Ir para a data</label><input id="anIr" type="date"></div>
-        <div class="an-field"><label class="an-label" for="anCarga">Carga semanal 6x1 (h)</label><input id="anCarga" type="number" min="20" max="60" step="0.5" inputmode="decimal"></div>
-        <div class="an-field an-wide"><label class="an-label" for="anFolga">Folga da 6x1 simulada</label><select id="anFolga"></select></div>
+        <div class="an-field"><label class="an-label" for="anH6">Jornada diária 6x1 (sem intervalo)</label><input id="anH6" type="time" step="60" required><small class="an-hint" id="anH6Sem" aria-live="polite"></small></div>
+        <div class="an-field"><label class="an-label" for="anH5">Jornada diária 5x2 (sem intervalo)</label><input id="anH5" type="time" step="60" required><small class="an-hint" id="anH5Sem" aria-live="polite"></small></div>
+        <div class="an-field"><label class="an-label" for="anMes">Mês de referência (estimativa mensal)</label><input id="anMes" type="month"><small class="an-hint" id="anMesDias" aria-live="polite"></small></div>
+        <div class="an-field"><span class="an-label">&nbsp;</span><button type="button" id="anPadrao">Voltar para 8h24 nas duas</button><small class="an-hint">&nbsp;</small></div>
       </div>
       <div class="an-row">
         <div class="an-field"><span class="an-label">Gestor</span><div id="anManager"></div></div>
@@ -267,28 +266,15 @@
         <div class="an-field"><span class="an-label">Funcionário</span><div id="anEmp"></div></div>
       </div>
       <div id="anChips" class="ms-chips" hidden></div>
-      <div class="an-comp" id="anComp" aria-label="Datas do período por dia da semana"></div>
     </section>
     <p class="an-active"><span id="anFiltrosAtivos"></span> <span id="anStatus" class="an-status" aria-live="polite"></span></p>
     <div id="anCards" class="an-cards" aria-live="polite"></div>
+    <section class="panel an-block"><h3>Comparativo 6x1 × 5x2</h3><p class="hours-hint">Tudo calculado pela quantidade de funcionários. A média por dia é estimada (funcionários × dias ÷ 7), não é a quantidade de pessoas presentes em uma data.</p><div id="anComparativo"></div></section>
     <section class="panel an-block"><h3>Gráficos</h3><div id="anGraficos" class="an-charts"></div></section>
-    <section class="panel an-block" id="anDeficitBlock"><div class="an-block-head"><h3>Necessidade e déficit</h3><span class="an-escopo" id="anNecEscopo"></span></div>
-      <p class="hours-hint">Quantas pessoas precisam estar trabalhando em cada dia da semana. Fica salvo só neste navegador, para o seu login e o filtro de gestor escolhido. Dia vazio = sem necessidade informada (fica fora do déficit).</p>
-      <div class="an-nec-row"><div class="an-nec" id="anNec" role="group" aria-label="Necessidade de pessoas por dia da semana"></div><div class="an-nec-tools"><button type="button" id="anNecRef">Usar a média da 6x1 simulada</button><button type="button" id="anNecCopia">Copiar segunda para terça a sexta</button><button type="button" id="anNecLimpar">Limpar</button></div></div>
-      <div id="anDeficit" aria-live="polite"></div>
-      <div id="anSim" class="an-sim" hidden>
-        <h4>Quantas pessoas faltam</h4><div id="anDimensionamento" class="an-text"></div>
-        <h4>Simulação: contratar</h4><div class="an-row"><div class="an-field"><label class="an-label" for="anContratar">Pessoas a mais na 5x2</label><input id="anContratar" type="number" min="0" max="999" step="1" inputmode="numeric"></div></div><div id="anSimContratacao"></div>
-        <h4>Simulação: redistribuir as folgas (mesmo quadro)</h4><div id="anSimRedistribuir"></div>
-        <p class="hours-hint">Simulações por semana média: são estimativas. Não geram nem publicam escala e não conferem as regras de domingo nem de dias seguidos; para lançar, use Gerar escala.</p>
-      </div>
-    </section>
+    <section class="panel an-block"><div class="an-block-head"><h3 id="anGrupoTitulo">Consolidado por gestor</h3><label for="anDim">Agrupar por</label><select id="anDim"></select></div><div id="anGrupos"></div><p class="hours-hint" id="anGrupoNota" hidden>A última linha é o total geral dos filtros. Os funcionários adicionais são arredondados para cima em cada linha; por isso a soma das linhas pode passar do total geral.</p></section>
     <section class="panel an-block"><h3>Resumo</h3><div id="anResumo" class="an-text"></div></section>
-    <section class="panel an-block"><div class="an-block-head"><h3>Por grupo</h3><label for="anDim">Agrupar por</label><select id="anDim"></select></div><div id="anGrupoGrafico"></div><div id="anGrupos"></div></section>
-    <section class="panel an-block"><h3>Cobertura por dia da semana</h3><p class="hours-hint">Média de pessoas trabalhando nas datas de cada dia da semana. A linha de segunda a sexta é a média ponderada pela quantidade de datas.</p><div id="anCobertura"></div></section>
-    <section class="panel an-block"><h3>Por semana</h3><div id="anSemanas"></div></section>
-    <section class="panel an-block"><h3>De onde vem a diferença de horas</h3><p class="hours-hint">Ponte das horas da 6x1 para as da 5x2, em passos que somam exatamente a diferença.</p><div id="anCausas"></div></section>
-    <section class="panel an-block"><h3>Premissas e regras do cálculo</h3><div id="anPremissas" class="an-text"></div></section>
+    <section class="panel an-block"><h3>De onde vem a diferença de horas</h3><p class="hours-hint">Por semana, em passos que somam exatamente a diferença entre as duas escalas.</p><div id="anCausas"></div></section>
+    <section class="panel an-block"><h3>Premissas e fórmulas</h3><div id="anPremissas" class="an-text"></div></section>
   </section>
 </main>
 
@@ -331,6 +317,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=deficit"></script>
+<script type="module" src="./js/app.js?v=capacidade"></script>
 </body>
 </html>

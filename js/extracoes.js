@@ -235,6 +235,8 @@ export async function downloadExtraction({ filename, title, info = [], sheets })
       .map(row => names.map((_, i) => row[i] ?? ''));
     const own = v => v && typeof v === 'object' && !(v instanceof Date) && 'value' in v;
     const cellTones = raw.map(row => row.map(v => own(v) ? v.tone || null : null));
+    // { value, numFmt }: formato numérico só daquela célula (o da coluna fica em column.numFmt).
+    const cellFmts = raw.map(row => row.map(v => own(v) ? v.numFmt || null : null));
     const rows = raw.map(row => row.map(v => own(v) ? v.value ?? '' : v));
     ws.addTable({
       name: sheet.tableName || 'Tabela' + (index + 1), ref: 'A' + headerRow, headerRow: true, totalsRow: false,
@@ -252,6 +254,7 @@ export async function downloadExtraction({ filename, title, info = [], sheets })
       for (let r = 0; r < rows.length; r++) {
         const cell = ws.getCell(headerRow + 1 + r, i + 1);
         if (c.date) cell.numFmt = 'dd/mm/yyyy';
+        else if (cellFmts[r][i] || c.numFmt) cell.numFmt = cellFmts[r][i] || c.numFmt;
         if (c.center || c.wrap) cell.alignment = { horizontal: c.center ? 'center' : 'left', vertical: 'middle', wrapText: Boolean(c.wrap) };
         // Cor: a da célula, a do valor (tones), a de qualquer outro texto (otherTone) ou a fixa da coluna (tone).
         const tone = cellTones[r][i] || c.tones?.[cell.value] || (c.otherTone && cell.value ? c.otherTone : null) || (c.tone && cell.value !== '' ? c.tone : null);
