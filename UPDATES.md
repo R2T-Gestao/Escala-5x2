@@ -1,5 +1,13 @@
 # Atualizações
 
+## 2026-12-17 — Gerar escala: "Intercalar a cada semana"
+
+- Em **Gerar escala → Padrão de grupo** (por pessoa ou por equipe), há uma nova opção no passo do desenho: **Intercalar a cada semana**. Com ela, a cada semana (segunda a domingo) cada funcionário ou equipe passa a fazer os dias da linha seguinte do desenho: a Equipe 1 faz na semana seguinte os dias da Equipe 2, e a última volta para a Equipe 1. Assim o sábado e o domingo de trabalho revezam e não ficam sempre com os mesmos.
+- Abaixo da opção aparece quem faz os dias de quem nas 2 primeiras semanas do ciclo. A prévia mostra o selo **Intercalado a cada semana**.
+- O revezamento conta as semanas a partir de 14/12/2026, então continua certo de um ciclo para o outro.
+- Se a troca de semana juntar mais de 6 dias de trabalho seguidos (ex.: uma linha trabalha de quarta a domingo e a outra de segunda a sexta), o desenho mostra um aviso. Ao gerar, a escala põe DSR para cumprir a regra e marca esses dias na prévia.
+- Sem marcar a opção, nada muda.
+
 ## 2026-12-16 — Gerar escala "Por equipe": nomes agrupados e coloridos por equipe
 
 - Em **Gerar escala → Padrão de grupo → Por equipe**, cada equipe tem a sua cor: faixa à esquerda, fundo claro e a etiqueta **Equipe N** ao lado do nome.

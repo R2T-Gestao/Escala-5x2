@@ -131,6 +131,26 @@ export function atribuirLinhas(padrao, employees, linhas = {}, { separar = false
   });
 }
 
+// Intercalar: semanas contadas a partir da segunda-feira 14/12/2026 (início da escala nova). Na semana n, quem é da
+// linha k segue a linha (k + n) do desenho, voltando ao início depois da última.
+const SEMANA_REF = Date.UTC(2026, 11, 14), SEMANA_MS = 7 * 86400000;
+export const semanaDoRevezamento = date => Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - SEMANA_REF) / SEMANA_MS);
+export const linhaNaSemana = (linha, date, linhas) => ((linha + semanaDoRevezamento(date)) % linhas + linhas) % linhas;
+// Intercalar: maior sequência de dias de trabalho de quem começa em cada linha, passando de linha a cada semana
+// (o revezamento se repete a cada mmc(linhas, semanas do desenho) semanas; conta 2 voltas para pegar a emenda).
+export function seguidasIntercalando(padrao) {
+  const p = normalizarPadrao(padrao), tam = p.semanas * 7, mdc = (a, b) => b ? mdc(b, a % b) : a;
+  const voltas = 2 * 7 * (p.pessoas * p.semanas / mdc(p.pessoas, p.semanas));
+  return p.dias.map((_, k) => {
+    let maior = 0, atual = 0;
+    for (let j = 0; j < voltas; j++) {
+      atual = p.dias[(k + Math.floor(j / 7)) % p.pessoas][j % tam] === '1' ? atual + 1 : 0;
+      maior = Math.max(maior, atual);
+    }
+    return Math.min(maior, voltas);
+  });
+}
+
 /**
  * Padrão de grupo. employees: SÓ os funcionários escolhidos nesta modalidade (são os únicos na prévia e na
  * publicação). padrao: desenho (padrao-grupo.js); inicio: semana do desenho no 1º dia da grade; linhas: escolha
@@ -141,8 +161,12 @@ export function atribuirLinhas(padrao, employees, linhas = {}, { separar = false
  * funcionário é de uma equipe (linhas) e todos da equipe seguem os mesmos dias, sem deslocamento entre eles.
  * minimo: pessoas trabalhando no mínimo em cada dia da semana ([Seg..Dom], 0 = sem mínimo). Vem logo depois das
  * regras obrigatórias: o desenho muda onde for preciso para nenhum dia ficar abaixo do mínimo.
+ * intercalar: a cada semana (segunda a domingo), cada funcionário/equipe passa para a linha seguinte do desenho (a
+ * Equipe 1 faz na semana seguinte o que a Equipe 2 fez, e a última volta para a 1ª), para o fim de semana de
+ * trabalho revezar. A contagem das semanas é fixa (semana de 14/12/2026 = cada um na própria linha), então o
+ * revezamento continua certo de um ciclo para o outro, inclusive na semana que cruza a virada do ciclo.
  */
-export function gerarPorGrupo({ employees, padrao, inicio = 0, linhas = {}, separar: separarPedido = false, porEquipe = false, minimo = null, start, end, prefs = {}, fixed = () => null, history = () => '',
+export function gerarPorGrupo({ employees, padrao, inicio = 0, linhas = {}, separar: separarPedido = false, porEquipe = false, intercalar = false, minimo = null, start, end, prefs = {}, fixed = () => null, history = () => '',
   holidayOff = true, policy = getDsrPolicy(), from = '', seed = 0, tentativas = tentativasPara(employees.length) }) {
   const pd = normalizarPadrao(padrao), p = { ...PREFERENCIAS_GRUPO, ...prefs }, ops = '1111111';
   const days = buildPeriodDays(start, end), target = generationTarget(start, end, policy), tam = pd.semanas * 7;
@@ -154,8 +178,8 @@ export function gerarPorGrupo({ employees, padrao, inicio = 0, linhas = {}, sepa
   const desenho = (pi, i) => {
     const d = days[i];
     if (!d.inPeriod || d.key < from) return null;
-    const a = atribuicao[pi];
-    return pd.dias[a.linha][(i + inicio * 7 + a.desloc) % tam] === '1' ? 'T' : 'F';
+    const a = atribuicao[pi], linha = intercalar ? linhaNaSemana(a.linha, d.date, pd.pessoas) : a.linha;
+    return pd.dias[linha][(i + inicio * 7 + a.desloc) % tam] === '1' ? 'T' : 'F';
   };
   // Separar: grupos de quem segue a mesma linha (o otimizador evita folga no mesmo dia dentro de cada grupo).
   const porLinha = pd.dias.map((_, k) => atribuicao.flatMap((a, pi) => a.linha === k ? [pi] : [])).filter(g => g.length > 1);
@@ -211,7 +235,7 @@ export function gerarPorGrupo({ employees, padrao, inicio = 0, linhas = {}, sepa
   const melhor = melhorTentativa(montar, seed, tentativas);
   // Por equipe: id do funcionário → número da equipe (0 = Equipe 1), para a prévia agrupar e colorir por equipe.
   const equipePorId = porEquipe ? Object.fromEntries(employees.map((e, pi) => [e.id, atribuicao[pi].linha])) : null;
-  return { modalidade: 'grupo', days, target, required, cobertura: required ? cob : null, prefs: p, ops: parseOps(ops), feas, padrao: pd, atribuicao, desenho, separar, porEquipe, equipePorId, mesmaLinha, equipes,
+  return { modalidade: 'grupo', days, target, required, cobertura: required ? cob : null, prefs: p, ops: parseOps(ops), feas, padrao: pd, atribuicao, desenho, separar, porEquipe, intercalar, equipePorId, mesmaLinha, equipes,
     desvios: melhor.lista.map(v => desviosDoDesenho(v.result, desenho)), ...melhor };
 }
 

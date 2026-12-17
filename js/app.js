@@ -8,7 +8,7 @@ import { dayPeople, showCoverageAlert, mondayOffset } from './calendar-state.js?
 import { validateMonthlyDsrWork, validateWeeklyDsrWork, validateWeeklyDsrMax, validateCycleDsrWork, validate5x2Work, weeklyDsr, weeklyRestRestrictions, cycleRestRestrictions } from './monthly-dsr.js?v=afastamento';
 import { periodRanges, cycleStartingIn, cycleFor, setDsrPolicy, getDsrPolicy, activeCycleTarget, policyFor, setRegimesFuncionarios, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor, holidayOf, setCompanyHolidays } from './holidays.js?v=20261205-1';
-import { initGenerator } from './generator-page.js?v=cor-equipe';
+import { initGenerator } from './generator-page.js?v=intercalar';
 import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=filtro-equipe';
 import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
 import { initHoursPage } from './jornada-page.js?v=afastamento';

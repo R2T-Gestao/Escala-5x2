@@ -7,7 +7,7 @@ import { deFerias, afastadoNoDia } from './ferias.js?v=afastamento';
 import { MODELS, parseOps, buildPeriodDays, validateSchedule, toJourneyItems, chunkByEmployee, compareSchedules, isWork, dateKey } from './scheduler.js?v=afastamento';
 import { DIAS_SEMANA, MODOS_COBERTURA, SINAL_COBERTURA, PRIORIDADES, CONSECUTIVAS, normalizarCobertura, aplicarDiasUteis,
   conferirCobertura, conferirPreferencias, resumoFolgas, resumirAjustes, lerCoberturas, salvarCobertura, excluirCobertura } from './cobertura.js?v=afastamento';
-import { gerarAutomatica, gerarPorGrupo, atribuirLinhas, linhasAutomaticas } from './modalidades-escala.js?v=cor-equipe';
+import { gerarAutomatica, gerarPorGrupo, atribuirLinhas, linhasAutomaticas, linhaNaSemana, seguidasIntercalando } from './modalidades-escala.js?v=intercalar';
 import { getDsrPolicy, cycleFor, generationTarget, cycleDsrTarget, weekendDays, CHANGE_DATE, REGIMES_DSR, policyDoRegime, escolhaDoRegime, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor } from './holidays.js?v=20261205-1';
 import { CICLO_DO_SITE, REGIME_DO_SITE } from './settings.js?v=ciclo-14';
@@ -298,6 +298,7 @@ export function initGenerator(ctx) {
         + (cov && cov.acima.length && res.modalidade !== 'grupo' ? `<span class="pill" title="Cada pessoa trabalha todos os dias fora do DSR; o que sobra vai primeiro para os dias de maior pedido."><b>${cov.acima.length}</b> dia(s) acima do mínimo</span>` : '')
         + (res.desvios ? `<span class="pill ${devCount ? 'warn' : 'ok'}" title="Dias em que a escala ficou diferente do desenho para cumprir as regras obrigatórias (DSR da semana ou do ciclo, conforme a regra de DSR, 1 DSR em domingo, 7 dias seguidos, domingos das mulheres, férias e feriados).">${devCount ? `<b>${devCount}</b> dia(s) ajustados no desenho` : 'Desenho seguido à risca'}</span>` : '')
         + (res.separar ? `<span class="pill ${juntosLinha ? 'warn' : 'ok'}" title="Quem segue a mesma linha do desenho não folga no mesmo dia (quando a linha tem dias suficientes para todos).">${juntosLinha ? `<b>${juntosLinha}</b> dia(s) com 2 ou mais da mesma linha de folga` : 'Mesma linha: nenhuma folga no mesmo dia'}</span>` : '')
+        + (res.intercalar ? `<span class="pill ok" title="A cada semana, cada ${res.porEquipe ? 'equipe' : 'linha'} passa a fazer os dias da seguinte do desenho, para o fim de semana revezar.">Intercalado a cada semana</span>` : '')
         + (prefCount ? `<span class="pill warn"><b>${prefCount}</b> preferência(s) de folga não atendida(s)</span>` : '')
         + (M.seed ? `<span class="pill"><b>Opção ${M.seed + 1}</b></span>` : '')
         + (!res.target
@@ -590,6 +591,17 @@ export function initGenerator(ctx) {
     // Alvo do ciclo (sábados + domingos ou dias × 2 ÷ 7): folgas que cada linha do desenho dá nos dias do ciclo; o
     // gerador completa ou tira.
     const cycle = currentCycle(), grade = cycle && gradeDo(cycle), target = cycle && generationTarget(grade.start, grade.end, policyDoRegime(regimeDe('gp'))), avisos = a.erros.concat(a.avisos).map(m => eq ? m.replace(/^Pessoa (\d+)/, 'Equipe $1') : m);
+    // Intercalar: explica o revezamento e mostra quem faz os dias de quem nas 2 primeiras semanas da grade do ciclo.
+    const nomeLinha = k => `${R} ${k + 1}`;
+    $('#grRodizioLabel').textContent = 'Intercalar a cada semana (revezar o fim de semana entre as ' + (eq ? 'equipes' : 'linhas') + ')';
+    $('#grRodizioHint').textContent = (eq
+      ? 'A cada semana (segunda a domingo), cada equipe passa a fazer os dias da equipe seguinte do desenho: a Equipe 1 faz na semana seguinte o que a Equipe 2 fez, e a última volta para a Equipe 1. Assim o sábado e o domingo de trabalho não ficam sempre com a mesma equipe.'
+      : 'A cada semana (segunda a domingo), quem segue uma linha passa para a linha seguinte do desenho: quem é da Pessoa 1 faz na semana seguinte os dias da Pessoa 2, e a última volta para a Pessoa 1. Assim o sábado e o domingo de trabalho não ficam sempre com as mesmas pessoas.')
+      + ($('#grRodizio').checked && grade ? ' ' + [0, 1].map(w => addDias(grade.start, w * 7)).map(s => `Semana de ${fmtDate(s).slice(0, 5)}: `
+        + p.dias.map((_, k) => `${nomeLinha(k)} faz os dias da ${nomeLinha(linhaNaSemana(k, s, p.pessoas))}`).join(', ')).join(' · ') + '.' : '');
+    if ($('#grRodizio').checked) seguidasIntercalando(p).forEach((n, k) => {
+      if (n > 6) avisos.push(`Intercalando, quem começa na ${nomeLinha(k)} chega a ${n} dias seguidos de trabalho na troca de semana. Ao gerar, a escala põe DSR para não passar de 6 (aparece marcado na prévia); para evitar, ajuste o desenho para a troca não juntar tantos dias de trabalho.`);
+    });
     if (eq && team.length) {
       membros.forEach((n, k) => { if (!n) avisos.push(`Equipe ${k + 1} sem ninguém: escolha quem é dessa equipe no passo 3 ou diminua o número de equipes.`); });
       const abaixo = DIAS.flatMap((d, dw) => { const menor = Math.min(...pessoasDia.filter((_, i) => i % 7 === dw)); return menor < GP.minimo[dw] ? [`${d} (${menor} de ${GP.minimo[dw]})`] : []; });
@@ -627,7 +639,7 @@ export function initGenerator(ctx) {
   }
   // Configuração do Padrão de grupo: SÓ os campos desta modalidade (desenho, linhas e ids gp*).
   const lerConfigGrupo = () => ({
-    padrao: GP.padrao, inicio: GP.inicio, linhas: { ...GP.linhas }, separar: $('#gpSeparar').checked, porEquipe: GP.porEquipe, minimo: [...GP.minimo],
+    padrao: GP.padrao, inicio: GP.inicio, linhas: { ...GP.linhas }, separar: $('#gpSeparar').checked, porEquipe: GP.porEquipe, intercalar: $('#grRodizio').checked, minimo: [...GP.minimo],
     prefs: { consecutivas: $('#gpConsec').value, maxSeguidas: Math.max(0, Math.min(7, Math.trunc(+$('#gpMaxRun').value) || 0)),
       equilibrarFds: $('#gpBalWeekend').checked, preservar: $('#gpPreserve').checked }
   });
@@ -635,7 +647,7 @@ export function initGenerator(ctx) {
   const grupo = criarModalidade('gp', {
     titulo: 'Padrão de grupo', vazio: 'Escolha os funcionários do grupo nos filtros desta modalidade.',
     participantes: () => grupoFiltros.team(), config: lerConfigGrupo,
-    executar: (base, conf) => gerarPorGrupo({ ...base, padrao: conf.padrao, inicio: conf.inicio, linhas: conf.linhas, separar: conf.separar, porEquipe: conf.porEquipe, minimo: conf.minimo, prefs: conf.prefs }),
+    executar: (base, conf) => gerarPorGrupo({ ...base, padrao: conf.padrao, inicio: conf.inicio, linhas: conf.linhas, separar: conf.separar, porEquipe: conf.porEquipe, intercalar: conf.intercalar, minimo: conf.minimo, prefs: conf.prefs }),
     nomeArquivo: () => 'grupo_' + (GP.padrao.nome || nomeFiltros(grupoFiltros))
   });
   const mudouDesenho = () => { renderGroup(); };
@@ -693,6 +705,7 @@ export function initGenerator(ctx) {
     $(`#grGrid [data-gp="${k}"][data-gd="${i}"]`)?.focus();
   });
   $('#gpSeparar').addEventListener('change', () => renderGroup());
+  $('#grRodizio').addEventListener('change', () => renderGroup());
   // Regra de DSR: atualiza a explicação e, se já houver prévia, gera de novo com a regra escolhida.
   for (const [px, modalidade] of [['g', auto], ['gp', grupo]]) for (const r of document.querySelectorAll(`input[name="${px}Regime"]`)) r.addEventListener('change', () => {
     renderRegimeHint(px);
