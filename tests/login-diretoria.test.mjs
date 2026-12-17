@@ -10,7 +10,7 @@ test('site: diretoria só vê Escalas, extrai planilhas e não vê o filtro de D
   assert.match(app, /const soConsulta=\(\)=>role==='diretoria'\|\|role==='gestor_consulta';/);
   // Só a página Escalas.
   assert.match(app, /if\(soConsulta\(\)\)page='schedule';/);
-  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);showPage\(page\);/);
+  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);(\$\('#bSecurity'\)\.hidden=!canSeeSecurity\(role\);)?showPage\(page\);/);
   assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);if\(soConsulta\(\)&&page!=='schedule'\)showPage\('schedule'\);/);
   // Só as visões Tabela e Semanal: o botão Mensal some e a visão Mensal volta para a Tabela.
   assert.match(app, /\$\('#tM'\)\.hidden=soConsulta\(\);if\(soConsulta\(\)&&mode==='m'\)mode='t';/);

@@ -134,7 +134,7 @@ test('043: tabelas fechadas, funções com search_path, limites, origem pelo ser
   assert.match(sql, /"inatividade_min":30,"sessao_max_horas":8/);
   const rb = read('sql/043_rollback.sql');
   for (const t of ['acessos_eventos', 'acessos_tentativas', 'acessos_sessoes', 'config_seguranca']) assert.match(rb, new RegExp(`drop table if exists public\\.${t};`));
-  assert.match(read('sql/admin/verificar_migracoes.sql'), /as "043_historico_acessos";/);
+  assert.match(read('sql/admin/verificar_migracoes.sql'), /as "043_historico_acessos"[,;]/);
   assert.match(read('sql/admin/validar_permissoes.sql'), /proname <> 'registrar_tentativa_login'/);
 });
 
@@ -159,6 +159,6 @@ test('site: registra login, página, exportação e saída; inatividade sai só 
   assert.match(app, /acesso\.exportacao\(x\.title\);/);
   assert.match(app, /setInterval\(\(\)=>acesso\.verificar\(\),VERIFICAR_MS\)/);
   assert.match(read('js/generator-page.js'), /new CustomEvent\('jt:exportacao', \{ detail: 'Gerar escala' \}\)/);
-  assert.match(read('index.html'), /app\.js\?v=acessos/);
+  assert.match(read('index.html'), /app\.js\?v=(acessos|seguranca)/);
   assert.match(app, /generator-page\.js\?v=acessos/);
 });

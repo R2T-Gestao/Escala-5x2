@@ -14,6 +14,7 @@ import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, coluna
 import { initHoursPage } from './jornada-page.js?v=afastamento';
 import { initPatternPage } from './padrao-page.js?v=afastamento';
 import { initFixedDays, canFixDays, canClearSchedule } from './escala-fixa.js?v=limpar-geral';
+import { initSecurityPage, canSeeSecurity } from './seguranca-page.js?v=seguranca';
 import { criarMonitorAcesso, mensagemEncerramento, EVENTOS_DE_USO, VERIFICAR_MS } from './acessos.js?v=acessos';
 import { aplicarVisao, escolherVisao, aoMudarVisao, opcoesVisao, visaoAtual } from './visao-ciclo.js?v=ciclo-14';
 
@@ -75,8 +76,9 @@ function showPage(nextPage){
   page=nextPage;
   if((page==='generator'||page==='pattern')&&!canGenerate())page='schedule';
   if(soConsulta())page='schedule';
+  if(page==='security'&&!canSeeSecurity(role))page='schedule';
   acesso.pagina(page);
-  for(const [name,id,button] of [['schedule','schedulePage','bSchedule'],['generator','generatorPage','bGenerate'],['employees','employeesPage','bEmployees'],['hours','hoursPage','bHours'],['pattern','patternPage','bPattern']]){
+  for(const [name,id,button] of [['schedule','schedulePage','bSchedule'],['generator','generatorPage','bGenerate'],['employees','employeesPage','bEmployees'],['hours','hoursPage','bHours'],['pattern','patternPage','bPattern'],['security','securityPage','bSecurity']]){
     $('#'+id).hidden=name!==page;
     $('#'+button).classList.toggle('active',name===page);
     if(name===page)$('#'+button).setAttribute('aria-current','page');else $('#'+button).removeAttribute('aria-current');
@@ -85,6 +87,7 @@ function showPage(nextPage){
   if(page==='generator')generator.show();
   if(page==='hours')hoursPage.show();
   if(page==='pattern')patternPage.show();
+  if(page==='security')securityPage.show();
   window.scrollTo({top:0,behavior:'instant'});
 }
 const criticalRest=reasons=>reasons.some(r=>r.kind==='dias'||r.kind==='domingo');
@@ -170,8 +173,9 @@ let dsrFilter='all';
 let draftMode=false;const draft=new Map();
 // Histórico de acessos e saída automática (043). Sem a 043 no banco, só a saída por inatividade continua.
 let loginAgora=false;
+const rpcCall=async(fn,args)=>{const r=await db.rpc(fn,args);if(r.error)throw r.error;return r.data};
 const acesso=criarMonitorAcesso({
-  rpc:async(fn,args)=>{const r=await db.rpc(fn,args);if(r.error)throw r.error;return r.data},
+  rpc:rpcCall,
   armazenamento:(()=>{try{return window.localStorage}catch{return null}})(),
   aoEncerrar:async motivo=>{
     draft.clear();draftMode=false;$('#ovDay').style.display='none';page='schedule';
@@ -1204,6 +1208,8 @@ $('#vaList').addEventListener('click',async ev=>{
 $('#bFixed').onclick=()=>{modalReturnFocus=document.activeElement;fixedDays.open('fixed')};
 $('#bClear').onclick=()=>{if(!canClearSchedule(role))return;modalReturnFocus=document.activeElement;fixedDays.open('clear')};
 const patternPage=initPatternPage({state:()=>({emps:S.emps,role,patterns:S.patterns,patternsInstalled:Boolean(S.patternsInstalled),schedule:S.schedule}),refresh,toast,explain});
+const securityPage=initSecurityPage({rpc:rpcCall,toast,explain,download:downloadExtraction,onExport:t=>acesso.exportacao(t),sessaoAtual:()=>acesso.sessao,stamp:extractStamp});
+$('#bSecurity').onclick=()=>showPage('security');
 $('#bNewEmployee').onclick=()=>{resetForm();$('#employeeFormPanel').scrollIntoView({behavior:'smooth',block:'start'});$('#fN').focus({preventScroll:true})};
 $('#empSearch').addEventListener('input',renderEmployees);$('#empStatus').addEventListener('change',renderEmployees);
 $('#tM').onclick=()=>{mode='m';refresh()};$('#tT').onclick=()=>{mode='t';refresh()};$('#tW').onclick=()=>{mode='w';refresh()};
@@ -1257,7 +1263,7 @@ async function showSession(){
     if(user?.id!==current.id){S={emps:[],rec:{},versions:{},empVersions:{}};page='schedule'}
     user=current;role=p.perfil;$('#user').textContent=`${p.nome} · ${perfilLabel(p.perfil)}`;
     $('#main').hidden=false;$('#mainNav').hidden=false;$('#ovLogin').style.display='none';$('#loginError').textContent='';
-    $('#bReload').hidden=false;$('#bOut').hidden=false;$('#bEmployees').hidden=$('#bHours').hidden=soConsulta();showPage(page);
+    $('#bReload').hidden=false;$('#bOut').hidden=false;$('#bEmployees').hidden=$('#bHours').hidden=soConsulta();$('#bSecurity').hidden=!canSeeSecurity(role);showPage(page);
     acesso.iniciar(current.id,{novoLogin:loginAgora});loginAgora=false;
     await refresh();
   }catch(e){if(loginAgora&&current){loginAgora=false;acesso.iniciar(current.id,{novoLogin:true})}user=null;role=null;S={emps:[],rec:{},versions:{},empVersions:{}};$('#ovDay').style.display='none';$('#main').hidden=true;$('#mainNav').hidden=true;$('#ovLogin').style.display='flex';$('#loginError').textContent=explain(e);setSync('Acesso indisponível',true)}

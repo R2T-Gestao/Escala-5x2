@@ -1,5 +1,15 @@
 # Atualizações
 
+## 2026-12-17 — Segurança (fase 4): página Segurança e Auditoria
+
+- Nova página **Segurança**, só para o login geral (migração **044**):
+  - painel com ativos e inativos agora, acessos de hoje, logins com erro (24h), alterações de hoje e contas bloqueadas;
+  - abas **Online agora**, **Acessos**, **Eventos**, **Login com erro** e **Auditoria**, com filtros de período, e-mail, tabela, operação e busca;
+  - **Extrair planilha** de cada aba.
+- Auditoria legível: quem alterou, quando, onde, o funcionário a que se refere e o que mudou (ex.: "20/12/2026: T → D"). Só consulta: continua sem alteração nem exclusão.
+- **Encerrar sessão:** o site da pessoa sai na próxima ação. A conta não é bloqueada, e o encerramento fica registrado na auditoria.
+- O banco recusa todos os outros perfis nessas consultas, não só o site.
+
 ## 2026-12-17 — Segurança (fase 3): histórico de acessos e saída automática
 
 - Migração **043**: registra entradas, páginas abertas, exportações de planilha, saídas e tentativas de login com erro, com IP, navegador, sistema e aparelho. O site não lê esse histórico; a consulta é pelo SQL Editor (`sql/admin/usuarios_online.sql` e `sql/admin/historico_acessos.sql`).

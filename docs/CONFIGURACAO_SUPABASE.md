@@ -299,6 +299,28 @@ As chaves são `inatividade_min`, `sessao_max_horas`, `ativo_min`, `inativo_min`
 
 Para desfazer: `sql/043_rollback.sql`. Ele **apaga o histórico de acessos**, e o site para de registrar e de sair sozinho, mas continua funcionando.
 
+## Migração 044 — página Segurança e Auditoria (segurança, fase 4)
+
+Cria a página **Segurança** no site, só para o login geral. Ela substitui o SQL Editor nas consultas do dia a dia:
+- **Painel:** quantos estão ativos e inativos agora, acessos de hoje, logins com erro nas últimas 24 horas, alterações de hoje e contas bloqueadas.
+- **Online agora:** quem está no site, com IP e navegador, e o botão **Encerrar** sessão.
+- **Acessos, Eventos e Login com erro:** o histórico da 043, com filtro de período e e-mail.
+- **Auditoria:** cada alteração registrada (quem, quando, onde, o funcionário a que se refere e o que mudou), com filtros. **Só consulta:** a auditoria continua sem alteração nem exclusão.
+- **Extrair planilha** de cada aba. A extração fica registrada no histórico.
+
+As funções do banco recusam qualquer outro perfil. A regra está no banco, não só no botão escondido do site.
+
+**Encerrar sessão:**
+- O site da pessoa sai na próxima ação dela (até 2 minutos de uso).
+- Não bloqueia a conta: ela pode entrar de novo. Para tirar o acesso, use `sql/admin/bloquear_desbloquear_usuarios.sql`.
+- Fica registrado na auditoria.
+
+1. No **SQL Editor**, execute `sql/044_pagina_seguranca.sql` inteiro (precisa da 043). Pode rodar de novo.
+2. Rode `sql/admin/verificar_migracoes.sql`: a coluna `044_pagina_seguranca` fica `true`.
+3. Entre com o login geral e abra **Segurança**.
+
+Sem a 044, a página mostra o aviso "Migração 044 pendente". Para desfazer: `sql/044_rollback.sql`. Ele tira só as funções, sem apagar histórico nem auditoria.
+
 ## Configurações de segurança no painel do Supabase
 
 Estas configurações ficam no painel, não no SQL. O login do site é por **e-mail e senha**.
