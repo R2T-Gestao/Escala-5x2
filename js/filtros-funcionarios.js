@@ -16,7 +16,9 @@ export const CAMPOS = Object.freeze([
   { key: 'role', get: e => e.role ?? e.cargo, none: 'Sem função' },
   { key: 'sector', get: e => e.equipe, none: 'Sem setor' },
   { key: 'city', get: e => e.municipio, none: 'Sem município' },
-  { key: 'manager', get: e => e.gestor, none: 'Sem gestor' }
+  { key: 'manager', get: e => e.gestor, none: 'Sem gestor' },
+  // Equipe da escala (041): só nas telas que pedem (Análise).
+  { key: 'team', get: e => e.equipe_escala, none: 'Sem equipe' }
 ]);
 const one = (value, w) => w === SEM ? !value : value === w;
 const matches = (value, wanted) => Array.isArray(wanted) ? !wanted.length || wanted.some(w => one(value, w)) : !wanted || one(value, wanted);
@@ -70,7 +72,7 @@ export function createEmployeeFilters(ids, onChange) {
  * Cada filtro abre uma lista com busca pelo nome (sempre visível), quantidade por opção, "Marcar todos" (ou
  * "Marcar exibidos", com busca) e "Limpar".
  */
-const TITULOS = { employee: 'Funcionário', role: 'Função', sector: 'Setor / equipe', city: 'Cidade', manager: 'Gestor' };
+const TITULOS = { employee: 'Funcionário', role: 'Função', sector: 'Setor / equipe', city: 'Cidade', manager: 'Gestor', team: 'Equipe' };
 export function createMultiFilters(ids, onChange, { chips } = {}) {
   const $ = s => document.querySelector(s), campos = CAMPOS.filter(c => ids[c.key]);
   const sel = Object.fromEntries(campos.map(c => [c.key, new Set()])), busca = {}, nomes = new Map();

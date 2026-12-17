@@ -44,6 +44,7 @@ A coluna do banco é garantida pelo teste `tests/permissoes_perfis.sql`, que rod
 | Páginas Funcionários e Jornada | ✅ | ✅ | ✅ | ✅ | ❌ (site) | ❌ (site) |
 | Gerenciar usuários e perfis | Só pelo SQL Editor (`sql/admin/`) | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Alterar ou apagar a auditoria | ❌ (ninguém) | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Página Análise: comparativo 6x1 (simulada) × 5x2 (escalada), só leitura, com os funcionários que o perfil já vê | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Página Segurança: quem está online, histórico de acessos, logins com erro e auditoria (só consulta) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Encerrar a sessão de outra pessoa no site | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Alertas, gráficos e configurações de segurança | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |

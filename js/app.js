@@ -9,12 +9,13 @@ import { validateMonthlyDsrWork, validateWeeklyDsrWork, validateWeeklyDsrMax, va
 import { periodRanges, cycleStartingIn, cycleFor, setDsrPolicy, getDsrPolicy, activeCycleTarget, policyFor, setRegimesFuncionarios, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor, holidayOf, setCompanyHolidays } from './holidays.js?v=20261205-1';
 import { initGenerator } from './generator-page.js?v=acessos';
-import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=filtro-equipe';
-import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
+import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=analise';
+import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, horarioEm, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
 import { initHoursPage } from './jornada-page.js?v=afastamento';
 import { initPatternPage } from './padrao-page.js?v=afastamento';
 import { initFixedDays, canFixDays, canClearSchedule } from './escala-fixa.js?v=limpar-geral';
 import { initSecurityPage, canSeeSecurity } from './seguranca-page.js?v=alertas';
+import { initAnalysisPage } from './analise-page.js?v=analise';
 import { criarMonitorAcesso, mensagemEncerramento, EVENTOS_DE_USO, VERIFICAR_MS } from './acessos.js?v=acessos';
 import { aplicarVisao, escolherVisao, aoMudarVisao, opcoesVisao, visaoAtual } from './visao-ciclo.js?v=ciclo-14';
 
@@ -75,10 +76,11 @@ function showPage(nextPage){
   if(!user)return;
   page=nextPage;
   if((page==='generator'||page==='pattern')&&!canGenerate())page='schedule';
-  if(soConsulta())page='schedule';
+  // Logins de consulta: só Escalas e Análise.
+  if(soConsulta()&&page!=='analysis')page='schedule';
   if(page==='security'&&!canSeeSecurity(role))page='schedule';
   acesso.pagina(page);
-  for(const [name,id,button] of [['schedule','schedulePage','bSchedule'],['generator','generatorPage','bGenerate'],['employees','employeesPage','bEmployees'],['hours','hoursPage','bHours'],['pattern','patternPage','bPattern'],['security','securityPage','bSecurity']]){
+  for(const [name,id,button] of [['schedule','schedulePage','bSchedule'],['generator','generatorPage','bGenerate'],['employees','employeesPage','bEmployees'],['hours','hoursPage','bHours'],['pattern','patternPage','bPattern'],['security','securityPage','bSecurity'],['analysis','analysisPage','bAnalysis']]){
     $('#'+id).hidden=name!==page;
     $('#'+button).classList.toggle('active',name===page);
     if(name===page)$('#'+button).setAttribute('aria-current','page');else $('#'+button).removeAttribute('aria-current');
@@ -88,6 +90,7 @@ function showPage(nextPage){
   if(page==='hours')hoursPage.show();
   if(page==='pattern')patternPage.show();
   if(page==='security')securityPage.show();
+  if(page==='analysis')analysisPage.show();
   window.scrollTo({top:0,behavior:'instant'});
 }
 const criticalRest=reasons=>reasons.some(r=>r.kind==='dias'||r.kind==='domingo');
@@ -657,8 +660,9 @@ async function refresh(){
     // Afastamento por doença: só com a migração 040 (coluna tipo nas férias).
     $('#bSickLeave').hidden=!S.vacationsInstalled||!S.sickInstalled;
     // Logins de consulta: só a página Escalas (sem Funcionários e Jornada; Gerar escala, Padrão, Dias fixos e Limpar já ficam ocultos).
-    $('#bEmployees').hidden=$('#bHours').hidden=soConsulta();if(soConsulta()&&page!=='schedule')showPage('schedule');
+    $('#bEmployees').hidden=$('#bHours').hidden=soConsulta();if(soConsulta()&&page!=='schedule'&&page!=='analysis')showPage('schedule');
     render();if(page==='employees')cfg();if(page==='generator')generator.refreshData();if(page==='hours')hoursPage.refreshData();if(page==='pattern')patternPage.refreshData();fixedDays.refreshData();
+    analysisPage.invalidar();if(page==='analysis')analysisPage.show();
     if($('#ovDay').style.display==='flex')openDay($('#dB').dataset.d,$('#dB').dataset.employee||undefined);
     setSync('Sincronizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
     if(seq===loadSeq){lastMark=mark;lastFull=Date.now()}
@@ -1210,6 +1214,27 @@ $('#bClear').onclick=()=>{if(!canClearSchedule(role))return;modalReturnFocus=doc
 const patternPage=initPatternPage({state:()=>({emps:S.emps,role,patterns:S.patterns,patternsInstalled:Boolean(S.patternsInstalled),schedule:S.schedule}),refresh,toast,explain});
 const securityPage=initSecurityPage({rpc:rpcCall,toast,explain,download:downloadExtraction,onExport:t=>acesso.exportacao(t),sessaoAtual:()=>acesso.sessao,stamp:extractStamp});
 $('#bSecurity').onclick=()=>showPage('security');
+// Análise 6x1 × 5x2 (todos os perfis, cada um no seu escopo): escala do período (semanas completas e mais 1 semana antes,
+// para as regras de dias seguidos) lida do banco, com as alterações sem salvar do modo seleção por cima. A situação
+// de cada dia é a mesma da Tabela (info): S.rec é trocado só durante o cálculo, que é síncrono, e volta logo depois.
+async function analysisPeople(inicio,fim){
+  const rows=await journeys(key(add(fromKey(inicio),-7)),fim),rec={};
+  for(const r of rows)(rec[r.funcionario_id]??={})[r.data]=({trabalho:'T',folga:'F',feriado:'H',folga_feriado:'C'})[r.situacao]||'';
+  for(const [k,v] of draft){const [id,ds]=k.split('|');if(v)(rec[id]??={})[ds]=v;else if(rec[id])delete rec[id][ds]}
+  const saved=S.rec,ini=fromKey(inicio),last=fromKey(fim);S.rec=rec;
+  try{
+    return ativos().map(e=>{
+      const dias={};
+      for(let d=ini;+d<=+last;d=add(d,1)){
+        const i=info(e,d),k=key(d),h=horarioNoDia(horarioEm(S.hours,e.id,k),d.getDay());
+        dias[k]={codigo:SHEET_CODE[i.c.split(' ')[0]]??'',auto:/\bauto\b/.test(i.c),horas:h.carga/60};
+      }
+      return{id:e.id,nome:e.name,name:e.name,matricula:e.matricula,gestor:e.gestor,setor:e.equipe,equipe:e.equipe,municipio:e.municipio,cargo:e.role,role:e.role,equipe_escala:e.equipe_escala||'',semJornada:!S.hours?.get(e.id)?.length,dias};
+    });
+  }finally{S.rec=saved}
+}
+const analysisPage=initAnalysisPage({carregar:analysisPeople,cicloDe:d=>cycleFor(d),toast,explain,download:downloadExtraction,onExport:t=>acesso.exportacao(t),stamp:extractStamp});
+$('#bAnalysis').onclick=()=>showPage('analysis');
 $('#bNewEmployee').onclick=()=>{resetForm();$('#employeeFormPanel').scrollIntoView({behavior:'smooth',block:'start'});$('#fN').focus({preventScroll:true})};
 $('#empSearch').addEventListener('input',renderEmployees);$('#empStatus').addEventListener('change',renderEmployees);
 $('#tM').onclick=()=>{mode='m';refresh()};$('#tT').onclick=()=>{mode='t';refresh()};$('#tW').onclick=()=>{mode='w';refresh()};
@@ -1263,7 +1288,7 @@ async function showSession(){
     if(user?.id!==current.id){S={emps:[],rec:{},versions:{},empVersions:{}};page='schedule'}
     user=current;role=p.perfil;$('#user').textContent=`${p.nome} · ${perfilLabel(p.perfil)}`;
     $('#main').hidden=false;$('#mainNav').hidden=false;$('#ovLogin').style.display='none';$('#loginError').textContent='';
-    $('#bReload').hidden=false;$('#bOut').hidden=false;$('#bEmployees').hidden=$('#bHours').hidden=soConsulta();$('#bSecurity').hidden=!canSeeSecurity(role);showPage(page);
+    $('#bReload').hidden=false;$('#bOut').hidden=false;$('#bEmployees').hidden=$('#bHours').hidden=soConsulta();$('#bSecurity').hidden=!canSeeSecurity(role);$('#bAnalysis').hidden=false;showPage(page);
     acesso.iniciar(current.id,{novoLogin:loginAgora});loginAgora=false;
     await refresh();
   }catch(e){if(loginAgora&&current){loginAgora=false;acesso.iniciar(current.id,{novoLogin:true})}user=null;role=null;S={emps:[],rec:{},versions:{},empVersions:{}};$('#ovDay').style.display='none';$('#main').hidden=true;$('#mainNav').hidden=true;$('#ovLogin').style.display='flex';$('#loginError').textContent=explain(e);setSync('Acesso indisponível',true)}
