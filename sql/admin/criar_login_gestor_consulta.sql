@@ -22,7 +22,7 @@
 -- - Não duplica nada: linha repetida conta uma vez, e um vínculo que já existe não é criado de novo.
 -- - Mostra quem já tinha o perfil ("Já vinculado") e quem não existe em Authentication ("Usuário não encontrado").
 -- - PROTEGE as contas com outro perfil (geral, administrador, gerente, gestor, diretoria, visualização, funcionário)
---   e o login de qualquer gestor: elas não são alteradas ("Protegido"). Para trocar uma conta da DIRETORIA para
+--   e o login de qualquer gestor que ainda não é gestor consulta: elas não são alteradas ("Protegido"). Para trocar uma conta da DIRETORIA para
 --   gestor consulta, mude converter_diretoria para true logo abaixo (ela passa a ver só os gestores da lista).
 -- - Conta BLOQUEADA (bloquear_desbloquear_usuarios.sql) não é reativada por aqui ("Bloqueado"). Conta com o acesso
 --   revogado (revogar_acessos.sql) volta a ter acesso ("Reativado").
@@ -71,7 +71,7 @@ select a.*,
     when a.usuario_id is null then 'Usuário não encontrado'
     when a.gestores_com_nome > 1 then 'Gestor com nome repetido: use o nome exato de listar_gestores.sql'
     when a.gestor_id is null then 'Gestor não encontrado: confira o nome em listar_gestores.sql'
-    when a.login_de_gestor then 'Protegido: é o login de um gestor'
+    when a.login_de_gestor and a.perfil_anterior is distinct from 'gestor_consulta' then 'Protegido: é o login de um gestor'
     when a.perfil_anterior = 'diretoria' and not (select converter_diretoria from opcoes) then 'Protegido'
     when coalesce(a.perfil_anterior, 'gestor_consulta') not in ('gestor_consulta', 'diretoria') then 'Protegido'
     when a.bloqueado then 'Bloqueado: não alterado (use bloquear_desbloquear_usuarios.sql)'

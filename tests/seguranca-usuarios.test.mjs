@@ -55,3 +55,17 @@ test('documentação lista os scripts', () => {
   const doc = read('docs/LOGINS_E_GRUPOS.md');
   for (const nome of [...MODELOS, ...LEITURA]) assert.ok(doc.includes(`sql/admin/${nome}.sql`), nome);
 });
+
+test('gestor consulta sem gestor: correção liga o login do gestor ao próprio gestor; alterar perfil já liga sozinho', () => {
+  const fix = read('sql/admin/corrigir_gestor_consulta_sem_gestor.sql');
+  assert.match(fix, /select s\.usuario_id, g\.id from sem_gestor s join public\.gestores g on g\.usuario_id = s\.usuario_id/);
+  assert.match(fix, /on conflict \(usuario_id, gestor_id\) do nothing/);
+  assert.match(fix, /'SCRIPT', 'admin:corrigir_gestor_consulta_sem_gestor'/);
+  assert.match(fix, /Falta escolher o gestor/);
+  assert.doesNotMatch(fix, /update public\.perfis|delete from/i);
+  const alt = read('sql/admin/alterar_perfil_usuario.sql');
+  assert.match(alt, /where a\.perfil_novo = 'gestor_consulta'\s+on conflict \(usuario_id, gestor_id\) do nothing;/);
+  // O lote não barra mais como "login de um gestor" a conta que já é gestor consulta.
+  assert.match(read('sql/admin/criar_login_gestor_consulta.sql'), /when a\.login_de_gestor and a\.perfil_anterior is distinct from 'gestor_consulta' then 'Protegido: é o login de um gestor'/);
+  assert.ok(read('docs/LOGINS_E_GRUPOS.md').includes('sql/admin/corrigir_gestor_consulta_sem_gestor.sql'));
+});

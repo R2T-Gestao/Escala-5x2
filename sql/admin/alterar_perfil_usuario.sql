@@ -14,6 +14,7 @@
 -- - Conta sem perfil ganha o perfil novo. Conta com acesso revogado volta a ter acesso, já no perfil novo.
 -- - Gestor precisa estar ligado a um gestor (vincular_login_gestor.sql) e gestor consulta precisa dos gestores que
 --   vê (criar_login_gestor_consulta.sql); sem isso o login entra, mas não vê funcionários. O resultado avisa.
+--   Exceção: o login de um gestor que vira gestor consulta é ligado sozinho ao próprio gestor.
 -- - As sessões abertas da conta alterada são encerradas (ela entra de novo já com o perfil novo).
 -- - Transação: se der qualquer erro, nada é gravado. Pode rodar de novo sem duplicar nada.
 -- - Auditoria: o gatilho grava a mudança em public.auditoria, e o script grava mais uma linha por conta alterada
@@ -56,6 +57,17 @@ select * from decisao where situacao in ('Perfil criado', 'Perfil alterado e ace
 insert into public.perfis (id, nome, perfil, ativo)
 select usuario_id, split_part(email, '@', 1), perfil_novo, true from aplicar
 on conflict (id) do update set perfil = excluded.perfil, ativo = true;
+
+-- Login de um gestor que vira gestor consulta: liga ao próprio gestor, para continuar vendo os funcionários dele
+-- (só para consulta). Sem isso o login entraria sem ver ninguém.
+do $$begin
+  if to_regclass('public.logins_consulta_gestor') is not null then
+    insert into public.logins_consulta_gestor (usuario_id, gestor_id)
+    select a.usuario_id, g.id from aplicar a join public.gestores g on g.usuario_id = a.usuario_id
+    where a.perfil_novo = 'gestor_consulta'
+    on conflict (usuario_id, gestor_id) do nothing;
+  end if;
+end $$;
 
 -- Encerra as sessões abertas (Supabase: auth.sessions). Se não houver permissão, o perfil já vale nas consultas.
 create temp table sessoes on commit drop as select null::uuid as usuario_id, null::text as aviso where false;
