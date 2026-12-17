@@ -1,5 +1,15 @@
 # Atualizações
 
+## 2026-12-17 — Correção: gestor consulta sem nenhum funcionário
+
+- Um login trocado para gestor consulta pelo `alterar_perfil_usuario.sql` ficava sem gestor ligado e não via nenhum funcionário. Isso acontecia principalmente com o login de um gestor.
+- Novo `sql/admin/corrigir_gestor_consulta_sem_gestor.sql` (não precisa preencher nada):
+  - liga o login de um gestor que virou gestor consulta ao próprio gestor;
+  - lista os outros e-mails que ainda precisam de um gestor (ligue com `criar_login_gestor_consulta.sql`);
+  - mostra todos os gestores consulta com quantos funcionários cada um vê.
+- O `alterar_perfil_usuario.sql` agora liga sozinho o login de um gestor ao próprio gestor quando ele vira gestor consulta.
+- O `criar_login_gestor_consulta.sql` não barra mais, como "login de um gestor", uma conta que já é gestor consulta.
+
 ## 2026-12-17 — Segurança (fase 1): scripts para gerenciar usuários
 
 - **Gestor consulta em lote** (`sql/admin/criar_login_gestor_consulta.sql`, revisto): liga vários e-mails de uma vez, cada um ao(s) gestor(es) que vê. Mostra a tabela E-mail, Gestor, Perfil anterior, Perfil atual e Situação (Atualizado, Já vinculado, Usuário não encontrado, Protegido...). Contas com outro perfil, o login de um gestor e contas bloqueadas não são alteradas.
