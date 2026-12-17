@@ -19,6 +19,10 @@ Este repositório é público. O site roda no GitHub Pages e os dados ficam no S
 - **Banco:** RLS ligado em todas as tabelas. As alterações passam por funções `security definer` com
   `search_path` vazio, que conferem o perfil (geral, administrador, gestor, gerente, funcionário) e o setor/gestor.
   Gatilhos no banco repetem as regras da escala (7 dias seguidos, domingos, DSR, férias), mesmo se o site for burlado.
+  O que cada perfil vê e faz está em `docs/MATRIZ_PERMISSOES.md`. O teste `tests/permissoes_perfis.sql` garante essa
+  matriz no banco de teste, e `sql/admin/validar_permissoes.sql` confere o banco de verdade.
+- **Auditoria:** toda gravação fica em `public.auditoria` (gatilhos), que o site não lê e ninguém altera nem apaga (042).
+- **Usuários:** perfis só mudam pelo SQL Editor (`sql/admin/`). Bloquear ou revogar tira o acesso aos dados na hora.
 - **Login:** não há cadastro público. No Supabase, *Authentication → Sign In / Providers*: **Allow new users to sign up**
   desligado. Conta sem perfil em `public.perfis` não vê nada.
 - **Site:** Content-Security-Policy em `index.html` (só scripts do próprio site e das bibliotecas conferidas por SRI,

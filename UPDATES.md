@@ -1,5 +1,17 @@
 # Atualizações
 
+## 2026-12-17 — Segurança (fase 2): revisão de permissões
+
+- Revisão completa das permissões do banco, com um teste novo (`tests/permissoes_perfis.sql`): cada perfil tenta todas as gravações do site pela API e também direto nas tabelas. **Resultado:**
+  - Diretoria, gerente, gestor consulta, conta sem perfil, conta bloqueada e quem não está logado não gravam nada.
+  - Ninguém grava direto nas tabelas nem troca o próprio perfil.
+  - Cada perfil lê só o seu escopo (o gestor consulta, só os funcionários dos gestores ligados ao e-mail).
+- Migração **042** (reforços, sem mudar o que o site faz):
+  - a auditoria não pode ser alterada nem apagada, nem pelo SQL Editor;
+  - tabelas e funções novas ficam fechadas por padrão;
+  - uma função auxiliar deixa de ser aberta para quem não está logado.
+- Novo `sql/admin/validar_permissoes.sql`, que confere o banco de verdade (RLS, privilégios, funções, auditoria, contas) e aponta o que precisa de atenção.
+- Documentação: `docs/MATRIZ_PERMISSOES.md` (o que cada perfil vê e faz, no site e no banco) e as configurações de segurança do painel do Supabase (cadastro público, senha, limites, CAPTCHA, sessões, MFA, backup), com o que é grátis e o que é do plano Pro.
 ## 2026-12-17 — Correção: gestor consulta sem nenhum funcionário
 
 - Um login trocado para gestor consulta pelo `alterar_perfil_usuario.sql` ficava sem gestor ligado e não via nenhum funcionário. Isso acontecia principalmente com o login de um gestor.

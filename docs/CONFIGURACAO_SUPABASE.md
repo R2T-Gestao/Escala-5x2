@@ -243,6 +243,37 @@ Cria no cadastro do funcionário a **equipe da escala** (coluna `equipe_escala`,
 
 Sem a 041, o filtro Equipe não aparece. Para desfazer: `sql/041_rollback.sql` (apaga a coluna e as equipes cadastradas).
 
+## Migração 042 — revisão de permissões (segurança, fase 2)
+
+A revisão não achou brecha: todas as tabelas têm RLS, ninguém grava direto nas tabelas, e as funções que gravam recusam diretoria, gerente, gestor consulta, conta sem perfil e conta bloqueada. A matriz completa está em `docs/MATRIZ_PERMISSOES.md`. A 042 só acrescenta reforços e não muda o que o site faz:
+- **Auditoria imutável:** `public.auditoria` não aceita alteração nem exclusão, nem pelo SQL Editor.
+- **Objetos novos fechados por padrão:** tabelas e funções criadas depois dela não ficam abertas para o site sem um GRANT explícito.
+- **Função auxiliar só para logados:** `normalizar_municipio` deixa de ser executável por quem não está logado.
+
+1. No **SQL Editor**, execute `sql/042_revisao_permissoes.sql` inteiro. Pode rodar de novo.
+2. Rode `sql/admin/validar_permissoes.sql`. Ele só lê e confere no banco de verdade: tabelas sem RLS, privilégios a mais, regras liberadas para todos, funções sem `search_path`, funções abertas para quem não está logado, a auditoria imutável, buckets públicos e contas (gestor ou gestor consulta sem gestor ligado, contas sem perfil, bloqueadas). Corrija o que vier **ATENÇÃO**.
+3. Rode `sql/admin/verificar_migracoes.sql`: a coluna `042_revisao_permissoes` fica `true`.
+
+Para desfazer: `sql/042_rollback.sql`. A auditoria volta a aceitar alteração pelo SQL Editor; o site continua sem acesso a ela.
+
+## Configurações de segurança no painel do Supabase
+
+Estas configurações ficam no painel, não no SQL. O login do site é por **e-mail e senha**.
+
+| Onde (painel do Supabase) | O que configurar | Plano |
+|---|---|---|
+| Authentication → Sign In / Providers | **Allow new users to sign up: desligado.** Contas só são criadas pelo administrador. Mesmo que alguém se cadastre, sem perfil não vê nada. | Grátis |
+| Authentication → Sign In / Providers → Email | Senha com no mínimo 10 caracteres, com letras, números e símbolos. | Grátis |
+| Authentication → Rate Limits | Limite de tentativas de login e de e-mails (recuperação de senha) por hora. Os padrões do Supabase já limitam; reduza se quiser. | Grátis |
+| Authentication → Attack Protection | **CAPTCHA** (hCaptcha ou Turnstile) contra robôs. Precisa de ajuste no site: não ligue antes disso. | Grátis |
+| Authentication → Attack Protection | **Leaked password protection:** recusa senhas que já vazaram na internet. | Pro |
+| Authentication → Sessions | **Time-box** (duração máxima, ex.: 8 horas) e **inactivity timeout** (ex.: 30 minutos). | Pro |
+| Authentication → Multi-Factor | MFA por aplicativo (TOTP), principalmente para o login geral. Precisa de ajuste no site; fica para uma próxima fase. | Grátis |
+| Project Settings → API Keys | A chave `service_role` / `sb_secret_...` nunca vai para o site nem para o repositório. Se vazar, gere outra (*Roll*). | Grátis |
+| Database → Backups | Confira se há backup diário. A recuperação de um ponto no tempo (PITR) é paga à parte. | Pro / adicional |
+
+O Supabase limita as tentativas de login por endereço IP, não por conta. Assim, alguém de fora não consegue bloquear a conta de um usuário legítimo errando a senha dele.
+
 ## Correção de erro `column "empresa_id" does not exist`
 
 Se os scripts 007–010 já foram aplicados, mas gravar uma jornada apresenta esse erro, execute **somente `sql/011_compatibilidade_banco_legado.sql`**, inteiro, no SQL Editor. Ele corrige funções para funcionar com ou sem a estrutura opcional de empresa/horários. Não adiciona colunas, não troca de banco e não regrava funcionários ou jornadas. Depois, atualize o site e repita a operação. Não é necessário reaplicar os scripts de criação de tabelas para resolver esse erro.
