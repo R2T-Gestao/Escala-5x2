@@ -12,8 +12,8 @@ test('tabela: sem coluna Jornada e com a linha Trabalhando por dia, contando só
   assert.doesNotMatch(app, /class="jr-col" title="Jornada diária/);
   assert.match(app, /<th scope="col" class="sx-col" rowspan="2">Sexo<\/th>'/);
   // tEmps = viewEmps(): os mesmos funcionários das linhas da tabela (filtros aplicados).
-  assert.match(app, /const tEmps=viewEmps\(\);/);
-  assert.match(app, /<tr class="count-row"><th scope="row" class="nm"[^>]*>Trabalhando<\/th><td class="sx-col"><\/td>'/);
+  assert.match(app, /const shownEmps=viewEmps\(\),withTeam=shownEmps\.some\(e=>equipeDe\(e\)\),tEmps=withTeam\?ordenarPorEquipe\(shownEmps\):shownEmps;/);
+  assert.match(app, /<tr class="count-row"><th scope="row" class="nm"[^>]*>Trabalhando<\/th>'\+\(withTeam\?'<td class="eq-col"><\/td>':''\)\+'<td class="sx-col"><\/td>'/);
   assert.match(app, /days\.map\(d=>\{const n=tEmps\.filter\(e=>W\(e\.id,d\)\)\.length,/);
   assert.match(app, /colspan="'\+\(days\.length\+3\)\+'"/);
   assert.match(app, /sheet\.style\.setProperty\('--sheet-head',band\.offsetHeight\+head\.offsetHeight\+'px'\)/);
