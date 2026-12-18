@@ -1,5 +1,23 @@
 # Atualizações
 
+## 2026-12-18 — Análise: peso por função divide (dupla = 1 equipe)
+
+- **Peso 2** agora divide a quantidade, em vez de multiplicar:
+  - quem trabalha em dupla tem a mesma jornada (entrada, almoço, saída e folgas), então cada funcionário vale 0,5 e **2 funcionários = 1 equipe** (unidade operacional);
+  - **peso 1** = cada funcionário é 1 unidade operacional.
+  - Fórmula: unidades operacionais = funcionários ÷ peso. Com funções misturadas, peso médio = funcionários ÷ unidades operacionais.
+- A regra vale para todos os cálculos, cards, gráficos e tabelas das duas visões, e para a planilha e a apresentação em HTML.
+- Exemplo: 30 funcionários em dupla, 44h × 42h:
+  - 15 equipes;
+  - 90 dias trabalhados por semana na 6x1 e 75 na 5x2;
+  - média de 12,86 e 10,71 equipes trabalhando por dia;
+  - déficit de 15 dias por semana;
+  - 3 equipes adicionais, ou seja, 6 funcionários.
+- Os **funcionários reais** ficam separados das **equipes**, num card próprio e em colunas próprias da tabela.
+- Os títulos mudam conforme a unidade. Exemplos: "Dias trabalhados pelas equipes por semana", "Média de equipes trabalhando por dia", "Equipes adicionais para preservar os dias", "Horas das equipes por semana".
+- Nenhum valor intermediário é arredondado. Só a quantidade final de equipes adicionais é arredondada para cima. Funcionários adicionais = equipes adicionais × funcionários por equipe.
+- Não precisa de migração. Os pesos já salvos no navegador continuam valendo, agora com a regra nova.
+
 ## 2026-12-18 — Página Análise: duas visões, gráficos novos, pesos salvos e apresentação em HTML
 
 - A página **Análise** agora tem duas abas:

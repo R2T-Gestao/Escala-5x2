@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=analise-visoes">
+<link rel="stylesheet" href="./css/style.css?v=analise-peso">
 </head>
 <body>
 <header>
@@ -287,12 +287,12 @@
       <div id="anGruposHoras" class="an-grupos-wrap"></div>
     </section>
     <details class="panel an-block an-detalhes"><summary>Detalhes do cálculo <span class="an-badge">comparativo, déficit e contratação, resumo e premissas</span></summary>
-      <h3>Comparativo 6x1 × 5x2: antes e depois da mudança</h3><p class="hours-hint">Tudo calculado pela quantidade de funcionários (ponderados, quando há peso por função). A jornada diária é a jornada semanal ÷ dias. A média por dia é estimada (dias trabalhados por semana ÷ 7), não é a quantidade de pessoas presentes em uma data.</p><div id="anComparativo"></div>
+      <h3>Comparativo 6x1 × 5x2: antes e depois da mudança</h3><p class="hours-hint">Tudo calculado pela quantidade de funcionários (em unidades operacionais, quando há peso 2: funcionários ÷ peso). A jornada diária é a jornada semanal ÷ dias. A média por dia é estimada (dias trabalhados por semana ÷ 7), não é a quantidade de pessoas presentes em uma data.</p><div id="anComparativo"></div>
       <h3>Déficit e contratação</h3><p class="hours-hint">Repor as horas e preservar os dias trabalhados são objetivos diferentes: não some os dois.</p><div id="anDeficit"></div>
       <h3>Resumo</h3><div id="anResumo" class="an-text"></div>
       <h3>Premissas e fórmulas</h3><div id="anPremissas" class="an-text"></div>
     </details>
-    <details class="panel an-pesos" id="anPesosBox"><summary>Peso por função <span id="anPesosBadge" class="an-badge"></span></summary><div class="an-pesos-body"><p class="hours-hint">Todas as funções começam com <b>peso 1</b> (conta normal). <b>Peso 2</b> = cada pessoa da função conta como 2 (para funções que sempre trabalham juntas: um déficit de 4h passa a valer 8h). O peso vale para <b>todos os resultados das duas visões</b>: cards, gráficos e tabelas. Clique em <b>Salvar pesos</b> para manter a escolha nos próximos acessos (fica salva neste navegador).</p><div class="an-pesos-tools"><button type="button" id="anPesos1">Todas peso 1</button><button type="button" id="anPesos2">Todas peso 2</button><button type="button" class="p" id="anPesosSalvar">Salvar pesos</button><span id="anPesosStatus" class="an-pesos-status" aria-live="polite"></span></div><div id="anPesos" class="an-pesos-grid"></div></div></details>
+    <details class="panel an-pesos" id="anPesosBox"><summary>Peso por função <span id="anPesosBadge" class="an-badge"></span></summary><div class="an-pesos-body"><p class="hours-hint">Todas as funções começam com <b>peso 1</b>: cada funcionário é 1 unidade operacional. <b>Peso 2</b> = os funcionários da função trabalham em dupla, com a mesma jornada (entrada, almoço, saída e folgas): cada um vale 0,5 e <b>2 funcionários = 1 equipe</b>. Fórmula: funcionários ÷ peso. O peso vale para <b>todos os resultados das duas visões</b>: cards, gráficos e tabelas. Clique em <b>Salvar pesos</b> para manter a escolha nos próximos acessos (fica salva neste navegador).</p><div class="an-pesos-tools"><button type="button" id="anPesos1">Todas peso 1</button><button type="button" id="anPesos2">Todas peso 2</button><button type="button" class="p" id="anPesosSalvar">Salvar pesos</button><span id="anPesosStatus" class="an-pesos-status" aria-live="polite"></span></div><div id="anPesos" class="an-pesos-grid"></div></div></details>
   </section>
 </main>
 
@@ -335,6 +335,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=analise-visoes"></script>
+<script type="module" src="./js/app.js?v=analise-peso"></script>
 </body>
 </html>
