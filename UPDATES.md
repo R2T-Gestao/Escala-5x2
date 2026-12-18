@@ -1,5 +1,29 @@
 # Atualizações
 
+## 2026-12-18 — Página Análise: foco nos resultados (cards e gráficos grandes)
+
+- A página **Análise** foi reorganizada para destacar os resultados dos cálculos. Os cálculos não mudaram.
+- Logo depois dos filtros, o bloco **Resultados: 6x1 × 5x2** mostra 8 cards grandes, nesta ordem:
+  - total de funcionários;
+  - dias trabalhados por semana na 6x1;
+  - dias trabalhados por semana na 5x2;
+  - horas por semana (6x1 e 5x2);
+  - horas por mês (6x1 e 5x2);
+  - déficit de horas por semana e por mês;
+  - perda de horas;
+  - pessoas para preservar os dias trabalhados.
+- Os gráficos dos resultados são grandes e têm o valor escrito em cada barra:
+  - dias trabalhados por semana, incluindo a 5x2 com as pessoas para preservar os dias;
+  - horas por semana;
+  - horas por mês;
+  - déficit e perda de horas, com a barra das horas da 6x1 dividida entre o que a 5x2 cobre e o déficit.
+- As cores são fixas: 6x1 laranja, 5x2 azul, déficit vermelho e 5x2 com adicionais verde, com legenda.
+- **Agrupar por** foi para o painel de filtros. Ele define os gráficos por grupo (déficit de horas e pessoas para preservar os dias, os 10 maiores) e a tabela por grupo.
+- O comparativo, o déficit e contratação, o resumo e as premissas ficam em **Detalhes do cálculo**, que começa fechado.
+- **Peso por função** foi para o fim da página, começa fechado e com todas as funções em peso 1.
+- Saiu o botão "Voltar para 44h × 42h". Os cenários de 42h e 40h continuam.
+- Não precisa de migração.
+
 ## 2026-12-18 — Escalas › Tabela: coluna Equipe, agrupamento por equipe e tabela mais larga
 
 - Nova coluna **Equipe** (equipe da escala, migração 041) entre **Colaborador** e **Sexo**. Ela aparece quando algum funcionário mostrado tem equipe, como o filtro Equipe e a extração do ciclo. Quem não tem equipe aparece como *Sem equipe*.

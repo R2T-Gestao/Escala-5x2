@@ -10,16 +10,34 @@ import { createMultiFilters } from './filtros-funcionarios.js?v=analise';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Barras horizontais com o nome à esquerda e o valor escrito no fim de cada barra (sem eixo: o valor está na barra).
-// itens: [{ rotulo, valor, texto, classe }]. Comprimento pelo valor absoluto.
-export function graficoBarras({ titulo, itens, W = 480, L = 52, R = 120, linha = 34 }) {
-  const H = Math.max(1, itens.length) * linha + 8, max = Math.max(0, ...itens.map(i => Math.abs(i.valor) || 0)) || 1, area = W - L - R;
-  let svg = '<svg class="an-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(titulo + ': ' + itens.map(i => i.rotulo + ' ' + i.texto).join(', ')) + '">';
+// itens: [{ rotulo, valor, texto, classe }]. Comprimento pelo valor absoluto. grande = barras e letras maiores
+// (gráficos dos resultados).
+export function graficoBarras({ titulo, itens, W = 480, L = 52, R = 120, linha = 34, barra = 20, grande = false }) {
+  const H = Math.max(1, itens.length) * linha + 8, max = Math.max(0, ...itens.map(i => Math.abs(i.valor) || 0)) || 1, area = W - L - R, ty = barra / 2 + (grande ? 5.5 : 4);
+  let svg = '<svg class="an-chart' + (grande ? ' an-chart-lg' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(titulo + ': ' + itens.map(i => i.rotulo + ' ' + i.texto).join(', ')) + '">';
   itens.forEach((it, i) => {
-    const yb = 4 + i * linha + (linha - 20) / 2, w = it.valor ? Math.max(3, (Math.abs(it.valor) / max) * area) : 0, r = Math.min(4, w / 2);
+    const yb = 4 + i * linha + (linha - barra) / 2, w = it.valor ? Math.max(3, (Math.abs(it.valor) / max) * area) : 0, r = Math.min(grande ? 6 : 4, w / 2);
     svg += '<g class="an-col"><title>' + esc(it.rotulo + ': ' + it.texto) + '</title><rect class="an-hit" x="0" y="' + (4 + i * linha) + '" width="' + W + '" height="' + linha + '"/>'
-      + '<text class="an-lab" x="' + (L - 8) + '" y="' + (yb + 14) + '" text-anchor="end">' + esc(it.rotulo) + '</text>'
-      + (w > 0 ? '<path class="an-bar ' + esc(it.classe) + '" d="M' + L + ',' + yb + 'H' + (L + w - r) + 'Q' + (L + w) + ',' + yb + ' ' + (L + w) + ',' + (yb + r) + 'V' + (yb + 20 - r) + 'Q' + (L + w) + ',' + (yb + 20) + ' ' + (L + w - r) + ',' + (yb + 20) + 'H' + L + 'Z"/>' : '')
-      + '<text class="an-val" x="' + (L + w + 8) + '" y="' + (yb + 14) + '">' + esc(it.texto) + '</text></g>';
+      + '<text class="an-lab" x="' + (L - 10) + '" y="' + (yb + ty) + '" text-anchor="end">' + esc(it.rotulo) + '</text>'
+      + (w > 0 ? '<path class="an-bar ' + esc(it.classe) + '" d="M' + L + ',' + yb + 'H' + (L + w - r) + 'Q' + (L + w) + ',' + yb + ' ' + (L + w) + ',' + (yb + r) + 'V' + (yb + barra - r) + 'Q' + (L + w) + ',' + (yb + barra) + ' ' + (L + w - r) + ',' + (yb + barra) + 'H' + L + 'Z"/>' : '')
+      + '<text class="an-val" x="' + (L + w + 10) + '" y="' + (yb + ty) + '">' + esc(it.texto) + '</text></g>';
+  });
+  return svg + '</svg>';
+}
+
+// Perda de horas: cada linha é uma barra das horas da 6x1 (100%) dividida em horas da 5x2 + déficit, com os valores
+// escritos (5x2 dentro da barra, déficit e % à direita). linhas: [{ rotulo, h6, h5, texto5, textoDeficit }].
+export function graficoPerda({ titulo, linhas, W = 560, L = 84, R = 150, linha = 66, barra = 40 }) {
+  const H = Math.max(1, linhas.length) * linha + 8, area = W - L - R;
+  let svg = '<svg class="an-chart an-chart-lg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(titulo + ': ' + linhas.map(l => l.rotulo + ' ' + l.texto5 + ' na 5x2, ' + l.textoDeficit).join('; ')) + '">';
+  linhas.forEach((l, i) => {
+    const yb = 4 + i * linha + (linha - barra) / 2, cheio = Math.max(l.h6, l.h5) || 1, w5 = Math.max(0, (Math.min(l.h5, l.h6) / cheio) * area), wd = l.h6 > l.h5 ? area - w5 : 0;
+    svg += '<g class="an-col"><title>' + esc(l.rotulo + ': 5x2 ' + l.texto5 + ' · ' + l.textoDeficit) + '</title><rect class="an-hit" x="0" y="' + (4 + i * linha) + '" width="' + W + '" height="' + linha + '"/>'
+      + '<text class="an-lab" x="' + (L - 10) + '" y="' + (yb + barra / 2 + 5.5) + '" text-anchor="end">' + esc(l.rotulo) + '</text>'
+      + (w5 > 0 ? '<rect class="an-bar s5" x="' + L + '" y="' + yb + '" width="' + w5 + '" height="' + barra + '" rx="6"/>' : '')
+      + (wd > 0 ? '<rect class="an-bar def" x="' + (L + w5) + '" y="' + yb + '" width="' + wd + '" height="' + barra + '" rx="3"/>' : '')
+      + (w5 > 90 ? '<text class="an-in" x="' + (L + 12) + '" y="' + (yb + barra / 2 + 5.5) + '">5x2 ' + esc(l.texto5) + '</text>' : '')
+      + '<text class="an-val an-val-def" x="' + (L + area + 10) + '" y="' + (yb + barra / 2 + 5.5) + '">' + esc(l.textoDeficit) + '</text></g>';
   });
   return svg + '</svg>';
 }
@@ -101,45 +119,65 @@ export function initAnalysisPage({ carregar, toast, explain, download, onExport,
     }).join('') : '<p class="an-vazio">Nenhum funcionário nos filtros escolhidos.</p>';
   }
 
-  function card(rotulo, valor, nota = '', classe = '') {
-    return '<div class="an-card ' + classe + '"><span class="an-card-t">' + esc(rotulo) + '</span><strong>' + esc(valor) + '</strong>' + (nota ? '<em>' + esc(nota) + '</em>' : '') + '</div>';
+  // Card dos resultados: rótulo, valor grande e nota. pares = [[rótulo, valor, classe]] mostra 2 valores lado a lado
+  // (6x1 e 5x2, ou semana e mês) no lugar de um só.
+  function card(rotulo, valor, nota = '', classe = '', pares = null) {
+    const corpo = pares ? '<div class="an-pair">' + pares.map(([r, v, c]) => '<div class="' + (c || '') + '"><small>' + esc(r) + '</small><b>' + esc(v) + '</b></div>').join('') + '</div>' : '<strong>' + esc(valor) + '</strong>';
+    return '<div class="an-card ' + classe + '"><span class="an-card-t">' + esc(rotulo) + '</span>' + corpo + (nota ? '<em>' + esc(nota) + '</em>' : '') + '</div>';
   }
 
   function desenhar() {
-    const t = dados.total, u = t.unidade, s = u.tamanho, vazio = !t.n, emEq = s > 1 ? ' · em equipes (' + u.tipo + ')' : '';
-    const dDias = linhasComparativo(t).find(l => l.indicador.startsWith('Dias trabalhados por semana'));
-    const soma = t.somaGrupos, somaDif = dados.grupos.length > 1 && soma.equipesHoras !== t.equipesHoras;
+    const t = dados.total, u = t.unidade, s = u.tamanho, vazio = !t.n, eqT = s > 1 ? ' (em ' + u.varios + ')' : '';
+    const soma = t.somaGrupos, rot = DIMENSOES[dimensao], somaDif = dados.grupos.length > 1 && soma.equipesDiarias !== t.equipesDiarias;
+    // Dias trabalhados na 5x2 com as pessoas adicionais para preservar os dias (cada uma trabalha 5 dias).
+    const diasApos = (t.s5.diariasSemana + t.pessoasDiarias * DIAS.s5) / s;
+    // Ponto X: os indicadores pedidos, nesta ordem.
     $('#anCards').innerHTML = [
-      card('Total de funcionários', qtd(t.n), vazio ? 'nenhum funcionário nos filtros' : s > 1 ? '= ' + qtdEquipes(t.equipes) + ' de ' + s + ' pessoas' : 'únicos nos filtros escolhidos', vazio ? 'aviso' : ''),
-      card('Dias trabalhados por semana', qtd(t.s6.diasSemanaU) + ' → ' + qtd(t.s5.diasSemanaU), '6x1 → 5x2 · ' + comSinal(dDias.diferenca, qtd) + ' (' + comSinal(t.diariasVariacaoPct, v => pct(v, 1)) + ')' + emEq),
-      card('Dias trabalhados por mês', qtd(t.s6.diasMesU) + ' → ' + qtd(t.s5.diasMesU), '6x1 → 5x2 · estimativa com 52 ÷ 12 semanas' + emEq),
-      card('Comparativo', num(t.s6.mediaDiaU, 2) + ' → ' + num(t.s5.mediaDiaU, 2), u.varios + ' trabalhando por dia, em média · 6x1 → 5x2 (estimativa)'),
-      card(u.Varios + ' por dia, em média', vazio ? '0' : '−' + num(t.mediaDiaDeficitU, 2), 'déficit por dia na 5x2 · ' + (t.deficitDia > 0 ? horasTexto(t.deficitDia) + ' de trabalho a menos por dia' : 'sem déficit de horas'), t.mediaDiaDeficitU > 0 ? 'perda' : ''),
-      card(u.Varios + ' adicionais estimadas', qtd(t.equipesHoras), (t.equipesHoras ? 'para repor ' + horasTexto(t.deficitPonderadoSemana) + (t.comPeso ? ' ponderadas' : '') + ' por semana (FTE ' + num(t.fte, 2) + ')' + (s > 1 ? ' · ' + qtd(t.pessoasHoras) + ' pessoas' : '') : 'sem déficit de horas')
-        + (t.comPeso ? ' · peso médio ' + num(t.pesoFator, 2) + '×' : '') + ' · para preservar os dias: ' + qtd(t.equipesDiarias) + (somaDif ? ' · somando cada ' + DIMENSOES[dimensao].toLowerCase() + ': ' + qtd(soma.equipesHoras) : ''), t.equipesHoras > 0 ? 'aviso' : 'ok'),
+      card('Total de funcionários', qtd(t.n), vazio ? 'nenhum funcionário nos filtros' : s > 1 ? '= ' + qtdEquipes(t.equipes) + ' de ' + s + ' pessoas' : 'únicos nos filtros escolhidos', 'total' + (vazio ? ' aviso' : '')),
+      card('Dias trabalhados por semana · 6x1', qtd(t.s6.diasSemanaU), qtd(t.n) + ' funcionário(s) × ' + DIAS.s6 + ' dias' + (s > 1 ? ' ÷ ' + s : '') + eqT, 's6'),
+      card('Dias trabalhados por semana · 5x2', qtd(t.s5.diasSemanaU), qtd(t.n) + ' funcionário(s) × ' + DIAS.s5 + ' dias' + (s > 1 ? ' ÷ ' + s : '') + ' · ' + comSinal(t.s5.diasSemanaU - t.s6.diasSemanaU, qtd) + ' (' + comSinal(t.diariasVariacaoPct, v => pct(v, 1)) + ')', 's5'),
+      card('Horas por semana', '', 'jornada semanal ' + horasTexto(t.s6.jornadaSemanal) + ' × ' + horasTexto(t.s5.jornadaSemanal), 'par', [['6x1', horasTexto(t.s6.horasSemana), 's6'], ['5x2', horasTexto(t.s5.horasSemana), 's5']]),
+      card('Horas por mês', '', 'estimativa: horas por semana × 52 ÷ 12', 'par', [['6x1', horasTexto(t.s6.horasMes), 's6'], ['5x2', horasTexto(t.s5.horasMes), 's5']]),
+      card('Déficit de horas', '', t.deficitSemana > 0 ? 'horas 6x1 − horas 5x2 · ' + horasTexto(t.deficitDia) + ' por dia, em média' : t.aumento ? 'a 5x2 tem mais horas que a 6x1' : 'sem déficit de horas',
+        'par perda', [['por semana', horasTexto(t.deficitSemana), 'def'], ['por mês', horasTexto(t.deficitMes), 'def']]),
+      card('Perda de horas', pct(t.perdaPct, 2), t.deficitSemana > 0 ? 'déficit ÷ horas da 6x1 (' + horasTexto(t.deficitSemana) + ' de ' + horasTexto(t.s6.horasSemana) + ' por semana)' : 'sem perda de horas', t.deficitSemana > 0 ? 'perda' : 'ok'),
+      card(u.Varios + ' para preservar os dias trabalhados', vazio ? '0' : qtd(t.equipesDiarias),
+        (t.equipesDiarias ? (s > 1 ? qtd(t.pessoasDiarias) + ' pessoas · ' : '') + 'voltam a ' + qtd(diasApos) + ' dias trabalhados por semana (6x1: ' + qtd(t.s6.diasSemanaU) + ')' : 'sem dias trabalhados a menos')
+        + (t.comPeso ? ' · peso médio ' + num(t.pesoFator, 2) + '×' : '') + (somaDif ? ' · somando cada ' + rot.toLowerCase() + ': ' + qtd(soma.equipesDiarias) : ''), t.equipesDiarias > 0 ? 'pres' : 'ok'),
     ].join('');
 
     $('#anComparativo').innerHTML = tabela(['Indicador', '6x1 (antes)', '5x2 (depois)', 'Diferença (5x2 − 6x1)', 'Variação'],
       linhasComparativo(t).map(l => [l.indicador, formatar(l.v6, l.tipo), formatar(l.v5, l.tipo), l.dif ? comSinal(l.diferenca, v => formatar(v, l.tipo)) : '', l.dif ? comSinal(l.variacao, v => pct(v, 1)) : '']), 'an-num');
     $('#anDeficit').innerHTML = tabela(['Indicador', 'Valor', 'Como é calculado'], vazio ? [] : linhasDeficit(t), 'an-deficit');
 
-    const fig = (titulo, nota, itens, opts = {}) => '<figure class="an-fig"><figcaption><strong>' + esc(titulo) + '</strong><span>' + esc(nota) + '</span></figcaption>' + graficoBarras({ titulo, itens, ...opts }) + '</figure>';
+    // Gráficos grandes dos resultados, com o valor escrito em cada barra.
+    const fig = (titulo, nota, svg, cls = '') => '<figure class="an-fig' + cls + '"><figcaption><strong>' + esc(titulo) + '</strong><span>' + esc(nota) + '</span></figcaption>' + svg + '</figure>';
+    const barras = (titulo, itens, opts = {}) => graficoBarras({ titulo, itens, W: 560, L: 150, R: 130, linha: 58, barra: 36, grande: true, ...opts });
     const par = (v6, v5, fmt) => [{ rotulo: '6x1', valor: v6, texto: fmt(v6), classe: 's6' }, { rotulo: '5x2', valor: v5, texto: fmt(v5), classe: 's5' }];
-    const d2 = v => num(v, 2);
-    const g = dados.grupos, rot = DIMENSOES[dimensao];
-    const topGrupos = g.filter(x => x.deficitSemana > 0).slice().sort((a, b) => b.deficitSemana - a.deficitSemana);
+    const g = dados.grupos;
     $('#anGraficos').innerHTML = vazio ? '<p class="an-vazio">Nenhum funcionário nos filtros escolhidos.</p>'
-      : fig('Dias trabalhados por semana' + (s > 1 ? ' (equipes)' : ''), 'funcionários × dias' + (s > 1 ? ' ÷ ' + s : '') + ' · diferença ' + comSinal(dDias.diferenca, qtd), par(t.s6.diasSemanaU, t.s5.diasSemanaU, qtd))
-      + fig(u.Varios + ' trabalhando por dia, em média', 'dias trabalhados por semana ÷ 7 (estimativa) · déficit de ' + d2(t.mediaDiaDeficitU) + ' por dia', par(t.s6.mediaDiaU, t.s5.mediaDiaU, d2))
-      + fig('Jornada diária por funcionário', 'jornada semanal ÷ dias: ' + horasTexto(t.s6.jornadaSemanal) + ' ÷ 6 e ' + horasTexto(t.s5.jornadaSemanal) + ' ÷ 5 · ' + comSinal(t.jornadaDiaDiferenca, horasTexto) + ' por dia', par(t.s6.jornadaDia, t.s5.jornadaDia, horasTexto))
-      + fig('Horas trabalhadas por semana', 'déficit de ' + horasTexto(t.deficitSemana) + ' (' + pct(t.perdaPct) + ')' + (t.comPeso ? ', ponderado ' + horasTexto(t.deficitPonderadoSemana) : '') + ' · após contratar ' + qtdUnidade(t.equipesHoras, u) + ': ' + comSinal(t.saldoSemana, horasTexto) + ' vs. 6x1',
-        [...par(t.s6.horasSemana, t.s5.horasSemana, horasTexto).map((x, i) => i ? { ...x, rotulo: '5x2 sem contratar' } : x),
-          { rotulo: '5x2 após contratar', valor: t.horasApos, texto: horasTexto(t.horasApos), classe: 'apos' }], { L: 140, R: 90 })
-      + fig('Horas trabalhadas por mês (estimativa)', 'horas por semana × 52 ÷ 12 · déficit de ' + horasTexto(t.deficitMes) + ' por mês', par(t.s6.horasMes, t.s5.horasMes, horasTexto))
-      + (g.length > 1 && topGrupos.length ? fig('Déficit de horas por semana, por ' + rot.toLowerCase(), topGrupos.length > 8 ? 'os 8 maiores de ' + topGrupos.length + ' · a tabela abaixo mostra todos' : 'horas 6x1 − horas 5x2 de cada ' + rot.toLowerCase(),
-        topGrupos.slice(0, 8).map(x => ({ rotulo: x.grupo.length > 26 ? x.grupo.slice(0, 25) + '…' : x.grupo, valor: x.deficitSemana, texto: horasTexto(x.deficitSemana) + ' · ' + qtd(x.n) + ' func.', classe: 'perda' })), { L: 190, R: 130 }) : '');
+      : fig('Dias trabalhados por semana' + eqT, '6x1 × 5x2 e a 5x2 com ' + qtdUnidade(t.equipesDiarias, u) + ' para preservar os dias trabalhados',
+        barras('Dias trabalhados por semana', [...par(t.s6.diasSemanaU, t.s5.diasSemanaU, qtd),
+          ...(t.equipesDiarias ? [{ rotulo: '5x2 + ' + qtd(t.equipesDiarias) + (s > 1 ? ' equipe(s)' : ' pessoa(s)'), valor: diasApos, texto: qtd(diasApos), classe: 'apos' }] : [])]))
+      + fig('Horas por semana', 'déficit de ' + horasTexto(t.deficitSemana) + ' por semana (' + pct(t.perdaPct) + ')', barras('Horas por semana', par(t.s6.horasSemana, t.s5.horasSemana, horasTexto)))
+      + fig('Horas por mês (estimativa)', 'déficit de ' + horasTexto(t.deficitMes) + ' por mês · horas por semana × 52 ÷ 12', barras('Horas por mês', par(t.s6.horasMes, t.s5.horasMes, horasTexto)))
+      + fig('Déficit e perda de horas', 'a barra inteira são as horas da 6x1: a parte azul é o que a 5x2 cobre, a vermelha é o déficit',
+        graficoPerda({ titulo: 'Déficit e perda de horas', linhas: [
+          { rotulo: 'Semana', h6: t.s6.horasSemana, h5: t.s5.horasSemana, texto5: horasTexto(t.s5.horasSemana), textoDeficit: t.deficitSemana > 0 ? '−' + horasTexto(t.deficitSemana) + ' (' + pct(t.perdaPct, 1) + ')' : 'sem déficit' },
+          { rotulo: 'Mês', h6: t.s6.horasMes, h5: t.s5.horasMes, texto5: horasTexto(t.s5.horasMes), textoDeficit: t.deficitMes > 0 ? '−' + horasTexto(t.deficitMes) + ' (' + pct(t.perdaPct, 1) + ')' : 'sem déficit' }] }));
 
-    $('#anGrupoTitulo').textContent = 'Consolidado por ' + rot.toLowerCase();
+    // Por grupo (Agrupar por): déficit de horas e pessoas para preservar os dias de cada grupo (os 10 maiores).
+    const curto = x => (x.length > 24 ? x.slice(0, 23) + '…' : x);
+    const top = (k, n = 10) => g.filter(x => x[k] > 0).slice().sort((a, b) => b[k] - a[k] || b.n - a.n).slice(0, n);
+    const tDef = top('deficitSemana'), tPres = top('equipesDiarias');
+    const maisDe = (lista, k) => (g.filter(x => x[k] > 0).length > lista.length ? ' · os ' + lista.length + ' maiores de ' + g.filter(x => x[k] > 0).length + '; a tabela mostra todos' : '');
+    $('#anGrupoGraficos').innerHTML = vazio || g.length < 2 ? ''
+      : (tDef.length ? fig('Déficit de horas por semana, por ' + rot.toLowerCase(), 'horas 6x1 − horas 5x2 de cada ' + rot.toLowerCase() + maisDe(tDef, 'deficitSemana'),
+        barras('Déficit de horas por semana, por ' + rot.toLowerCase(), tDef.map(x => ({ rotulo: curto(x.grupo), valor: x.deficitSemana, texto: horasTexto(x.deficitSemana) + ' · ' + pct(x.perdaPct, 1), classe: 'def' })), { L: 200, R: 140, linha: 44, barra: 26 })) : '')
+      + (tPres.length ? fig(u.Varios + ' para preservar os dias, por ' + rot.toLowerCase(), 'cada ' + rot.toLowerCase() + ' arredondado para cima' + maisDe(tPres, 'equipesDiarias'),
+        barras(u.Varios + ' para preservar os dias, por ' + rot.toLowerCase(), tPres.map(x => ({ rotulo: curto(x.grupo), valor: x.equipesDiarias, texto: qtd(x.equipesDiarias) + ' · ' + qtd(x.n) + ' func.', classe: 'apos' })), { L: 200, R: 140, linha: 44, barra: 26 })) : '');
+
+    $('#anGrupoTitulo').textContent = 'Por ' + rot.toLowerCase();
     const totalLinha = linhaGrupo(t, t.comPeso), rodape = [totalLinha];
     if (g.length > 1) {
       const somaLinha = totalLinha.map(() => '');
@@ -278,7 +316,6 @@ export function initAnalysisPage({ carregar, toast, explain, download, onExport,
   });
   $('#anPesos1').onclick = () => { pesos = {}; if (carregado) calcular(); };
   $('#anPesos2').onclick = () => { for (const f of funcoesComPeso(funcionariosUnicos(filtros.apply(pessoas)))) pesos[f.funcao] = 2; if (carregado) calcular(); };
-  $('#anPadrao').onclick = () => { padrao(); if (carregado) calcular(); };
   $('#anExport').onclick = exportar;
 
   return {
