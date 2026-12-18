@@ -9,6 +9,47 @@
 - Cada dia tem uma largura mínima de leitura. Se os dias não couberem, a grade rola para o lado dentro da caixa, com **Colaborador** e **Equipe** presos à esquerda. O cabeçalho continua preso no topo da caixa. Sem rolagem, nada muda: o cabeçalho fica preso abaixo do menu ao rolar a página.
 - Não precisa de migração. Para definir as equipes, use `sql/admin/definir_equipe_escala.sql`.
 
+## 2026-12-17 — Página Análise: regras do modelo de dimensionamento, cálculo por equipe e peso por função
+
+- A página **Análise** passa a seguir as regras do modelo de dimensionamento 6x1 → 5x2 (Calculadora e Painel). Continua usando só a **quantidade de funcionários únicos** dos filtros, sem ler a escala.
+- Premissas na página:
+  - **cálculo por equipe**: individual (1 pessoa), dupla (2) ou trio (3). Com 2 ou 3, dias trabalhados, média por dia e adicionais aparecem em **equipes** (ex.: "1 equipe", não "1 funcionário");
+  - **jornada semanal** da 6x1 (padrão 44h) e da 5x2 (padrão 42h), com botões para os cenários 42h (transição) e 40h (final);
+  - mês = 52 ÷ 12 semanas.
+- Cards: só os 6 pedidos.
+  - Total de funcionários.
+  - Dias trabalhados por semana e por mês (6x1 → 5x2).
+  - Comparativo: média trabalhando por dia, ex.: 6,86 → 5,71.
+  - Pessoas (ou equipes) por dia, em média: o déficit por dia.
+  - Pessoas (ou equipes) adicionais estimadas.
+- Comparativo antes e depois, com a diferença: dias trabalhados, jornada semanal (44h → 42h, −2h), jornada diária (7h20 → 8h24, +1h04), média por dia e horas por semana, mês e dia.
+- **Peso por função** (como o "peso por equipe" do modelo):
+  - cada função das pessoas dos filtros aparece com "Peso 1 · normal" ou "Peso 2 · duplica", além dos botões "Todas peso 1" e "Todas peso 2";
+  - peso 2 duplica o déficit das pessoas daquela função (ex.: 4h passam a valer 8h);
+  - peso médio = soma dos pesos ÷ funcionários; déficit ponderado = déficit real × peso médio; FTE = déficit ponderado ÷ jornada nova;
+  - o peso também entra nos adicionais para preservar os dias trabalhados; o quadro e as horas reais não mudam;
+  - cada gestor usa o peso médio das suas pessoas;
+  - os pesos ficam só na tela até recarregar a página (nada é gravado);
+  - na planilha, a aba **Pesos** alimenta o peso médio por fórmula.
+- Novo bloco **Déficit e contratação**:
+  - déficit de horas por semana, mês e dia, perda %, peso médio e déficit ponderado;
+  - FTE = déficit ÷ jornada nova;
+  - adicionais para repor as horas = teto(FTE ÷ tamanho da equipe);
+  - quadro e capacidade após contratar;
+  - adicionais para preservar os dias trabalhados (outro objetivo, não somar).
+- Gráficos:
+  - dias trabalhados por semana;
+  - média por dia;
+  - jornada diária;
+  - horas por semana (6x1, 5x2 sem contratar e 5x2 após contratar);
+  - horas por mês;
+  - déficit de horas por gestor.
+- Consolidado por gestor (ou cidade, função, setor, equipe):
+  - o total geral é calculado com a quantidade total;
+  - a linha "Soma das linhas" soma os arredondamentos de cada grupo (regra do Painel do modelo).
+- Planilha com fórmulas, em 6 abas: Comparativo, Déficit e contratação, Por gestor, Pesos, Funcionários e Premissas.
+- O HTML do modelo de referência fica fora do repositório (.gitignore), porque contém a base real de colaboradores.
+
 ## 2026-12-17 — Página Análise refeita: capacidade 6x1 × 5x2 pela quantidade de funcionários
 
 - A página **Análise** agora é uma simulação matemática: usa só a **quantidade de funcionários únicos** dos filtros. Não lê mais os dias, as folgas, as férias nem os feriados lançados na escala.

@@ -129,3 +129,5 @@ static/
 *.xlsx
 *.xls
 *.csv
+# Modelo de dimensionamento 6x1 → 5x2 (HTML com a base real de colaboradores)
+dimensionamento_*.html
