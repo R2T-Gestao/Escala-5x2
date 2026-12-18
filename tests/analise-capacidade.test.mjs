@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { calcularCapacidade, consolidar, funcionariosUnicos, linhasComparativo, linhasDeficit, resumo, paraHoras, normalizarPremissas, unidade, teto, pesoMedio, pesoDe, funcaoDe, funcoesComPeso,
+import { calcularCapacidade, consolidar, unidadesOperacionais, funcionariosUnicos, linhasComparativo, linhasDeficit, resumo, paraHoras, normalizarPremissas, unidade, teto, pesoMedio, pesoDe, funcaoDe, funcoesComPeso,
   horasTexto, num, pct, qtd, comSinal, formatar, PREMISSAS_PADRAO, SEMANAS_MES, CENARIOS_5X2, TAMANHOS } from '../js/analise-capacidade.js';
 import { graficoBarras, graficoPerda, graficoColunas, graficoGrupos, linhaGrupo, cabGrupos } from '../js/analise-page.js';
 import { quebrar, escalaEixo } from '../js/analise-graficos.js';
@@ -106,7 +106,7 @@ test('funcionários únicos e consolidado por gestor: total geral pela quantidad
 test('tabelas: comparativo antes/depois com diferença, déficit e linha do consolidado nas unidades certas', () => {
   const r = calcularCapacidade(8, prem(44, 42));
   const l = Object.fromEntries(linhasComparativo(r).map(x => [x.indicador, x]));
-  for (const nome of ['Funcionários', 'Dias trabalhados por funcionário na semana', 'Jornada semanal por funcionário', 'Jornada diária por funcionário (jornada semanal ÷ dias)',
+  for (const nome of ['Funcionários reais', 'Dias trabalhados por funcionário na semana', 'Jornada semanal por funcionário', 'Jornada diária por funcionário (jornada semanal ÷ dias)',
     'Dias trabalhados por semana', 'Dias trabalhados por mês (estimativa)', 'Pessoas trabalhando por dia, em média (estimativa)', 'Horas trabalhadas por semana', 'Horas trabalhadas por mês (estimativa)']) assert.ok(l[nome], nome);
   const jd = l['Jornada diária por funcionário (jornada semanal ÷ dias)'];
   assert.deepEqual([formatar(jd.v6, jd.tipo), formatar(jd.v5, jd.tipo), comSinal(jd.diferenca, v => formatar(v, 'h'))], ['7h20', '8h24', '+1h04']);
@@ -115,7 +115,7 @@ test('tabelas: comparativo antes/depois com diferença, déficit e linha do cons
   assert.deepEqual([def['Déficit de horas por semana'], def['FTE de reposição'], def['Pessoas adicionais para repor as horas'], def['Pessoas adicionais para preservar os dias trabalhados']], ['16h00', '0,38', '1', '2']);
   const eq = calcularCapacidade(46, prem(44, 40, 2));
   assert.ok(linhasComparativo(eq).some(x => x.indicador === 'Dias trabalhados por semana (em equipes)' && x.v6 === 138));
-  assert.ok(linhasDeficit(eq).some(x => x[0] === 'Equipes adicionais para repor as horas' && x[1] === '3 (6 pessoas)'));
+  assert.ok(linhasDeficit(eq).some(x => x[0] === 'Equipes adicionais para repor as horas' && x[1] === '3 (6 funcionários)'));
   const g = consolidar(Array.from({ length: 8 }, (_, i) => ({ id: 'x' + i, gestor: 'Gestor A' })), 'gestor', prem(44, 42)).total;
   for (const v of ['dias', 'horas']) assert.equal(cabGrupos(v, g.unidade).length + 1, linhaGrupo(v, g).length, v);
   assert.deepEqual(linhaGrupo('dias', g), ['Total geral', '8', '48', '40', '8', '6,86', '5,71', '1,14', '2']);
@@ -126,38 +126,50 @@ test('tabelas: comparativo antes/depois com diferença, déficit e linha do cons
   assert.ok(cabGrupos('dias', eq.unidade).includes('Equipes p/ preservar os dias'));
 });
 
-test('peso por função: peso 2 = a pessoa conta como 2 em TODOS os resultados (dias, médias, horas, déficit, reposição)', () => {
-  // Regra do modelo: déficit de 4 h com peso 2 passa a valer 8 h.
+test('peso por função: peso 2 divide (dupla com a mesma jornada = 1 unidade operacional) em TODOS os resultados', () => {
+  // Exemplo da regra: 30 funcionários em dupla (peso 2), 44h × 42h, individual.
+  const dupla = Array.from({ length: 30 }, (_, i) => ({ id: 'd' + i, gestor: 'Gestor A', cargo: 'Função Dupla' }));
+  const x = consolidar(dupla, 'gestor', prem(44, 42), { 'Função Dupla': 2 }).total;
+  assert.deepEqual([x.n, x.unidades, x.equipes, x.pesoFator, x.unidade.Varios], [30, 15, 15, 2, 'Equipes']);
+  assert.deepEqual([x.s6.diasSemanaU, x.s5.diasSemanaU, num(x.s6.mediaDiaU, 2), num(x.s5.mediaDiaU, 2), x.diariasMenosSemanaU], [90, 75, '12,86', '10,71', 15]);
+  assert.deepEqual([x.equipesDiarias, x.pessoasDiarias], [3, 6]);   // teto(15 ÷ 5) = 3 equipes = 6 funcionários
+  assert.deepEqual([x.s6.horasSemana, x.s5.horasSemana, x.deficitSemana, x.deficitRealSemana, x.equipesHoras, x.pessoasHoras], [660, 630, 30, 60, 1, 2]);
+  // Um funcionário com peso 2 vale 0,5.
   const um = calcularCapacidade(1, prem(44, 40), 2);
-  assert.deepEqual([um.n, um.nPonderado, um.deficitSemana, um.deficitRealSemana, um.deficitPonderadoSemana, num(um.fte, 2), um.equipesHoras], [1, 2, 8, 4, 8, '0,20', 1]);
-  // 10 pessoas, 4 numa função com peso 2: peso médio 1,4 = 14 funcionários ponderados.
+  assert.deepEqual([um.n, um.unidades, um.deficitSemana, um.deficitRealSemana, num(um.fte, 2), um.equipesHoras, um.pessoasHoras], [1, 0.5, 2, 4, '0,05', 1, 2]);
+  // 10 pessoas, 4 numa função com peso 2: 6 + 4 × 0,5 = 8 unidades; peso médio = 10 ÷ 8 = 1,25.
   const ps = Array.from({ length: 10 }, (_, i) => ({ id: 'p' + i, gestor: i < 5 ? 'Gestor A' : 'Gestor B', cargo: i < 4 ? 'Função Dupla' : 'Função Solo' }));
   const pesos = { 'Função Dupla': 2 };
-  assert.equal(pesoMedio(ps, pesos), 1.4);
+  assert.deepEqual([unidadesOperacionais(ps, pesos), pesoMedio(ps, pesos), pesoMedio(ps, {})], [8, 1.25, 1]);
   const c = consolidar(ps, 'gestor', prem(44, 40), pesos), t = c.total;
-  assert.deepEqual([t.pesoFator, t.comPeso, t.n, t.nPonderado, t.equipes], [1.4, true, 10, 14, 10]);   // o quadro real não muda
-  // Dias, médias e horas com os 14 ponderados.
-  assert.deepEqual([t.s6.diasSemanaU, t.s5.diasSemanaU, t.diariasMenosSemanaU, num(t.s6.mediaDiaU, 2), num(t.s5.mediaDiaU, 2)], [84, 70, 14, '12,00', '10,00']);
-  assert.deepEqual([t.s6.horasSemana, t.s5.horasSemana, t.deficitSemana, t.deficitRealSemana, num(t.deficitMes, 2), pct(t.perdaPct, 2)], [616, 560, 56, 40, '242,67', '9,09%']);
-  assert.deepEqual([num(t.fte, 2), t.equipesHoras, t.equipesDiarias, t.diasAposU, t.horasApos, t.quadroApos], ['1,40', 2, 3, 85, 640, 12]);
-  // Cada gestor usa o peso médio das suas pessoas: A tem 4 de 5 com peso 2 (1,8 = 9 ponderados), B nenhum (1).
-  assert.deepEqual(c.grupos.map(g => [g.grupo, g.pesoFator, g.nPonderado, g.deficitSemana, g.s6.diasSemanaU]), [['Gestor A', 1.8, 9, 36, 54], ['Gestor B', 1, 5, 20, 30]]);
-  // Com duplas: teto(1,4 ÷ 2) = 1 dupla; dias: teto(14 ÷ 5 ÷ 2) = 2 duplas.
+  assert.deepEqual([t.pesoFator, t.comPeso, t.n, t.unidades, t.equipes, t.unidade.emEquipes], [1.25, true, 10, 8, 8, true]);   // funcionários reais separados
+  assert.deepEqual([t.s6.diasSemanaU, t.s5.diasSemanaU, t.diariasMenosSemanaU, num(t.s6.mediaDiaU, 2), num(t.s5.mediaDiaU, 2)], [48, 40, 8, '6,86', '5,71']);
+  assert.deepEqual([t.s6.horasSemana, t.s5.horasSemana, t.deficitSemana, t.deficitRealSemana, pct(t.perdaPct, 2)], [352, 320, 32, 40, '9,09%']);
+  // Sem arredondar no meio: FTE 0,8 → teto = 1 equipe; funcionários = 1 × 1,25.
+  assert.deepEqual([num(t.fte, 2), t.equipesHoras, t.pessoasHoras, t.equipesDiarias, t.pessoasDiarias, t.diasAposU, t.horasApos, t.quadroApos], ['0,80', 1, 1.25, 2, 2.5, 50, 360, 11.25]);
+  // Cada gestor usa o peso médio das suas pessoas: A = 4 em dupla + 1 (3 unidades), B = 5 individuais.
+  assert.deepEqual(c.grupos.map(g => [g.grupo, g.unidades, g.deficitSemana, g.s6.diasSemanaU]), [['Gestor A', 3, 12, 18], ['Gestor B', 5, 20, 30]]);
+  // Com duplas no cálculo por equipe: 8 unidades ÷ 2 = 4 equipes; teto(0,8 ÷ 2) = 1; dias: teto(8 ÷ 5 ÷ 2) = 1.
   const d = consolidar(ps, 'gestor', prem(44, 40, 2), pesos).total;
-  assert.deepEqual([d.equipesHoras, d.pessoasHoras, d.equipesDiarias, d.s6.diasSemanaU], [1, 2, 2, 42]);
-  // Sem peso 2 tudo continua igual ao cálculo normal.
+  assert.deepEqual([d.equipes, d.equipesHoras, d.pessoasHoras, d.equipesDiarias, d.s6.diasSemanaU], [4, 1, 2.5, 1, 24]);
+  // Sem peso 2 tudo continua igual ao cálculo normal (e em pessoas).
   const sem = consolidar(ps, 'gestor', prem(44, 40), {}).total;
-  assert.deepEqual([sem.pesoFator, sem.comPeso, sem.nPonderado, sem.deficitSemana, sem.deficitRealSemana, sem.equipesHoras, sem.s6.horasSemana], [1, false, 10, 40, 40, 1, 440]);
+  assert.deepEqual([sem.pesoFator, sem.comPeso, sem.unidades, sem.deficitSemana, sem.equipesHoras, sem.s6.horasSemana, sem.unidade.Varios], [1, false, 10, 40, 1, 440, 'Pessoas']);
   assert.deepEqual([pesoDe({ a: 2 }, 'a'), pesoDe({ a: 3 }, 'a'), pesoDe({}, 'a'), pesoMedio([], pesos), funcaoDe({}), funcaoDe({ role: ' X ' })], [2, 1, 1, 1, 'Sem função', 'X']);
   assert.deepEqual(funcoesComPeso(ps, pesos), [{ funcao: 'Função Solo', n: 6, peso: 1 }, { funcao: 'Função Dupla', n: 4, peso: 2 }]);
   assert.equal(calcularCapacidade(5, prem(44, 42), 0.5).pesoFator, 1);   // peso médio abaixo de 1 é inválido
   const def = Object.fromEntries(linhasDeficit(t).map(x => [x[0], x[1]]));
-  assert.deepEqual([def['Peso médio por função'], def['Déficit de horas por semana'], def['Déficit de horas por semana sem o peso']], ['1,40×', '56h00', '40h00']);
-  assert.ok(!linhasDeficit(sem).some(x => x[0] === 'Déficit de horas por semana sem o peso'));
-  assert.ok(linhasComparativo(t).some(x => /^Funcionários ponderados/.test(x.indicador) && x.v6 === 14));
-  assert.ok(resumo(t).some(x => /peso médio 1,40×/.test(x) && /14 funcionários ponderados/.test(x) && /de 40h00 para 56h00/.test(x)));
+  assert.deepEqual([def['Peso médio por função'], def['Unidades operacionais'], def['Déficit de horas por semana'], def['Déficit de horas por semana sem o peso'], def['Equipes adicionais para preservar os dias trabalhados']],
+    ['1,25', '8', '32h00', '40h00', '2 (2,50 funcionários)']);
+  assert.ok(!linhasDeficit(sem).some(x => x[0] === 'Unidades operacionais'));
+  const comp = Object.fromEntries(linhasComparativo(t).map(l => [l.indicador.split(' (')[0], l.v6]));
+  assert.deepEqual([comp['Funcionários reais'], comp['Equipes'], comp['Dias trabalhados por semana']], [10, 8, 48]);
+  assert.ok(resumo(t).some(x => /peso médio 1,25/.test(x) && /8 unidades operacionais no lugar de 10 funcionários reais/.test(x) && /de 40h00 para 32h00/.test(x)));
   for (const v of ['dias', 'horas']) assert.equal(cabGrupos(v, t.unidade, true).length + 1, linhaGrupo(v, t, true).length, v);
-  assert.deepEqual(linhaGrupo('dias', t, true).slice(0, 5), ['Total geral', '10', '1,40×', '14', '84']);
+  assert.deepEqual(cabGrupos('dias', t.unidade, true).slice(0, 4), ['Funcionários reais', 'Equipes', 'Peso médio', 'Dias trab./semana 6x1 (equipes)']);
+  assert.deepEqual(linhaGrupo('dias', t, true).slice(0, 5), ['Total geral', '10', '8', '1,25', '48']);
+  // Grupo sem peso 2 dentro de um total com peso: a mesma quantidade de colunas.
+  assert.equal(linhaGrupo('horas', { grupo: 'Gestor B', ...c.grupos[1] }, true).length, cabGrupos('horas', t.unidade, true).length + 1);
 });
 
 test('salvar pesos: só funções com peso 2, no navegador, e lidos de volta no próximo acesso', () => {
@@ -201,9 +213,11 @@ test('página: duas visões (dias trabalhados e déficit de horas) com os seus c
   // Cards de cada visão, nesta ordem.
   const ordem = (trecho, cards) => { const pos = cards.map(c => trecho.indexOf(c)); assert.ok(pos.every(i => i >= 0), cards.join()); assert.deepEqual([...pos].sort((a, b) => a - b), pos); };
   const dias = page.slice(page.indexOf("$('#anCardsDias')"), page.indexOf("$('#anGraficosDias')")), horas = page.slice(page.indexOf("$('#anCardsHoras')"), page.indexOf("$('#anGraficosHoras')"));
-  ordem(dias, ['cardTotal', "card('Dias trabalhados por semana · 6x1'", "card('Dias trabalhados por semana · 5x2'", "card('Dias trabalhados a menos por semana'", "card(u.Varios + ' trabalhando por dia, em média'", "card(u.Varios + ' para preservar os dias trabalhados'"]);
-  ordem(horas, ['cardTotal', "card('Horas por semana'", "card('Horas por mês'", "card('Déficit de horas'", "card('Perda de horas'", "card(u.Varios + ' para repor as horas'"]);
-  assert.equal((page.match(/\bcard\(/g) || []).length, 12);   // a função + o total + 5 cards em cada visão
+  ordem(dias, ['cardTotal', "card(dt + ' · 6x1'", "card(dt + ' · 5x2'", "card('Déficit de dias por semana'", "card('Média de ' + u.varios + ' trabalhando por dia'", "card(u.Varios + ' adicionais para preservar os dias'"]);
+  ordem(horas, ['cardTotal', "card(hs + ' por semana'", "card(hs + ' por mês'", "card('Déficit de horas'", "card('Perda de horas'", "card(u.Varios + ' adicionais para repor as horas'"]);
+  assert.equal((page.match(/\bcard\(/g) || []).length, 13);   // a função + o total (2 formas) + 5 cards em cada visão
+  assert.match(page, /card\('Funcionários reais e equipes'/); assert.match(page, /card\('Funcionários reais', qtd\(t\.n\)/);
+  assert.match(page, /const dt = e \? 'Dias trabalhados pelas equipes por semana' : 'Dias trabalhados por semana', hs = e \? 'Horas das equipes' : 'Horas';/);
   // Sem a linha "Soma das linhas" na tabela (nem na planilha).
   assert.doesNotMatch(page, /Soma das linhas/); assert.doesNotMatch(html, /Soma das linhas/);
   // Sem o botão "Voltar para 44h × 42h"; Agrupar por nos filtros; Peso por função no fim, fechado e com peso 1.
@@ -225,9 +239,9 @@ test('página: duas visões (dias trabalhados e déficit de horas) com os seus c
     assert.doesNotMatch(src, /style="/);
   }
   assert.match(page, /\(estimativa\)/);
-  assert.match(html, /app\.js\?v=analise-visoes/); assert.match(html, /style\.css\?v=analise-visoes/);
-  assert.match(app, /analise-page\.js\?v=visoes/);
-  for (const m of ['analise-capacidade', 'analise-graficos', 'analise-pesos', 'analise-apresentacao']) assert.match(page, new RegExp(m + '\\.js\\?v=visoes'));
+  assert.match(html, /app\.js\?v=analise-peso/); assert.match(html, /style\.css\?v=analise-peso/);
+  assert.match(app, /analise-page\.js\?v=peso/);
+  for (const m of ['analise-capacidade', 'analise-graficos', 'analise-pesos', 'analise-apresentacao']) assert.match(page, new RegExp(m + '\\.js\\?v=peso'));
 });
 
 test('planilha: fórmulas do Excel (premissas na aba Comparativo), déficit, total geral por soma e formato numérico por célula', () => {

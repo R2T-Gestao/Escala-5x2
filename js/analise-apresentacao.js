@@ -1,7 +1,7 @@
 // "Baixar apresentação em HTML" da página Análise: um arquivo .html único (estilos embutidos, sem scripts, sem
 // links externos) com as configurações escolhidas e as duas visões (dias trabalhados e déficit de horas), para enviar
 // e abrir em qualquer navegador. A marcação dos cards, gráficos e tabelas é a mesma da página (já escapada).
-import { esc } from './analise-graficos.js?v=visoes';
+import { esc } from './analise-graficos.js?v=peso';
 
 // Tema claro fixo, com as mesmas cores das séries da página (validadas para daltonismo).
 const CSS = `
