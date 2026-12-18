@@ -914,10 +914,14 @@ html .page-heading button.p { background: var(--r2-red); border-color: var(--r2-
 [data-theme="dark"] #view .draft { outline-color: #f0b35a; }
 /* Filtro "Falta dar FC": feriado trabalhado do ciclo em destaque. */
 .cycle-sheet td.c.fc-due { box-shadow: inset 0 0 0 2px var(--cbt); }
-.cycle-sheet .sx-col { width: 40px; min-width: 40px; text-align: center; font-weight: 700; color: var(--mut); }
-.cycle-sheet th.nm { position: sticky; left: 0; z-index: 2; }
+/* Larguras das colunas fixas da Tabela (mudam com a largura da tela, mais abaixo). --eq-on só vale com a coluna
+   Equipe (.has-eq); --days é o número de dias, posto pelo app.js. */
+.cycle-sheet { --nm-w: 200px; --eq-w: 150px; --sx-w: 40px; --dsr-w: 62px; --day-min: 22px; --eq-on: 0px; }
+.cycle-sheet.has-eq { --eq-on: var(--eq-w); }
+.cycle-sheet .sx-col { width: var(--sx-w); min-width: var(--sx-w); text-align: center; font-weight: 700; color: var(--mut); }
+.cycle-sheet th.nm { position: sticky; left: 0; z-index: 2; width: var(--nm-w); min-width: var(--nm-w); max-width: var(--nm-w); }
 .cycle-sheet thead th.nm { z-index: 5; }
-.cycle-sheet .dsr-col { width: 62px; min-width: 62px; }
+.cycle-sheet .dsr-col { width: var(--dsr-w); min-width: var(--dsr-w); }
 
 /* Filtro por gestor (gerente e geral) na barra de período. */
 .manager-filter { position: relative; }
@@ -1203,30 +1207,42 @@ button.link:hover { background: none; text-decoration-color: currentColor; }
    rolagem para o lado. Ela não tem rolagem própria nem limite de altura (todas as linhas aparecem): rola com a
    página, e o cabeçalho (semanas, datas e "Trabalhando") fica congelado logo abaixo do menu do topo (--sticky-top =
    altura do menu). Em tela estreita
-   as colunas fixas e as letras diminuem. */
+   as colunas fixas e as letras diminuem. Cada dia tem uma largura mínima de leitura (--day-min): se os dias não
+   couberem, o app.js liga .scroll-x e a grade rola para o lado dentro da caixa, com Colaborador e Equipe presos. */
 .cycle-sheet-wrap { min-height: 320px; max-height: none; overflow: clip; }
 .cycle-sheet { --sticky-top: var(--nav-h, 0px); }
 .cycle-sheet tbody th { top: auto; }
-.cycle-sheet { width: 100%; min-width: 0; table-layout: fixed; }
+.cycle-sheet { width: 100%; min-width: calc(var(--nm-w) + var(--eq-on) + var(--sx-w) + var(--dsr-w) + var(--days, 35) * var(--day-min)); table-layout: fixed; }
 .cycle-sheet th.day-col, .cycle-sheet td.c { width: auto; min-width: 0; max-width: none; overflow: hidden; }
+.cycle-sheet-wrap.scroll-x { max-height: calc(100vh - 120px); overflow: auto; }
+.cycle-sheet-wrap.scroll-x .cycle-sheet { --sticky-top: 0px; }
+.cycle-sheet thead tr.wk-row th.dsr-col { white-space: normal; line-height: 1.15; }
+@media (min-width: 1600px) {
+  .cycle-sheet { --nm-w: 260px; --eq-w: 184px; }
+}
 @media (max-width: 1299px) {
-  .cycle-sheet th.nm { width: 160px; min-width: 160px; max-width: 160px; }
+  .cycle-sheet { --nm-w: 160px; --eq-w: 116px; }
   .cycle-sheet th.day-col b { font-size: 10px; }
 }
 @media (max-width: 1099px) {
-  .cycle-sheet th.nm { width: 120px; min-width: 120px; max-width: 120px; font-size: 10.5px; }
-  .cycle-sheet .sx-col { width: 28px; min-width: 28px; }
+  .cycle-sheet { --nm-w: 120px; --eq-w: 96px; --sx-w: 28px; --dsr-w: 46px; }
+  .cycle-sheet th.nm { font-size: 10.5px; }
+  .cycle-sheet .eq-col { font-size: 10px; }
   .cycle-sheet .jr-col { width: 42px; min-width: 42px; padding: 0 2px; font-size: 10px; }
-  .cycle-sheet .dsr-col { width: 46px; min-width: 46px; font-size: 10px; }
+  .cycle-sheet .dsr-col { font-size: 10px; }
   .cycle-sheet th.day-col { font-size: 8.5px; }
   .cycle-sheet th.day-col b { font-size: 9.5px; }
   .cycle-sheet td.c { font-size: 9px; }
+}
+/* Quando a grade já rola para o lado, os dias não precisam espremer os nomes: Colaborador e Equipe ficam mais largos. */
+@media (min-width: 700px) and (max-width: 1299px) {
+  .cycle-sheet-wrap.scroll-x .cycle-sheet { --nm-w: 190px; --eq-w: 140px; }
 }
 /* Celular: os 31 dias não cabem na largura; aí a tabela volta a rolar para o lado. */
 @media (max-width: 699px) {
   .cycle-sheet-wrap { max-height: calc(100vh - 150px); overflow: auto; }
   .cycle-sheet { --sticky-top: 0px; }
-  .cycle-sheet { width: auto; table-layout: auto; }
+  .cycle-sheet { width: auto; table-layout: auto; --day-min: 26px; --nm-w: 112px; --eq-w: 84px; }
   .cycle-sheet th.day-col, .cycle-sheet td.c { width: 26px; min-width: 26px; }
 }
 
@@ -1538,6 +1554,18 @@ td.f.auto { outline: 1.5px dashed var(--d-tx); outline-offset: -3px; }
 .cycle-sheet .cyc-last { border-right: 2px solid var(--cyc-a); }
 .cycle-sheet tbody tr:nth-child(even) > th.employee-row-header, .cycle-sheet tbody tr:nth-child(even) > td.sx-col, .cycle-sheet tbody tr:nth-child(even) > td.dsr-col, .cycle-sheet tbody tr:nth-child(even) > td.c.z:not(.wkd):not(.holiday-col) { background-color: var(--soft); }
 .cycle-sheet tbody td.dsr-col { font-variant-numeric: tabular-nums; }
+/* Coluna Equipe (entre Colaborador e Sexo): presa à esquerda, logo depois do nome, ao rolar a grade para o lado. */
+.cycle-sheet .eq-col { position: sticky; left: var(--nm-w); z-index: 2; width: var(--eq-w); min-width: var(--eq-w); max-width: var(--eq-w); padding: 0 8px; overflow: hidden; background: var(--card); color: var(--navy); font-size: 11px; font-weight: 700; text-align: left; text-overflow: ellipsis; white-space: nowrap; box-shadow: 2px 0 0 var(--bd); }
+.cycle-sheet td.eq-col.none { color: var(--mut); font-weight: 600; font-style: italic; }
+.cycle-sheet thead tr.wk-row th.eq-col { z-index: 6; left: var(--nm-w); padding: 0 8px 6px; border-bottom: 1px solid var(--bd); color: var(--mut); text-align: left; }
+.cycle-sheet thead tr.count-row td.eq-col { z-index: 5; left: var(--nm-w); }
+.cycle-sheet tbody tr:nth-child(even) > td.eq-col { background-color: var(--soft); }
+.cycle-sheet tbody tr:hover > td.eq-col { background-color: var(--tb); }
+/* Agrupado por equipe: linha de separação em cima da primeira pessoa de cada equipe. */
+.cycle-sheet tbody tr.eq-first > * { border-top: 2px solid var(--sh-sep); }
+/* Tabela: a página usa a largura da janela, para caber mais dias e nomes. */
+body.sheet-wide main { max-width: none; padding-right: 16px; padding-left: 16px; }
+body.sheet-wide .schedule-panel { padding: 18px 16px; }
 .sheet-legend .lg-sep { width: 1px; height: 14px; background: var(--bd); }
 .sheet-legend .cyc-key, .sheet-legend .out-key { display: inline-flex; align-items: center; gap: 5px; }
 .sheet-legend .cyc-key i, .sheet-legend .out-key i { display: inline-block; width: 22px; height: 12px; border-radius: 2px; background: var(--sh-head); box-shadow: inset 0 -3px 0 var(--cyc-a); }

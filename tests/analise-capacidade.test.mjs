@@ -139,7 +139,7 @@ test('página: para todos os perfis no seu escopo, só leitura e sem ler a escal
     assert.doesNotMatch(src, /style="/);
   }
   assert.match(page, /média estimada/i); assert.match(page, /\(estimativa\)/);
-  assert.match(html, /app\.js\?v=capacidade/); assert.match(html, /style\.css\?v=capacidade/);
+  assert.match(html, /app\.js\?v=(capacidade|tabela-equipe)/); assert.match(html, /style\.css\?v=(capacidade|tabela-equipe)/);
   assert.match(app, /analise-page\.js\?v=capacidade/); assert.match(page, /analise-capacidade\.js\?v=capacidade/);
 });
 

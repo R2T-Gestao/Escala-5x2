@@ -1,5 +1,14 @@
 # Atualizações
 
+## 2026-12-18 — Escalas › Tabela: coluna Equipe, agrupamento por equipe e tabela mais larga
+
+- Nova coluna **Equipe** (equipe da escala, migração 041) entre **Colaborador** e **Sexo**. Ela aparece quando algum funcionário mostrado tem equipe, como o filtro Equipe e a extração do ciclo. Quem não tem equipe aparece como *Sem equipe*.
+- As linhas ficam **agrupadas por equipe**, na ordem das equipes pelo nome, com os números em ordem numérica: ITABUNA - 1, ITABUNA - 2, ..., ITABUNA - 10. *Sem equipe* fica por último. Dentro de cada equipe, a ordem dos funcionários continua a mesma. Uma linha separa uma equipe da outra.
+- A lista do filtro Equipe segue a mesma ordem.
+- Na Tabela, a página usa a largura da janela, em vez do limite de 1380px. Em telas a partir de 1600px, as colunas de nome e equipe ficam mais largas.
+- Cada dia tem uma largura mínima de leitura. Se os dias não couberem, a grade rola para o lado dentro da caixa, com **Colaborador** e **Equipe** presos à esquerda. O cabeçalho continua preso no topo da caixa. Sem rolagem, nada muda: o cabeçalho fica preso abaixo do menu ao rolar a página.
+- Não precisa de migração. Para definir as equipes, use `sql/admin/definir_equipe_escala.sql`.
+
 ## 2026-12-17 — Página Análise refeita: capacidade 6x1 × 5x2 pela quantidade de funcionários
 
 - A página **Análise** agora é uma simulação matemática: usa só a **quantidade de funcionários únicos** dos filtros. Não lê mais os dias, as folgas, as férias nem os feriados lançados na escala.

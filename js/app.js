@@ -18,6 +18,7 @@ import { initSecurityPage, canSeeSecurity } from './seguranca-page.js?v=alertas'
 import { initAnalysisPage } from './analise-page.js?v=capacidade';
 import { criarMonitorAcesso, mensagemEncerramento, EVENTOS_DE_USO, VERIFICAR_MS } from './acessos.js?v=acessos';
 import { aplicarVisao, escolherVisao, aoMudarVisao, opcoesVisao, visaoAtual } from './visao-ciclo.js?v=ciclo-14';
+import { SEM_EQUIPE, equipeDe, compararEquipes, ordenarPorEquipe } from './equipes-escala.js?v=tabela-equipe';
 
 // Clickjacking: o site não pode ser aberto dentro de outra página (o GitHub Pages não permite o cabeçalho
 // frame-ancestors, e a CSP em <meta> não vale para isso). Dentro de um frame, esconde tudo e não inicia.
@@ -91,6 +92,7 @@ function showPage(nextPage){
   if(page==='pattern')patternPage.show();
   if(page==='security')securityPage.show();
   if(page==='analysis')analysisPage.show();
+  wideSheet();
   window.scrollTo({top:0,behavior:'instant'});
 }
 const criticalRest=reasons=>reasons.some(r=>r.kind==='dias'||r.kind==='domingo');
@@ -339,7 +341,7 @@ function renderScopeFilter(kind){
   if(f.optional){const has=base.some(e=>e[f.field]);$(f.box).hidden=!has;if(!has){set.clear();return}}
   base.forEach(e=>counts.set(e[f.field]||'',(counts.get(e[f.field]||'')||0)+1));
   for(const v of set)if(v!==NONE&&!counts.has(v))counts.set(v,0);
-  const values=[...counts.keys()].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR')).concat(counts.has('')?['']:[]);
+  const values=[...counts.keys()].filter(Boolean).sort(kind==='team'?compararEquipes:(a,b)=>a.localeCompare(b,'pt-BR')).concat(counts.has('')?['']:[]);
   const name=v=>v||f.none;
   $(f.list).dataset.shown=JSON.stringify(values);
   $(f.label).textContent=filterLabel(set,'Todas','Nenhuma',name,f.many);
@@ -504,17 +506,21 @@ function renderView(){
     const weeks=[];for(let i=0;i<days.length;i+=7)weeks.push(days.slice(i,i+7));
     const wkCss=d=>d.getDay()===1&&+d!==+days[0]?' wk-start':'';
     const colCss=d=>(inCycle(d)?' in-cycle':' out-cycle')+([0,6].includes(d.getDay())?' wkd':'')+(+d===+t?' today-col':'')+(+d===+cycle.start?' cyc-first':'')+(+d===+cycle.end?' cyc-last':'')+wkCss(d);
-    const tEmps=viewEmps();
+    // Com equipe da escala (041): coluna Equipe entre Colaborador e Sexo e as linhas agrupadas por equipe, na ordem das
+    // equipes (ITABUNA - 1, ITABUNA - 2...) e, dentro de cada uma, na mesma ordem de antes. Sem ninguém com equipe, a
+    // tabela fica como era.
+    const shownEmps=viewEmps(),withTeam=shownEmps.some(e=>equipeDe(e)),tEmps=withTeam?ordenarPorEquipe(shownEmps):shownEmps;
     let h='<p class="sheet-legend"><b>T</b> Trabalho <b class="th">T</b> Trabalho no feriado <b class="d">D</b> DSR <b class="v">F</b> Férias <b class="fe">FE</b> Feriado <b class="fc">FC</b> Folga por trabalhar no feriado (não é DSR) <b class="af">AF</b> Afastamento por doença <b class="auto">D</b> DSR automático (descanso obrigatório ainda sem lançamento)'
       +'<span class="lg-sep"></span><span class="cyc-key"><i></i> Dias do ciclo ('+fd(cycle.start).slice(0,5)+' a '+fd(cycle.end).slice(0,5)+')</span><span class="out-key"><i></i> Fora do ciclo (só completa a semana)</span><span class="lg-hint">Passe o mouse para ver o detalhe</span></p>'
-      +'<div class="cycle-sheet-wrap" role="region" aria-label="Tabela do ciclo '+fd(cycle.start)+' a '+fd(cycle.end)+'" tabindex="0"><table class="week-table cycle-sheet"><thead><tr class="wk-row"><th class="nm" scope="col" rowspan="2">Colaborador <small>'+tEmps.length+'</small></th><th scope="col" class="sx-col" rowspan="2">Sexo</th>'
+      +'<div class="cycle-sheet-wrap" role="region" aria-label="Tabela do ciclo '+fd(cycle.start)+' a '+fd(cycle.end)+'" tabindex="0"><table class="week-table cycle-sheet'+(withTeam?' has-eq':'')+'" style="--days:'+days.length+'"><thead><tr class="wk-row"><th class="nm" scope="col" rowspan="2">Colaborador <small>'+tEmps.length+'</small></th>'
+      +(withTeam?'<th scope="col" class="eq-col" rowspan="2">Equipe</th>':'')+'<th scope="col" class="sx-col" rowspan="2">Sexo</th>'
       +weeks.map((w,i)=>'<th scope="colgroup" colspan="'+w.length+'" class="wk-band'+(i?' wk-start':'')+'" title="'+esc('Semana de segunda a domingo: '+fd(w[0])+' a '+fd(w[w.length-1])+' · a regra é 2 DSR por semana')+'">Semana '+(i+1)+'<small>'+fd(w[0]).slice(0,5)+' a '+fd(w[w.length-1]).slice(0,5)+'</small></th>').join('')
       +'<th scope="col" class="dsr-col" rowspan="2" title="'+esc('DSR nas semanas mostradas ('+fd(s0).slice(0,5)+' a '+fd(last).slice(0,5)+', segunda a domingo), inclusive os dias fora do ciclo'+(cycleTarget?' / meta do ciclo':''))+'">DSR semanas</th></tr><tr class="day-row">';
     days.forEach(d=>{const holiday=holidayOn(d),count=tEmps.filter(e=>W(e.id,d)).length;
       h+='<th scope="col" class="day-col'+colCss(d)+(holiday?' holiday-col':'')+'" title="'+WD[d.getDay()]+', '+fd(d)+(holiday?' · Feriado · '+esc(holiday.nome):'')+' · '+count+' trabalhando">'+SHEET_WD[d.getDay()]+'<b>'+d.getDate()+'</b></th>'});
     h+='</tr>';
     // Linha "Trabalhando": quantos dos funcionários mostrados (com os filtros) têm Trabalho lançado em cada dia.
-    h+='<tr class="count-row"><th scope="row" class="nm" title="Funcionários com Trabalho lançado no dia, contando só os mostrados (filtros aplicados)">Trabalhando</th><td class="sx-col"></td>'
+    h+='<tr class="count-row"><th scope="row" class="nm" title="Funcionários com Trabalho lançado no dia, contando só os mostrados (filtros aplicados)">Trabalhando</th>'+(withTeam?'<td class="eq-col"></td>':'')+'<td class="sx-col"></td>'
       +days.map(d=>{const n=tEmps.filter(e=>W(e.id,d)).length,holiday=holidayOn(d);
         return '<td class="cnt'+colCss(d)+(holiday?' holiday-col':'')+(n?'':' zero')+'" title="'+esc(WD[d.getDay()]+', '+fd(d)+' · '+n+' de '+tEmps.length+' trabalhando')+'">'+n+'</td>'}).join('')
       +'<td class="dsr-col"></td></tr></thead><tbody>';
@@ -523,13 +529,18 @@ function renderView(){
     const weekCheck=WEEK_FILTERS[dsrFilter];
     // Com o filtro "Falta dar FC", os feriados trabalhados do ciclo ficam destacados (com o saldo de FC no título).
     const fcCheck=dsrFilter==='fc-pending';
+    let prevTeam=null;
     tEmps.forEach(e=>{
+      // Primeira linha de cada equipe (menos a primeira da tabela): linha de separação em cima.
+      const team=equipeDe(e),teamStart=withTeam&&prevTeam!==null&&team!==prevTeam;prevTeam=team;
+      const rowCss=[e.ativo?'':'inactive',teamStart?'eq-first':''].filter(Boolean).join(' ');
       const an=cycleAnalysis(e,cycle),offWeeks=weekCheck?weekDsr(e).filter(w=>weekCheck(w.n)):[];
       const offWeek=d=>offWeeks.find(w=>d>=w.start&&d<=w.end);
       const fcS=fcCheck?fcSaldo(e,cycle.start):null;
       const fcMark=d=>fcS&&+d>=+cycle.start&&+d<=+cycle.end&&rawSt(e.id,d)==='T'&&holidayOf(e,d);
       // Sem destaque de quem está com DSR pendente (nome em vermelho): a Tabela mostra só a escala.
-      h+='<tr'+(e.ativo?'':' class="inactive"')+'><th scope="row" class="nm employee-row-header" title="'+esc([e.name,e.role,e.equipe,e.ativo?'':'Desativado'].filter(Boolean).join(' · '))+'">'+esc(e.name)+'</th><td class="sx-col">'+esc(e.sex||'')+'</td>';
+      h+='<tr'+(rowCss?' class="'+rowCss+'"':'')+'><th scope="row" class="nm employee-row-header" title="'+esc([e.name,e.role,e.equipe,e.ativo?'':'Desativado'].filter(Boolean).join(' · '))+'">'+esc(e.name)+'</th>'
+        +(withTeam?'<td class="eq-col'+(team?'':' none')+'" title="'+esc('Equipe: '+(team||SEM_EQUIPE))+'">'+esc(team||SEM_EQUIPE)+'</td>':'')+'<td class="sx-col">'+esc(e.sex||'')+'</td>';
       days.forEach(d=>{const o=info(e,d),code=SHEET_CODE[o.c.split(' ')[0]]??'',off=offWeek(d),fcM=fcMark(d);
         h+='<td class="c '+o.c+colCss(d)+(holidayOf(e,d)?' holiday-col':'')+(o.detail?' has-note':'')+(off?' wk-off':'')+(fcM?' fc-due':'')+'" data-e="'+e.id+'" data-d="'+key(d)+'" tabindex="0" role="button" title="'+esc(fd(d)+' · '+o.t+(o.detail?' · '+o.detail:'')+(off?' · semana de '+fd(off.start).slice(0,5)+' a '+fd(off.end).slice(0,5)+' com '+off.n+' DSR (a regra é 2)':'')+(fcM?' · feriado trabalhado: '+fcTexto(fcS)+(fcS.livre?' · falta lançar '+fcS.livre+' FC':''):''))+'" aria-label="'+esc(e.name)+' em '+key(d)+': '+esc(o.t)+(o.detail?' · '+esc(o.detail):'')+'">'+code+'</td>'});
       const wDsr=weeksDsrCount(e,cycle);
@@ -571,7 +582,22 @@ function renderView(){
   }
   for(const [id,value] of [['tM','m'],['tT','t'],['tW','w']]){$('#'+id).className=mode===value?'on':'';$('#'+id).setAttribute('aria-pressed',String(mode===value))}
   $('.lg').hidden=mode==='t';
+  wideSheet();
 }
+// Tabela: a página fica mais larga (usa a largura da janela). Se mesmo assim os dias não couberem com a largura
+// mínima de leitura (--day-min), a grade passa a rolar para o lado dentro da caixa, com Colaborador e Equipe presos.
+function wideSheet(){
+  const on=page==='schedule'&&mode==='t';
+  document.body.classList.toggle('sheet-wide',on);
+  if(on)fitSheet();
+}
+function fitSheet(){
+  const wrap=$('#view .cycle-sheet-wrap'),sheet=wrap?.querySelector('.cycle-sheet');
+  if(!sheet||!wrap.clientWidth)return;
+  wrap.classList.toggle('scroll-x',sheet.offsetWidth>wrap.clientWidth+1);
+}
+let fitFrame=0;
+window.addEventListener('resize',()=>{cancelAnimationFrame(fitFrame);fitFrame=requestAnimationFrame(wideSheet)});
 
 function bounds(){
   let first,last;
