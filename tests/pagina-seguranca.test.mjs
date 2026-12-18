@@ -80,6 +80,6 @@ test('site: botão só para o geral, página guardada no showPage, escape em tud
   assert.match(app, /initSecurityPage\(\{rpc:rpcCall,toast,explain,download:downloadExtraction,onExport:t=>acesso\.exportacao\(t\)/);
   assert.match(page, /linha\.map\(\(v, c\) => '<td'[^\n]*esc\(v\)/);
   assert.match(page, /confirm\('Encerrar a sessão de /);
-  assert.match(html, /app\.js\?v=(seguranca|alertas|analise|deficit|capacidade)/);
-  assert.match(html, /style\.css\?v=(seguranca|alertas|analise|deficit|capacidade)/);
+  assert.match(html, /app\.js\?v=(seguranca|alertas|analise|deficit|capacidade|equipes)/);
+  assert.match(html, /style\.css\?v=(seguranca|alertas|analise|deficit|capacidade|equipes)/);
 });
