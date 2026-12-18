@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=analise-tabela">
+<link rel="stylesheet" href="./css/style.css?v=analise-resultados">
 </head>
 <body>
 <header>
@@ -255,8 +255,8 @@
         <div class="an-field"><label class="an-label" for="anTam">Cálculo por equipe</label><select id="anTam"></select><small class="an-hint" id="anTamNota" aria-live="polite"></small></div>
         <div class="an-field"><label class="an-label" for="anH6">Jornada semanal 6x1 (horas)</label><input id="anH6" type="number" min="1" max="80" step="0.1" inputmode="decimal" required><small class="an-hint" id="anH6Dia" aria-live="polite"></small></div>
         <div class="an-field"><label class="an-label" for="anH5">Jornada semanal 5x2 (horas)</label><input id="anH5" type="number" min="1" max="80" step="0.1" inputmode="decimal" required><small class="an-hint" id="anH5Dia" aria-live="polite"></small></div>
-        <div class="an-field"><span class="an-label">Cenários da 5x2</span><div class="an-seg" id="anCenarios" role="group" aria-label="Cenários da jornada 5x2"></div><small class="an-hint">&nbsp;</small></div>
-        <div class="an-field"><span class="an-label">&nbsp;</span><button type="button" id="anPadrao">Voltar para 44h × 42h</button><small class="an-hint">mês = 52 ÷ 12 semanas</small></div>
+        <div class="an-field"><span class="an-label">Cenários da 5x2</span><div class="an-seg" id="anCenarios" role="group" aria-label="Cenários da jornada 5x2"></div><small class="an-hint">mês = 52 ÷ 12 semanas</small></div>
+        <div class="an-field an-dim"><label class="an-label" for="anDim">Agrupar por</label><select id="anDim"></select><small class="an-hint">gráficos e tabela por grupo</small></div>
       </div>
       <div class="an-row">
         <div class="an-field"><span class="an-label">Gestor</span><div id="anManager"></div></div>
@@ -268,15 +268,20 @@
       </div>
       <div id="anChips" class="ms-chips" hidden></div>
     </section>
-    <details class="panel an-pesos" id="anPesosBox" open><summary>Peso por função <span id="anPesosBadge" class="an-badge"></span></summary><div class="an-pesos-body"><p class="hours-hint"><b>Peso 1</b> = conta normal. <b>Peso 2</b> = o déficit das pessoas da função é duplicado no cálculo (para funções que sempre trabalham juntas: um déficit de 4h passa a valer 8h). O peso multiplica o déficit de horas e de dias trabalhados usado na reposição; o quadro e as horas reais não mudam. Os pesos valem até recarregar a página.</p><div class="an-pesos-tools"><button type="button" id="anPesos1">Todas peso 1</button><button type="button" id="anPesos2">Todas peso 2</button></div><div id="anPesos" class="an-pesos-grid"></div></div></details>
     <p class="an-active"><span id="anFiltrosAtivos"></span> <span id="anStatus" class="an-status" aria-live="polite"></span></p>
-    <div id="anCards" class="an-cards" aria-live="polite"></div>
-    <section class="panel an-block"><h3>Comparativo 6x1 × 5x2: antes e depois da mudança</h3><p class="hours-hint">Tudo calculado pela quantidade de funcionários. A jornada diária é a jornada semanal ÷ dias. A média por dia é estimada (dias trabalhados por semana ÷ 7), não é a quantidade de pessoas presentes em uma data.</p><div id="anComparativo"></div></section>
-    <section class="panel an-block"><h3>Déficit e contratação</h3><p class="hours-hint">Repor as horas e preservar os dias trabalhados são objetivos diferentes: não some os dois.</p><div id="anDeficit"></div></section>
-    <section class="panel an-block"><h3>Gráficos</h3><div id="anGraficos" class="an-charts"></div></section>
-    <section class="panel an-block"><div class="an-block-head"><h3 id="anGrupoTitulo">Consolidado por gestor</h3><label for="anDim">Agrupar por</label><select id="anDim"></select></div><div id="anGrupos"></div><p class="hours-hint" id="anGrupoNota" hidden>O total geral usa a quantidade total dos filtros. A linha "Soma das linhas" soma os adicionais arredondados para cima em cada linha; por isso pode passar do total geral.</p></section>
-    <section class="panel an-block"><h3>Resumo</h3><div id="anResumo" class="an-text"></div></section>
-    <section class="panel an-block"><h3>Premissas e fórmulas</h3><div id="anPremissas" class="an-text"></div></section>
+    <section class="panel an-resultados" aria-labelledby="anResT">
+      <div class="an-res-head"><h3 id="anResT">Resultados: 6x1 × 5x2</h3><div class="an-legend" aria-hidden="true"><span><i class="s6"></i>6x1 (antes)</span><span><i class="s5"></i>5x2 (depois)</span><span><i class="def"></i>Déficit</span><span><i class="apos"></i>5x2 + adicionais</span></div></div>
+      <div id="anCards" class="an-cards" aria-live="polite"></div>
+      <div id="anGraficos" class="an-charts"></div>
+    </section>
+    <section class="panel an-block"><h3 id="anGrupoTitulo">Por gestor</h3><div id="anGrupoGraficos" class="an-charts"></div><div id="anGrupos"></div><p class="hours-hint" id="anGrupoNota" hidden>O total geral usa a quantidade total dos filtros. A linha "Soma das linhas" soma os adicionais arredondados para cima em cada linha; por isso pode passar do total geral.</p></section>
+    <details class="panel an-block an-detalhes"><summary>Detalhes do cálculo <span class="an-badge">comparativo, déficit e contratação, resumo e premissas</span></summary>
+      <h3>Comparativo 6x1 × 5x2: antes e depois da mudança</h3><p class="hours-hint">Tudo calculado pela quantidade de funcionários. A jornada diária é a jornada semanal ÷ dias. A média por dia é estimada (dias trabalhados por semana ÷ 7), não é a quantidade de pessoas presentes em uma data.</p><div id="anComparativo"></div>
+      <h3>Déficit e contratação</h3><p class="hours-hint">Repor as horas e preservar os dias trabalhados são objetivos diferentes: não some os dois.</p><div id="anDeficit"></div>
+      <h3>Resumo</h3><div id="anResumo" class="an-text"></div>
+      <h3>Premissas e fórmulas</h3><div id="anPremissas" class="an-text"></div>
+    </details>
+    <details class="panel an-pesos" id="anPesosBox"><summary>Peso por função <span id="anPesosBadge" class="an-badge"></span></summary><div class="an-pesos-body"><p class="hours-hint">Todas as funções começam com <b>peso 1</b> (conta normal). <b>Peso 2</b> = o déficit das pessoas da função é duplicado no cálculo (para funções que sempre trabalham juntas: um déficit de 4h passa a valer 8h). O peso multiplica o déficit de horas e de dias trabalhados usado na reposição; o quadro e as horas reais não mudam. Os pesos valem até recarregar a página.</p><div class="an-pesos-tools"><button type="button" id="anPesos1">Todas peso 1</button><button type="button" id="anPesos2">Todas peso 2</button></div><div id="anPesos" class="an-pesos-grid"></div></div></details>
   </section>
 </main>
 
@@ -319,6 +324,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=analise-tabela"></script>
+<script type="module" src="./js/app.js?v=analise-resultados"></script>
 </body>
 </html>
