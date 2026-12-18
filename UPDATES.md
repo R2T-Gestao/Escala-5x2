@@ -1,5 +1,29 @@
 # Atualizações
 
+## 2026-12-18 — Página Análise: duas visões, gráficos novos, pesos salvos e apresentação em HTML
+
+- A página **Análise** agora tem duas abas:
+  - **Análise por dias trabalhados**: total de funcionários, dias trabalhados por semana na 6x1 e na 5x2, dias a menos por semana, média de pessoas trabalhando por dia e pessoas para preservar os dias;
+  - **Análise por déficit de horas**: total de funcionários, horas por semana e por mês, déficit, perda de horas e pessoas para repor as horas.
+- Cada aba tem os seus cards, os seus gráficos e a sua tabela do **Agrupar por**, com colunas próprias.
+- Gráficos no padrão de painel empresarial:
+  - colunas com grade leve, valor escrito em cada barra e uma linha tracejada ligando as barras comparadas, com a diferença (valor e %) num selo;
+  - por grupo (Agrupar por): 6x1 × 5x2 de cada grupo, lado a lado, com a linha ligando as duas barras e a diferença à direita;
+  - **Pessoas para preservar os dias** por grupo: o nome do grupo em até 2 linhas à esquerda e só o valor ("3 pessoas") no fim da barra; o resto vai para a dica do mouse.
+  - Cores novas, validadas para daltonismo: 6x1 índigo, 5x2 azul, déficit laranja e 5x2 com adicionais verde-água, com tons próprios no tema escuro.
+  - No celular, o gráfico não encolhe abaixo de um tamanho legível: rola na horizontal dentro do cartão.
+- **Peso por função** vale para todos os resultados das duas abas. Peso 2 = cada pessoa da função conta como 2 (funcionários ponderados = soma dos pesos). Antes, o peso só mudava a reposição.
+  - Mudam com o peso: dias trabalhados, médias por dia, horas, déficit, reposição, pessoas para preservar os dias, tabelas, resumo e planilha.
+  - A perda em % não muda, porque é uma razão. O quadro real continua com as pessoas reais.
+- Botão **Salvar pesos**: os pesos ficam salvos neste navegador e voltam no próximo acesso. O aviso mostra quando há alteração não salva.
+- A tabela não tem mais a linha "Soma das linhas (cada … arredondado)". A planilha também não.
+- Botão **Baixar apresentação em HTML**: baixa um arquivo .html único, sem scripts e sem links externos, que abre em qualquer navegador. Ele traz:
+  - as configurações (filtros, cálculo por equipe, jornadas, Agrupar por, pesos);
+  - as duas análises, com cards, gráficos e tabelas;
+  - o resumo, o comparativo, o déficit e as premissas.
+  - O download fica registrado no histórico de acessos, como a planilha.
+- Não precisa de migração.
+
 ## 2026-12-18 — Página Análise: foco nos resultados (cards e gráficos grandes)
 
 - A página **Análise** foi reorganizada para destacar os resultados dos cálculos. Os cálculos não mudaram.

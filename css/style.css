@@ -1647,10 +1647,11 @@ body.sheet-wide .schedule-panel { padding: 18px 16px; }
 #segCount:empty { display: none; }
 .seg-clean button.clear { color: var(--dg); }
 
-/* Página Análise: capacidade operacional 6x1 × 5x2 pela quantidade de funcionários. Duas séries com cores validadas para daltonismo
-   (claro: laranja #f47230 e azul #257de0; escuro: #e76624 e #338ced); o valor fica escrito em cada barra. */
-:root { --an-6: #f47230; --an-5: #257de0; }
-[data-theme="dark"] { --an-6: #e76624; --an-5: #338ced; }
+/* Página Análise: capacidade operacional 6x1 × 5x2 pela quantidade de funcionários. Quatro séries com cores validadas
+   para daltonismo (todos os pares): 6x1 índigo, 5x2 azul, déficit laranja e 5x2 com adicionais verde-água; o tema
+   escuro tem os seus próprios tons, validados sobre o fundo dos cards. O valor fica escrito em cada barra. */
+:root { --an-6: #3346b8; --an-5: #1a8cf0; --an-def: #e0642c; --an-apos: #00a888; }
+[data-theme="dark"] { --an-6: #9b8cf2; --an-5: #1a7fd0; --an-def: #e8703a; --an-apos: #0aa585; }
 #analysisPage, #analysisPage .panel { min-width: 0; max-width: 100%; }
 .an-filters { display: grid; gap: 12px; padding: 14px 16px; }
 .an-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
@@ -1666,7 +1667,7 @@ body.sheet-wide .schedule-panel { padding: 18px 16px; }
 .an-badge.on { background: color-mix(in srgb, var(--warn) 16%, var(--card)); color: var(--warn); }
 .an-pesos-body { display: grid; gap: 10px; margin-top: 10px; }
 .an-pesos-tools { display: flex; flex-wrap: wrap; gap: 8px; }
-.an-pesos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+.an-pesos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
 .an-peso { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); }
 .an-peso.p2 { border-color: color-mix(in srgb, var(--warn) 60%, var(--bd)); }
 .an-peso-top { display: flex; justify-content: space-between; gap: 8px; }
@@ -1742,10 +1743,7 @@ body.sheet-wide .schedule-panel { padding: 18px 16px; }
 .an-table.an-grupos th { white-space: normal; min-width: 92px; vertical-align: bottom; }
 .an-table.an-grupos th:first-child { min-width: 180px; }
 
-/* Análise › Resultados (Ponto X): cards e gráficos grandes, com o valor escrito em cada barra. Cores: 6x1 laranja,
-   5x2 azul, déficit vermelho, 5x2 com adicionais verde. */
-:root { --an-def: #d23f57; --an-apos: #2e9b6a; }
-[data-theme="dark"] { --an-def: #ff7d90; --an-apos: #5fd39b; }
+/* Análise › Resultados: cards e gráficos grandes, com o valor escrito em cada barra (cores no início da seção). */
 .an-resultados { margin-top: 12px; padding: 18px 20px 20px; }
 .an-res-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
 .an-res-head h3 { margin: 0; color: var(--navy); font-size: 19px; letter-spacing: -.01em; }
@@ -1789,3 +1787,58 @@ body.sheet-wide .schedule-panel { padding: 18px 16px; }
 .an-detalhes { padding: 12px 16px; }
 .an-detalhes summary { cursor: pointer; color: var(--navy); font-size: 15px; font-weight: 750; }
 .an-detalhes h3 { margin: 18px 0 6px; }
+
+/* Análise em duas visões (abas): por dias trabalhados e por déficit de horas. Gráficos no padrão de painel
+   empresarial: cartão branco, título à esquerda, grade leve, rótulos de dados, linha tracejada ligando as barras
+   comparadas e o selo com a diferença. */
+.an-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; margin-top: 14px; }
+.an-views button { display: grid; gap: 2px; padding: 12px 16px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); color: var(--tx); text-align: left; box-shadow: var(--sh); }
+.an-views button b { color: var(--navy); font-size: 15.5px; }
+.an-views button small { color: var(--mut); font-size: 12px; font-weight: 500; }
+.an-views button.on { border-color: var(--navy2); background: color-mix(in srgb, var(--navy2) 9%, var(--card)); box-shadow: inset 0 -3px 0 var(--navy2), var(--sh); }
+.an-views button:focus-visible { outline: 2px solid var(--navy2); outline-offset: 2px; }
+.an-resultados[hidden] { display: none; }
+#analysisPage .an-resultados .an-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1000px) { #analysisPage .an-resultados .an-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { #analysisPage .an-resultados .an-cards { grid-template-columns: 1fr; } }
+.an-grupo-t { margin: 22px 0 10px; color: var(--navy); font-size: 17px; }
+.an-grupo-charts:not(:empty) { margin-bottom: 14px; }
+#analysisPage .an-resultados .an-charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 16px; }
+#analysisPage .an-fig { padding: 14px 16px 10px; border-radius: 10px; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+#analysisPage .an-fig figcaption { gap: 2px; margin-bottom: 8px; }
+#analysisPage .an-fig figcaption strong { font-size: 15.5px; }
+#analysisPage .an-fig figcaption span { font-size: 12.5px; }
+#analysisPage .an-fig .an-legend { margin: 0 0 6px; font-size: 12px; font-weight: 650; }
+.an-fig-wide { grid-column: 1 / -1; }
+.an-fig-wide .an-chart { max-width: 1100px; }
+/* Celular: o gráfico não encolhe abaixo de um tamanho legível; rola na horizontal dentro do cartão. */
+@media (max-width: 640px) {
+  #analysisPage .an-fig { overflow-x: auto; }
+  #analysisPage .an-fig .an-chart { min-width: 470px; }
+  #analysisPage .an-fig-wide .an-chart { min-width: 760px; }
+}
+.an-legend i.apos { background: var(--an-apos); }
+.an-chart { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+.an-chart .an-grid { stroke: color-mix(in srgb, var(--bd) 70%, transparent); stroke-width: 1; }
+.an-chart .an-base { stroke: color-mix(in srgb, var(--mut) 45%, transparent); stroke-width: 1; }
+.an-chart .an-sep { stroke: color-mix(in srgb, var(--bd) 55%, transparent); stroke-width: 1; }
+.an-chart .an-ax { fill: var(--mut); font-size: 12px; }
+.an-chart-lg .an-lab, .an-chart .an-cat { fill: var(--tx); font-size: 13.5px; font-weight: 600; }
+.an-chart .an-cat { font-size: 14px; font-weight: 700; }
+.an-chart-lg .an-val { fill: var(--navy); font-size: 15px; font-weight: 800; }
+.an-chart .an-val-sm { font-size: 12.5px; font-weight: 750; }
+.an-chart .an-in-sm { font-size: 12.5px; font-weight: 750; }
+.an-chart .an-in { fill: #fff; }
+[data-theme="dark"] .an-chart .an-in { fill: #0d1725; }
+.an-chart .an-delta { fill: var(--navy); font-size: 13px; font-weight: 800; }
+.an-chart .an-link { stroke: var(--mut); stroke-width: 2; stroke-dasharray: 5 4; }
+.an-chart .an-link-dot { fill: var(--card); stroke: var(--mut); stroke-width: 2; }
+.an-chart .an-pill { fill: var(--card); stroke: var(--bd); stroke-width: 1; }
+.an-chart .an-pill-t { fill: var(--navy); font-size: 13px; font-weight: 800; }
+.an-chart .an-pill-s { fill: var(--mut); font-size: 11.5px; font-weight: 700; }
+.an-chart .an-col:hover .an-bar { filter: brightness(1.08); }
+.an-grupos-wrap { margin-top: 4px; }
+.an-pesos-tools { align-items: center; }
+.an-pesos-status { color: var(--mut); font-size: 12.5px; }
+.an-pesos-status.pendente { color: var(--warn); font-weight: 700; }
+.an-peso-ef b { color: var(--navy); }
