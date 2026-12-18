@@ -20,12 +20,12 @@
 //     (objetivo diferente: não somar ao cálculo por horas);
 //   capacidade após contratar = horas 5x2 + pessoas contratadas × jornada nova.
 //
-// Peso por função (como o "peso por equipe" do modelo): peso 1 = conta normal; peso 2 = o déficit das pessoas dessa
-// função vale o dobro (funções que sempre trabalham juntas: um déficit de 4 h passa a valer 8 h). O peso multiplica o
-// déficit de horas e o de dias trabalhados ANTES de calcular a reposição; não muda o quadro nem as horas reais.
-//   peso médio = soma dos pesos das pessoas ÷ quantidade de pessoas;
-//   déficit ponderado = déficit real × peso médio;  FTE = déficit ponderado ÷ jornada nova;
-//   preservar os dias trabalhados = teto(dias a menos × peso médio ÷ dias 5x2 ÷ tamanho).
+// Peso por função (como o "peso por equipe" do modelo): peso 1 = conta normal; peso 2 = cada pessoa dessa função conta
+// como 2 (funções que sempre trabalham juntas: um déficit de 4 h passa a valer 8 h). O peso vale para TODOS os
+// resultados: dias trabalhados, médias por dia, horas, déficit, perda, reposição e pessoas para preservar os dias.
+//   funcionários ponderados = soma dos pesos das pessoas = funcionários × peso médio;
+//   todos os cálculos acima usam os funcionários ponderados no lugar de N (a perda em % não muda: é uma razão);
+//   o quadro real (funcionários, equipes, quadro após contratar) continua com as pessoas reais.
 
 export const DIAS = Object.freeze({ s6: 6, s5: 5 });
 export const SEMANAS_MES = 52 / 12;
@@ -101,24 +101,27 @@ export function funcoesComPeso(pessoas = [], pesos = {}) {
   return [...m].map(([funcao, n]) => ({ funcao, n, peso: pesoDe(pesos, funcao) })).sort((a, b) => b.n - a.n || a.funcao.localeCompare(b.funcao, 'pt-BR'));
 }
 
-// Comparativo para N funcionários. fatorPeso = peso médio das pessoas (1 = sem peso).
+// Comparativo para N funcionários. fatorPeso = peso médio das pessoas (1 = sem peso): os cálculos usam N × peso médio.
 export function calcularCapacidade(n, premissas = PREMISSAS_PADRAO, fatorPeso = 1) {
   const p = normalizarPremissas(premissas), N = Math.max(0, Math.floor(Number(n) || 0)), s = p.tamanho;
-  const fator = Number.isFinite(Number(fatorPeso)) && Number(fatorPeso) >= 1 ? Number(fatorPeso) : 1;
-  const s6 = escala(N, DIAS.s6, p.jornada6, s), s5 = escala(N, DIAS.s5, p.jornada5, s);
-  const deficitSemana = Math.max(0, s6.horasSemana - s5.horasSemana), deficitPonderadoSemana = deficitSemana * fator, fte = deficitPonderadoSemana / p.jornada5;
+  const fator = Number.isFinite(Number(fatorPeso)) && Number(fatorPeso) >= 1 ? Number(fatorPeso) : 1, Np = N * fator;
+  const s6 = escala(Np, DIAS.s6, p.jornada6, s), s5 = escala(Np, DIAS.s5, p.jornada5, s);
+  const deficitSemana = Math.max(0, s6.horasSemana - s5.horasSemana), fte = deficitSemana / p.jornada5;
   const equipesHoras = teto(fte / s), pessoasHoras = equipesHoras * s, horasApos = s5.horasSemana + pessoasHoras * p.jornada5;
-  const diariasMenos = s6.diariasSemana - s5.diariasSemana, equipesDiarias = teto((diariasMenos * fator) / DIAS.s5 / s);
+  const diariasMenos = s6.diariasSemana - s5.diariasSemana, equipesDiarias = teto(diariasMenos / DIAS.s5 / s);
   return {
-    n: N, premissas: p, unidade: unidade(s), equipes: N / s, s6, s5, pesoFator: fator, comPeso: fator !== 1,
-    deficitPonderadoSemana, deficitPonderadoMes: deficitPonderadoSemana * SEMANAS_MES,
+    n: N, nPonderado: Np, premissas: p, unidade: unidade(s), equipes: N / s, s6, s5, pesoFator: fator, comPeso: fator !== 1,
+    // Déficit com o peso (o que aparece em todos os resultados) e o real, sem peso (só para comparação).
     deficitSemana, deficitMes: deficitSemana * SEMANAS_MES, deficitDia: deficitSemana / 7, perdaPct: divide(deficitSemana * 100, s6.horasSemana),
+    deficitPonderadoSemana: deficitSemana, deficitPonderadoMes: deficitSemana * SEMANAS_MES, deficitRealSemana: deficitSemana / fator, deficitRealMes: (deficitSemana / fator) * SEMANAS_MES,
     aumento: s5.horasSemana > s6.horasSemana, igual: s5.horasSemana === s6.horasSemana,
     diariasMenosSemana: diariasMenos, diariasMenosSemanaU: diariasMenos / s, diariasVariacaoPct: divide((s5.diariasSemana - s6.diariasSemana) * 100, s6.diariasSemana),
     mediaDiaDeficit: s6.mediaDia - s5.mediaDia, mediaDiaDeficitU: (s6.mediaDia - s5.mediaDia) / s,
     jornadaDiaDiferenca: s5.jornadaDia - s6.jornadaDia, jornadaSemanalDiferenca: s5.jornadaSemanal - s6.jornadaSemanal,
     fte, equipesHoras, pessoasHoras, quadroApos: N + pessoasHoras, horasApos, saldoSemana: horasApos - s6.horasSemana, capacidadeAposPct: divide(horasApos * 100, s6.horasSemana),
     equipesDiarias, pessoasDiarias: equipesDiarias * s,
+    // Dias trabalhados por semana na 5x2 com as pessoas para preservar os dias (cada uma trabalha 5 dias).
+    diasAposU: (s5.diariasSemana + equipesDiarias * s * DIAS.s5) / s,
   };
 }
 
@@ -130,8 +133,8 @@ export function funcionariosUnicos(lista = []) {
 }
 
 // Grupos (gestor, cidade...) com o mesmo cálculo de cada um e o total geral dos filtros.
-// Cada grupo é arredondado separadamente; somaGrupos guarda a soma das linhas (regra do Painel do modelo: arredonda
-// em cada grupo e depois soma), que pode passar do cálculo único do total.
+// Cada grupo é arredondado separadamente; somaGrupos guarda a soma das linhas (arredonda em cada grupo e depois
+// soma), que pode passar do cálculo único do total. A página não mostra essa soma.
 // pesos = { 'Função': 2 }: cada grupo usa o peso médio das suas pessoas.
 export function consolidar(lista, dimensao = 'gestor', premissas = PREMISSAS_PADRAO, pesos = {}) {
   const pessoas = funcionariosUnicos(lista), grupos = new Map(), rotulo = (DIMENSOES[dimensao] || dimensao).toLowerCase();
@@ -151,8 +154,9 @@ export function consolidar(lista, dimensao = 'gestor', premissas = PREMISSAS_PAD
 export function linhasComparativo(r) {
   const { s6, s5 } = r, u = r.unidade, eq = u.tamanho > 1 ? ' (em ' + u.varios + ')' : '';
   const l = [
-    { indicador: 'Funcionários', v6: s6.funcionarios, v5: s5.funcionarios, tipo: 'n' },
-    ...(u.tamanho > 1 ? [{ indicador: 'Equipes (' + u.tipo + ', funcionários ÷ ' + u.tamanho + ')', v6: s6.equipes, v5: s5.equipes, tipo: 'n' }] : []),
+    { indicador: 'Funcionários', v6: r.n, v5: r.n, tipo: 'n' },
+    ...(u.tamanho > 1 ? [{ indicador: 'Equipes (' + u.tipo + ', funcionários ÷ ' + u.tamanho + ')', v6: r.equipes, v5: r.equipes, tipo: 'n' }] : []),
+    ...(r.comPeso ? [{ indicador: 'Funcionários ponderados (funcionários × peso médio ' + num(r.pesoFator, 2) + ')', v6: r.nPonderado, v5: r.nPonderado, tipo: 'n' }] : []),
     { indicador: 'Dias trabalhados por funcionário na semana', v6: s6.diasSemana, v5: s5.diasSemana, tipo: 'n', dif: true },
     { indicador: 'Folgas por funcionário na semana', v6: s6.folgasSemana, v5: s5.folgasSemana, tipo: 'n', dif: true },
     { indicador: 'Jornada semanal por funcionário', v6: s6.jornadaSemanal, v5: s5.jornadaSemanal, tipo: 'h', dif: true },
@@ -173,21 +177,21 @@ export const formatar = (v, tipo) => (tipo === 'h' ? horasTexto(v) : qtd(v));
 export function linhasDeficit(r) {
   const u = r.unidade, s = u.tamanho, h5 = horasTexto(r.premissas.jornada5), porEquipe = s > 1 ? ' ÷ ' + s : '';
   return [
-    ['Déficit de horas por semana', horasTexto(r.deficitSemana), 'máximo entre 0 e (horas 6x1 − horas 5x2)'],
+    ['Déficit de horas por semana', horasTexto(r.deficitSemana), 'máximo entre 0 e (horas 6x1 − horas 5x2)' + (r.comPeso ? ' · com o peso por função' : '')],
     ['Déficit de horas por mês (estimativa)', horasTexto(r.deficitMes), 'déficit semanal × 52 ÷ 12'],
     ['Déficit de horas por dia, em média', horasTexto(r.deficitDia), 'déficit semanal ÷ 7'],
     ['Perda de horas', pct(r.perdaPct), 'déficit ÷ horas 6x1'],
-    ['Peso médio aplicado ao déficit', num(r.pesoFator, 2) + '×', r.comPeso ? 'soma dos pesos das pessoas ÷ funcionários (funções com peso 2)' : 'todas as funções com peso 1'],
-    ['Déficit ponderado de horas por semana', horasTexto(r.deficitPonderadoSemana), 'déficit real × peso médio · é o que entra na reposição'],
+    ['Peso médio por função', num(r.pesoFator, 2) + '×', r.comPeso ? 'soma dos pesos das pessoas ÷ funcionários (funções com peso 2) · vale para todos os resultados' : 'todas as funções com peso 1'],
+    ...(r.comPeso ? [['Déficit de horas por semana sem o peso', horasTexto(r.deficitRealSemana), 'déficit ÷ peso médio · só para comparação']] : []),
     ['Déficit de ' + u.varios + ' trabalhando por dia, em média', qtd(r.mediaDiaDeficitU), 'média por dia 6x1 − média por dia 5x2'],
     ['Dias trabalhados a menos por semana' + (s > 1 ? ' (em equipes)' : ''), qtd(r.diariasMenosSemanaU), 'dias trabalhados 6x1 − 5x2'],
-    ['FTE de reposição', num(r.fte, 2), 'déficit ponderado ÷ jornada nova (' + h5 + ')'],
+    ['FTE de reposição', num(r.fte, 2), 'déficit ÷ jornada nova (' + h5 + ')'],
     [u.Varios + ' adicionais para repor as horas', qtd(r.equipesHoras) + (s > 1 ? ' (' + qtd(r.pessoasHoras) + ' pessoas)' : ''), 'teto(FTE' + porEquipe + ')'],
     ['Quadro após contratar (pessoas)', qtd(r.quadroApos), 'funcionários + pessoas contratadas'],
     ['Capacidade após contratar, por semana', horasTexto(r.horasApos), 'horas 5x2 + pessoas contratadas × ' + h5],
     ['Saldo da capacidade após contratar vs. 6x1, por semana', comSinal(r.saldoSemana, horasTexto) + ' (' + pct(r.capacidadeAposPct, 1) + ' da 6x1)', 'capacidade após − horas 6x1'],
     [u.Varios + ' adicionais para preservar os dias trabalhados', qtd(r.equipesDiarias) + (s > 1 ? ' (' + qtd(r.pessoasDiarias) + ' pessoas)' : ''),
-      'teto(dias trabalhados a menos' + (r.comPeso ? ' × peso médio' : '') + ' ÷ 5' + porEquipe + ') · objetivo diferente: não somar ao cálculo por horas'],
+      'teto(dias trabalhados a menos ÷ 5' + porEquipe + ') · objetivo diferente: não somar ao cálculo por horas'],
   ];
 }
 
@@ -204,8 +208,8 @@ export function resumo(r, grupos = []) {
     + ' por semana (' + pct(r.perdaPct) + '), cerca de ' + horasTexto(r.deficitMes) + ' por mês (estimativa) e ' + horasTexto(r.deficitDia) + ' por dia, em média.');
   else if (r.aumento) out.push('A 5x2 tem mais horas por semana: ' + horasTexto(r.s5.horasSemana) + ', contra ' + horasTexto(r.s6.horasSemana) + ' na 6x1. Sem déficit de horas.');
   else out.push('As horas por semana são iguais nas duas escalas (' + horasTexto(r.s6.horasSemana) + '). Sem déficit de horas.');
-  if (r.comPeso && r.deficitSemana > 0) out.push('Com o peso por função (peso médio ' + num(r.pesoFator, 2) + '×), o déficit usado na reposição passa de ' + horasTexto(r.deficitSemana)
-    + ' para ' + horasTexto(r.deficitPonderadoSemana) + ' por semana. O quadro e as horas reais não mudam.');
+  if (r.comPeso) out.push('Com o peso por função (peso médio ' + num(r.pesoFator, 2) + '×), os cálculos usam ' + qtd(r.nPonderado) + ' funcionários ponderados no lugar de ' + qtd(r.n)
+    + (r.deficitSemana > 0 ? ': o déficit passa de ' + horasTexto(r.deficitRealSemana) + ' para ' + horasTexto(r.deficitSemana) + ' por semana' : '') + '. O quadro real continua com ' + qtd(r.n) + ' pessoas.');
   if (r.equipesHoras > 0) out.push('Para repor as horas: FTE de ' + num(r.fte, 2) + ' → ' + qtdUnidade(r.equipesHoras, u) + ' ' + adicionais(r.equipesHoras) + (s > 1 ? ' (' + qtd(r.pessoasHoras) + ' pessoas)' : '')
     + '. Quadro após contratar: ' + qtd(r.quadroApos) + ' pessoas, com ' + horasTexto(r.horasApos) + ' por semana (' + comSinal(r.saldoSemana, horasTexto) + ' em relação à 6x1).');
   else out.push('Nenhuma contratação necessária para repor as horas.');

@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { calcularCapacidade, consolidar, funcionariosUnicos, linhasComparativo, linhasDeficit, resumo, paraHoras, normalizarPremissas, unidade, teto, pesoMedio, pesoDe, funcaoDe, funcoesComPeso,
   horasTexto, num, pct, qtd, comSinal, formatar, PREMISSAS_PADRAO, SEMANAS_MES, CENARIOS_5X2, TAMANHOS } from '../js/analise-capacidade.js';
-import { graficoBarras, graficoPerda, linhaGrupo, cabGrupos } from '../js/analise-page.js';
+import { graficoBarras, graficoPerda, graficoColunas, graficoGrupos, linhaGrupo, cabGrupos } from '../js/analise-page.js';
+import { quebrar, escalaEixo } from '../js/analise-graficos.js';
+import { lerPesos, salvarPesos, mesmosPesos, limparPesos } from '../js/analise-pesos.js';
+import { montarApresentacao } from '../js/analise-apresentacao.js';
 import { filtrarFuncionarios, CAMPOS } from '../js/filtros-funcionarios.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -114,40 +117,63 @@ test('tabelas: comparativo antes/depois com diferença, déficit e linha do cons
   assert.ok(linhasComparativo(eq).some(x => x.indicador === 'Dias trabalhados por semana (em equipes)' && x.v6 === 138));
   assert.ok(linhasDeficit(eq).some(x => x[0] === 'Equipes adicionais para repor as horas' && x[1] === '3 (6 pessoas)'));
   const g = consolidar(Array.from({ length: 8 }, (_, i) => ({ id: 'x' + i, gestor: 'Gestor A' })), 'gestor', prem(44, 42)).total;
-  assert.equal(cabGrupos(g.unidade).length + 1, linhaGrupo(g).length);
-  assert.deepEqual(linhaGrupo(g), ['Total geral', '8', '48', '40', '6,86', '5,71', '1,14', '352h00', '336h00', '16h00', '69h20', '4,55%', '1', '2']);
+  for (const v of ['dias', 'horas']) assert.equal(cabGrupos(v, g.unidade).length + 1, linhaGrupo(v, g).length, v);
+  assert.deepEqual(linhaGrupo('dias', g), ['Total geral', '8', '48', '40', '8', '6,86', '5,71', '1,14', '2']);
+  assert.deepEqual(linhaGrupo('horas', g), ['Total geral', '8', '352h00', '336h00', '16h00', '69h20', '4,55%', '0,38', '1']);
   const g2 = { grupo: 'Gestor B', ...eq };
-  assert.equal(cabGrupos(eq.unidade).length + 1, linhaGrupo(g2).length);
-  assert.ok(cabGrupos(eq.unidade).includes('Equipes p/ repor as horas'));
+  for (const v of ['dias', 'horas']) assert.equal(cabGrupos(v, eq.unidade).length + 1, linhaGrupo(v, g2).length, v);
+  assert.ok(cabGrupos('horas', eq.unidade).includes('Equipes p/ repor as horas'));
+  assert.ok(cabGrupos('dias', eq.unidade).includes('Equipes p/ preservar os dias'));
 });
 
-test('peso por função: peso 2 duplica o déficit da função; reposição pelo déficit ponderado; quadro e horas reais iguais', () => {
+test('peso por função: peso 2 = a pessoa conta como 2 em TODOS os resultados (dias, médias, horas, déficit, reposição)', () => {
   // Regra do modelo: déficit de 4 h com peso 2 passa a valer 8 h.
   const um = calcularCapacidade(1, prem(44, 40), 2);
-  assert.deepEqual([um.deficitSemana, um.deficitPonderadoSemana, num(um.fte, 2), um.equipesHoras], [4, 8, '0,20', 1]);
-  // 10 pessoas, 4 numa função com peso 2: peso médio 1,4.
+  assert.deepEqual([um.n, um.nPonderado, um.deficitSemana, um.deficitRealSemana, um.deficitPonderadoSemana, num(um.fte, 2), um.equipesHoras], [1, 2, 8, 4, 8, '0,20', 1]);
+  // 10 pessoas, 4 numa função com peso 2: peso médio 1,4 = 14 funcionários ponderados.
   const ps = Array.from({ length: 10 }, (_, i) => ({ id: 'p' + i, gestor: i < 5 ? 'Gestor A' : 'Gestor B', cargo: i < 4 ? 'Função Dupla' : 'Função Solo' }));
   const pesos = { 'Função Dupla': 2 };
   assert.equal(pesoMedio(ps, pesos), 1.4);
   const c = consolidar(ps, 'gestor', prem(44, 40), pesos), t = c.total;
-  assert.deepEqual([t.pesoFator, t.comPeso, t.deficitSemana, t.deficitPonderadoSemana, num(t.fte, 2), t.equipesHoras, t.equipesDiarias], [1.4, true, 40, 56, '1,40', 2, 3]);
-  assert.deepEqual([t.s6.horasSemana, t.s5.horasSemana, t.n, t.s5.diasSemanaU], [440, 400, 10, 50]);   // o peso não muda as horas nem o quadro
-  // Cada gestor usa o peso médio das suas pessoas: A tem 4 de 5 com peso 2 (1,8), B nenhum (1).
-  assert.deepEqual(c.grupos.map(g => [g.grupo, g.pesoFator, g.deficitPonderadoSemana]), [['Gestor A', 1.8, 36], ['Gestor B', 1, 20]]);
-  // Com duplas: teto(1,4 ÷ 2) = 1 dupla; dias: teto(10 × 1,4 ÷ 5 ÷ 2) = 2 duplas.
+  assert.deepEqual([t.pesoFator, t.comPeso, t.n, t.nPonderado, t.equipes], [1.4, true, 10, 14, 10]);   // o quadro real não muda
+  // Dias, médias e horas com os 14 ponderados.
+  assert.deepEqual([t.s6.diasSemanaU, t.s5.diasSemanaU, t.diariasMenosSemanaU, num(t.s6.mediaDiaU, 2), num(t.s5.mediaDiaU, 2)], [84, 70, 14, '12,00', '10,00']);
+  assert.deepEqual([t.s6.horasSemana, t.s5.horasSemana, t.deficitSemana, t.deficitRealSemana, num(t.deficitMes, 2), pct(t.perdaPct, 2)], [616, 560, 56, 40, '242,67', '9,09%']);
+  assert.deepEqual([num(t.fte, 2), t.equipesHoras, t.equipesDiarias, t.diasAposU, t.horasApos, t.quadroApos], ['1,40', 2, 3, 85, 640, 12]);
+  // Cada gestor usa o peso médio das suas pessoas: A tem 4 de 5 com peso 2 (1,8 = 9 ponderados), B nenhum (1).
+  assert.deepEqual(c.grupos.map(g => [g.grupo, g.pesoFator, g.nPonderado, g.deficitSemana, g.s6.diasSemanaU]), [['Gestor A', 1.8, 9, 36, 54], ['Gestor B', 1, 5, 20, 30]]);
+  // Com duplas: teto(1,4 ÷ 2) = 1 dupla; dias: teto(14 ÷ 5 ÷ 2) = 2 duplas.
   const d = consolidar(ps, 'gestor', prem(44, 40, 2), pesos).total;
-  assert.deepEqual([d.equipesHoras, d.pessoasHoras, d.equipesDiarias], [1, 2, 2]);
+  assert.deepEqual([d.equipesHoras, d.pessoasHoras, d.equipesDiarias, d.s6.diasSemanaU], [1, 2, 2, 42]);
   // Sem peso 2 tudo continua igual ao cálculo normal.
   const sem = consolidar(ps, 'gestor', prem(44, 40), {}).total;
-  assert.deepEqual([sem.pesoFator, sem.comPeso, sem.deficitPonderadoSemana, sem.equipesHoras], [1, false, 40, 1]);
+  assert.deepEqual([sem.pesoFator, sem.comPeso, sem.nPonderado, sem.deficitSemana, sem.deficitRealSemana, sem.equipesHoras, sem.s6.horasSemana], [1, false, 10, 40, 40, 1, 440]);
   assert.deepEqual([pesoDe({ a: 2 }, 'a'), pesoDe({ a: 3 }, 'a'), pesoDe({}, 'a'), pesoMedio([], pesos), funcaoDe({}), funcaoDe({ role: ' X ' })], [2, 1, 1, 1, 'Sem função', 'X']);
   assert.deepEqual(funcoesComPeso(ps, pesos), [{ funcao: 'Função Solo', n: 6, peso: 1 }, { funcao: 'Função Dupla', n: 4, peso: 2 }]);
   assert.equal(calcularCapacidade(5, prem(44, 42), 0.5).pesoFator, 1);   // peso médio abaixo de 1 é inválido
   const def = Object.fromEntries(linhasDeficit(t).map(x => [x[0], x[1]]));
-  assert.deepEqual([def['Peso médio aplicado ao déficit'], def['Déficit ponderado de horas por semana']], ['1,40×', '56h00']);
-  assert.ok(resumo(t).some(x => /peso médio 1,40×/.test(x) && /de 40h00 para 56h00/.test(x)));
-  assert.equal(cabGrupos(t.unidade, true).length + 1, linhaGrupo(t, true).length);
-  assert.equal(linhaGrupo(t, true)[2], '1,40×');
+  assert.deepEqual([def['Peso médio por função'], def['Déficit de horas por semana'], def['Déficit de horas por semana sem o peso']], ['1,40×', '56h00', '40h00']);
+  assert.ok(!linhasDeficit(sem).some(x => x[0] === 'Déficit de horas por semana sem o peso'));
+  assert.ok(linhasComparativo(t).some(x => /^Funcionários ponderados/.test(x.indicador) && x.v6 === 14));
+  assert.ok(resumo(t).some(x => /peso médio 1,40×/.test(x) && /14 funcionários ponderados/.test(x) && /de 40h00 para 56h00/.test(x)));
+  for (const v of ['dias', 'horas']) assert.equal(cabGrupos(v, t.unidade, true).length + 1, linhaGrupo(v, t, true).length, v);
+  assert.deepEqual(linhaGrupo('dias', t, true).slice(0, 5), ['Total geral', '10', '1,40×', '14', '84']);
+});
+
+test('salvar pesos: só funções com peso 2, no navegador, e lidos de volta no próximo acesso', () => {
+  const mem = new Map(), storage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+  assert.deepEqual(lerPesos(storage), {});
+  assert.equal(salvarPesos({ 'Função A': 2, 'Função B': 1, '': 2, 'Função C': '2' }, storage), true);
+  assert.deepEqual(lerPesos(storage), { 'Função A': 2, 'Função C': 2 });
+  assert.equal(mesmosPesos({ 'Função A': 2, 'Função C': 2 }, lerPesos(storage)), true);
+  assert.equal(mesmosPesos({ 'Função A': 2 }, lerPesos(storage)), false);
+  mem.set('analisePesosFuncao', '{quebrado'); assert.deepEqual(lerPesos(storage), {});
+  assert.deepEqual([limparPesos(null), limparPesos([2]), salvarPesos({ a: 2 }, null)], [{}, {}, false]);
+  assert.equal(salvarPesos({ a: 2 }, { setItem() { throw new Error('cheio'); } }), false);
+  const page = read('js/analise-page.js'), html = read('index.html');
+  assert.match(page, /let pesos = lerPesos\(\), salvos = \{ \.\.\.pesos \};/);
+  assert.match(page, /\$\('#anPesosSalvar'\)\.onclick = \(\) => \{\s*if \(salvarPesos\(pesos\)\)/);
+  assert.match(html, /<button type="button" class="p" id="anPesosSalvar">Salvar pesos<\/button>/);
 });
 
 test('gráfico de barras: valor escrito em cada barra, rótulo acessível, texto escapado e sem estilo em linha', () => {
@@ -158,42 +184,50 @@ test('gráfico de barras: valor escrito em cada barra, rótulo acessível, texto
   assert.doesNotMatch(svg, /<b>5x2/); assert.doesNotMatch(svg, /style=/); assert.doesNotMatch(svg, /NaN/);
 });
 
-test('página: os 8 cards dos resultados (Ponto X), cálculo por equipe, para todos os perfis no seu escopo, só leitura e sem ler a escala', () => {
+test('página: duas visões (dias trabalhados e déficit de horas) com os seus cards, cálculo por equipe, para todos os perfis no seu escopo, sem gravar no banco e sem ler a escala', () => {
   const html = read('index.html'), app = read('js/app.js'), page = read('js/analise-page.js'), calc = read('js/analise-capacidade.js');
   assert.match(html, /<button id="bAnalysis" hidden>Análise<\/button>/);
   assert.match(html, /id="analysisPage" hidden/);
-  for (const id of ['anManager', 'anCity', 'anRole', 'anSector', 'anTeam', 'anEmp', 'anTam', 'anH6', 'anH5', 'anCenarios', 'anExport', 'anGrupoGraficos', 'anChips', 'anCards', 'anComparativo', 'anDeficit', 'anGraficos', 'anGrupos', 'anDim', 'anPesosBox', 'anPesos', 'anPesos1', 'anPesos2'])
+  for (const id of ['anManager', 'anCity', 'anRole', 'anSector', 'anTeam', 'anEmp', 'anTam', 'anH6', 'anH5', 'anCenarios', 'anExport', 'anApresentacao', 'anChips', 'anComparativo', 'anDeficit', 'anDim', 'anPesosBox', 'anPesos', 'anPesos1', 'anPesos2',
+    'anPesosSalvar', 'anPesosStatus', 'anTabDias', 'anTabHoras', 'anVistaDias', 'anVistaHoras', 'anCardsDias', 'anCardsHoras', 'anGraficosDias', 'anGraficosHoras', 'anGrupoGraficosDias', 'anGrupoGraficosHoras', 'anGruposDias', 'anGruposHoras'])
     assert.match(html, new RegExp('id="' + id + '"'));
   for (const velho of ['anMes', 'anCausas', 'anCarga', 'anFolga', 'anNec', 'data-antipo']) assert.doesNotMatch(html, new RegExp('id="' + velho + '"'));
-  // Ponto X: os indicadores dos resultados, nesta ordem.
-  const cards = ["card('Total de funcionários'", "card('Dias trabalhados por semana · 6x1'", "card('Dias trabalhados por semana · 5x2'", "card('Horas por semana'", "card('Horas por mês'",
-    "card('Déficit de horas'", "card('Perda de horas'", "card(u.Varios + ' para preservar os dias trabalhados'"];
-  const pos = cards.map(c => page.indexOf(c));
-  assert.ok(pos.every(i => i > 0), 'todos os cards');
-  assert.deepEqual([...pos].sort((a, b) => a - b), pos);
-  assert.equal((page.match(/\bcard\(/g) || []).length, 9);   // a função + os 8 cards
+  // Abas das duas visões; a de déficit de horas começa escondida.
+  assert.match(html, /role="tablist" aria-label="Visões da análise"/);
+  assert.match(html, /<button type="button" role="tab" id="anTabDias" data-vista="dias" aria-controls="anVistaDias" aria-selected="true"><b>Análise por dias trabalhados<\/b>/);
+  assert.match(html, /<button type="button" role="tab" id="anTabHoras" data-vista="horas" aria-controls="anVistaHoras" aria-selected="false" tabindex="-1"><b>Análise por déficit de horas<\/b>/);
+  assert.match(html, /id="anVistaHoras" role="tabpanel" aria-labelledby="anTabHoras" hidden>/);
+  assert.match(html, /<button id="anApresentacao" type="button" class="p">Baixar apresentação em HTML<\/button>/);
+  // Cards de cada visão, nesta ordem.
+  const ordem = (trecho, cards) => { const pos = cards.map(c => trecho.indexOf(c)); assert.ok(pos.every(i => i >= 0), cards.join()); assert.deepEqual([...pos].sort((a, b) => a - b), pos); };
+  const dias = page.slice(page.indexOf("$('#anCardsDias')"), page.indexOf("$('#anGraficosDias')")), horas = page.slice(page.indexOf("$('#anCardsHoras')"), page.indexOf("$('#anGraficosHoras')"));
+  ordem(dias, ['cardTotal', "card('Dias trabalhados por semana · 6x1'", "card('Dias trabalhados por semana · 5x2'", "card('Dias trabalhados a menos por semana'", "card(u.Varios + ' trabalhando por dia, em média'", "card(u.Varios + ' para preservar os dias trabalhados'"]);
+  ordem(horas, ['cardTotal', "card('Horas por semana'", "card('Horas por mês'", "card('Déficit de horas'", "card('Perda de horas'", "card(u.Varios + ' para repor as horas'"]);
+  assert.equal((page.match(/\bcard\(/g) || []).length, 12);   // a função + o total + 5 cards em cada visão
+  // Sem a linha "Soma das linhas" na tabela (nem na planilha).
+  assert.doesNotMatch(page, /Soma das linhas/); assert.doesNotMatch(html, /Soma das linhas/);
   // Sem o botão "Voltar para 44h × 42h"; Agrupar por nos filtros; Peso por função no fim, fechado e com peso 1.
   assert.doesNotMatch(html, /anPadrao|Voltar para 44h/); assert.doesNotMatch(page, /anPadrao/);
   const sec = html.slice(html.indexOf('id="analysisPage"'), html.indexOf('</main>'));
   assert.ok(sec.indexOf('id="anDim"') < sec.indexOf('id="anManager"') && sec.indexOf('id="anDim"') > sec.indexOf('class="panel an-filters"'));
-  assert.ok(sec.indexOf('id="anCards"') < sec.indexOf('id="anGrupos"') && sec.indexOf('id="anGrupos"') < sec.indexOf('id="anComparativo"'));
+  assert.ok(sec.indexOf('id="anCardsDias"') < sec.indexOf('id="anGruposDias"') && sec.indexOf('id="anGruposDias"') < sec.indexOf('id="anCardsHoras"') && sec.indexOf('id="anGruposHoras"') < sec.indexOf('id="anComparativo"'));
   assert.ok(sec.lastIndexOf('<details') === sec.indexOf('<details class="panel an-pesos" id="anPesosBox">'));
   assert.ok(sec.indexOf('id="anPesosBox"') > sec.indexOf('id="anPremissas"'));
   assert.match(sec, /<details class="panel an-pesos" id="anPesosBox"><summary>/);
-  assert.match(page, /let pesos = \{\};/);
   assert.match(app, /\$\('#bAnalysis'\)\.hidden=false;/);
   assert.match(app, /\['analysis','analysisPage','bAnalysis'\]/);
   assert.match(app, /if\(soConsulta\(\)&&page!=='analysis'\)page='schedule';/);
   const loader = app.slice(app.indexOf('const analysisPeople='), app.indexOf('const analysisPage='));
   assert.match(loader, /ativos\(\)\.map\(e=>/);
   assert.doesNotMatch(loader, /journeys|info\(|S\.rec|horario|draft/);
-  for (const src of [page, calc]) {
+  for (const src of [page, calc, read('js/analise-graficos.js'), read('js/analise-apresentacao.js')]) {
     assert.doesNotMatch(src, /\b(rpc|journeys|saveJourney|saveScheduleBatch|\.insert\(|\.update\(|\.delete\(|\.upsert\(|localStorage)/);
     assert.doesNotMatch(src, /style="/);
   }
   assert.match(page, /\(estimativa\)/);
-  assert.match(html, /app\.js\?v=(equipes|analise-tabela|analise-resultados)/); assert.match(html, /style\.css\?v=(equipes|analise-tabela|analise-resultados)/);
-  assert.match(app, /analise-page\.js\?v=resultados/); assert.match(page, /analise-capacidade\.js\?v=equipes/);
+  assert.match(html, /app\.js\?v=analise-visoes/); assert.match(html, /style\.css\?v=analise-visoes/);
+  assert.match(app, /analise-page\.js\?v=visoes/);
+  for (const m of ['analise-capacidade', 'analise-graficos', 'analise-pesos', 'analise-apresentacao']) assert.match(page, new RegExp(m + '\\.js\\?v=visoes'));
 });
 
 test('planilha: fórmulas do Excel (premissas na aba Comparativo), déficit, total geral por soma e formato numérico por célula', () => {
@@ -216,4 +250,38 @@ test('gráficos dos resultados: barras grandes e perda de horas (5x2 + déficit 
   assert.equal((p.match(/class="an-bar def"/g) || []).length, 1);   // a 5x2 com mais horas não tem déficit
   assert.equal((p.match(/class="an-bar s5"/g) || []).length, 2);
   assert.doesNotMatch(p, /NaN|style=/);
+});
+
+test('gráficos comparativos: colunas com linha ligando as barras e a diferença; 6x1 × 5x2 por grupo com a linha e o delta', () => {
+  const c = graficoColunas({ titulo: 'Dias <x>', eixo: v => String(v), itens: [{ rotulo: '6x1', valor: 282, texto: '282', classe: 's6' }, { rotulo: '5x2', valor: 235, texto: '235', classe: 's5' }, { rotulo: '5x2 + 10 pessoas', valor: 285, texto: '285', classe: 'apos' }],
+    ligacoes: [{ texto: '−47', sub: '−16,7%' }, { texto: '+50', sub: '+21,3%' }] });
+  assert.match(c, /aria-label="Dias &lt;x&gt;: 6x1 282, 5x2 235, 5x2 \+ 10 pessoas 285"/);
+  assert.equal((c.match(/class="an-link"/g) || []).length, 2);   // uma linha entre cada par de barras
+  assert.equal((c.match(/class="an-pill"/g) || []).length, 2);
+  assert.match(c, />−47</); assert.match(c, />−16,7%</); assert.match(c, />\+50</);
+  for (const cls of ['s6', 's5', 'apos']) assert.match(c, new RegExp('class="an-bar ' + cls + '"'));
+  assert.doesNotMatch(c, /NaN|Infinity|style=/);
+  const g = graficoGrupos({ titulo: 'Por gestor', grupos: [{ rotulo: 'CLIENTE A INSTALAÇÃO CIDADE A - RESIDENCIAL', v6: 72, v5: 60, t6: '72', t5: '60', delta: '−12 dias' }, { rotulo: 'B', v6: 0, v5: 0, t6: '0', t5: '0', delta: '0 dias' }] });
+  assert.equal((g.match(/class="an-link"/g) || []).length, 1);   // grupo sem valores: sem linha
+  assert.match(g, />−12 dias</); assert.match(g, /<title>CLIENTE A INSTALAÇÃO CIDADE A - RESIDENCIAL · 6x1 72 · 5x2 60 · −12 dias<\/title>/);
+  assert.doesNotMatch(g, /NaN|Infinity|style=/);
+  // Rótulos longos do "Agrupar por" em até 2 linhas, sem cortar a primeira palavra.
+  assert.deepEqual(quebrar('CLIENTE A INSTALAÇÃO CIDADE A - RESIDENCIAL', 22), ['CLIENTE A INSTALAÇÃO', 'CIDADE A - RESIDENCIAL']);
+  assert.deepEqual(quebrar('GESTOR GAMA COM NOME MUITO MAIS COMPRIDO AINDA', 22), ['GESTOR GAMA COM NOME', 'MUITO MAIS COMPRIDO A…']);
+  assert.deepEqual(quebrar('ITABUNA - 1', 22), ['ITABUNA - 1']);
+  assert.deepEqual([escalaEixo(282).topo, escalaEixo(290).topo, escalaEixo(0).topo, escalaEixo(2596).passos.length > 2], [300, 400, 1, true]);
+  const b = graficoBarras({ titulo: 'Preservar', itens: [{ rotulo: 'GESTOR GAMA COM NOME BEM COMPRIDO', valor: 3, texto: '3 pessoas', classe: 'apos' }] });
+  assert.match(b, />3 pessoas</); assert.match(b, /<tspan[^>]*>GESTOR GAMA COM NOME<\/tspan><tspan[^>]*>BEM COMPRIDO<\/tspan>/);
+});
+
+test('apresentação em HTML: arquivo único com as configurações e as duas visões, sem scripts nem links externos', () => {
+  const html = montarApresentacao({ titulo: 'Capacidade <6x1>', subtitulo: 'x', config: [['Peso por função', 'peso 2: <Função>']], vistas: [{ titulo: 'Análise por dias trabalhados', html: '<div class="an-cards"></div>' }, { titulo: 'Análise por déficit de horas', html: '' }], carimbo: 'Extraído em hoje' });
+  assert.match(html, /^<!DOCTYPE html>/); assert.match(html, /<meta charset="utf-8">/);
+  assert.match(html, /<title>Capacidade &lt;6x1&gt;<\/title>/); assert.match(html, /<dd>peso 2: &lt;Função&gt;<\/dd>/);
+  assert.match(html, /<h2>Análise por dias trabalhados<\/h2>/); assert.match(html, /<h2>Análise por déficit de horas<\/h2>/);
+  assert.doesNotMatch(html, /<script|<link|https?:\/\//);
+  const page = read('js/analise-page.js');
+  assert.match(page, /\$\('#anApresentacao'\)\.onclick = baixarApresentacao;/);
+  assert.match(page, /onExport\?\.\('Apresentação da análise 6x1 × 5x2 \(HTML\)'\)/);
+  for (const id of ['#anCards', '#anGraficos', '#anGrupoGraficos', '#anGrupos']) assert.ok(page.includes("html('" + id + "' + sufixo)"), id);
 });
