@@ -9,7 +9,7 @@ import { calcularCapacidade, consolidar, unidadesOperacionais, funcionariosUnico
 import { graficoBarras, graficoPerda, graficoColunas, graficoGrupos, linhaGrupo, cabGrupos } from '../js/analise-page.js';
 import { quebrar, escalaEixo } from '../js/analise-graficos.js';
 import { lerPesos, salvarPesos, mesmosPesos, limparPesos } from '../js/analise-pesos.js';
-import { montarApresentacao } from '../js/analise-apresentacao.js';
+import { montarPptx, quadroPessoal } from '../js/analise-pptx.js';
 import { filtrarFuncionarios, CAMPOS } from '../js/filtros-funcionarios.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -209,7 +209,7 @@ test('página: duas visões (dias trabalhados e déficit de horas) com os seus c
   assert.match(html, /<button type="button" role="tab" id="anTabDias" data-vista="dias" aria-controls="anVistaDias" aria-selected="true"><b>Análise por dias trabalhados<\/b>/);
   assert.match(html, /<button type="button" role="tab" id="anTabHoras" data-vista="horas" aria-controls="anVistaHoras" aria-selected="false" tabindex="-1"><b>Análise por déficit de horas<\/b>/);
   assert.match(html, /id="anVistaHoras" role="tabpanel" aria-labelledby="anTabHoras" hidden>/);
-  assert.match(html, /<button id="anApresentacao" type="button" class="p">Baixar apresentação em HTML<\/button>/);
+  assert.match(html, /<button id="anApresentacao" type="button" class="p">Baixar apresentação \(PowerPoint\)<\/button>/);
   // Cards de cada visão, nesta ordem.
   const ordem = (trecho, cards) => { const pos = cards.map(c => trecho.indexOf(c)); assert.ok(pos.every(i => i >= 0), cards.join()); assert.deepEqual([...pos].sort((a, b) => a - b), pos); };
   const dias = page.slice(page.indexOf("$('#anCardsDias')"), page.indexOf("$('#anGraficosDias')")), horas = page.slice(page.indexOf("$('#anCardsHoras')"), page.indexOf("$('#anGraficosHoras')"));
@@ -234,14 +234,14 @@ test('página: duas visões (dias trabalhados e déficit de horas) com os seus c
   const loader = app.slice(app.indexOf('const analysisPeople='), app.indexOf('const analysisPage='));
   assert.match(loader, /ativos\(\)\.map\(e=>/);
   assert.doesNotMatch(loader, /journeys|info\(|S\.rec|horario|draft/);
-  for (const src of [page, calc, read('js/analise-graficos.js'), read('js/analise-apresentacao.js')]) {
+  for (const src of [page, calc, read('js/analise-graficos.js'), read('js/analise-pptx.js')]) {
     assert.doesNotMatch(src, /\b(rpc|journeys|saveJourney|saveScheduleBatch|\.insert\(|\.update\(|\.delete\(|\.upsert\(|localStorage)/);
     assert.doesNotMatch(src, /style="/);
   }
   assert.match(page, /\(estimativa\)/);
-  assert.match(html, /app\.js\?v=analise-visual/); assert.match(html, /style\.css\?v=analise-visual/);
-  assert.match(app, /analise-page\.js\?v=visual/);
-  for (const m of ['analise-capacidade', 'analise-graficos', 'analise-pesos', 'analise-apresentacao']) assert.match(page, new RegExp(m + '\\.js\\?v=visual'));
+  assert.match(html, /app\.js\?v=analise-pptx/); assert.match(html, /style\.css\?v=analise-pptx/);
+  assert.match(app, /analise-page\.js\?v=pptx/);
+  for (const m of ['analise-capacidade', 'analise-graficos', 'analise-pesos', 'analise-pptx']) assert.match(page, new RegExp(m + '\\.js\\?v=pptx'));
 });
 
 test('planilha: fórmulas do Excel (premissas na aba Comparativo), déficit, total geral por soma e formato numérico por célula', () => {
@@ -295,14 +295,54 @@ test('gráficos comparativos: colunas com linha ligando as barras e a diferença
   assert.match(b, />3 pessoas</); assert.match(b, /<tspan[^>]*>GESTOR GAMA COM NOME<\/tspan><tspan[^>]*>BEM COMPRIDO<\/tspan>/);
 });
 
-test('apresentação em HTML: arquivo único com as configurações e as duas visões, sem scripts nem links externos', () => {
-  const html = montarApresentacao({ titulo: 'Capacidade <6x1>', subtitulo: 'x', config: [['Peso por função', 'peso 2: <Função>']], vistas: [{ titulo: 'Análise por dias trabalhados', html: '<div class="an-cards"></div>' }, { titulo: 'Análise por déficit de horas', html: '' }], carimbo: 'Extraído em hoje' });
-  assert.match(html, /^<!DOCTYPE html>/); assert.match(html, /<meta charset="utf-8">/);
-  assert.match(html, /<title>Capacidade &lt;6x1&gt;<\/title>/); assert.match(html, /<dd>peso 2: &lt;Função&gt;<\/dd>/);
-  assert.match(html, /<h2>Análise por dias trabalhados<\/h2>/); assert.match(html, /<h2>Análise por déficit de horas<\/h2>/);
-  assert.doesNotMatch(html, /<script|<link|https?:\/\//);
-  const page = read('js/analise-page.js');
+// PptxGenJS falsa: registra os slides, as seções e cada chamada (texto, forma, gráfico, tabela, imagem).
+function pptxFalso() {
+  const slides = [], masters = [], secoes = [];
+  const addSlide = o => { const sl = { o, itens: [] }; for (const [k, tipo] of [['addText', 'text'], ['addShape', 'shape'], ['addChart', 'chart'], ['addTable', 'table'], ['addImage', 'image'], ['addNotes', 'notes']]) sl[k] = (...a) => sl.itens.push({ tipo, a }); slides.push(sl); return sl; };
+  return { slides, masters, secoes, ShapeType: { roundRect: 'roundRect' }, ChartType: { bar: 'bar', doughnut: 'doughnut' }, defineSlideMaster: m => masters.push(m), addSection: x => secoes.push(x.title), addSlide };
+}
+const textos = sl => sl.itens.filter(i => i.tipo === 'text').map(i => (Array.isArray(i.a[0]) ? i.a[0].map(r => r.text).join('') : i.a[0])).join(' | ');
+const graficos = sl => sl.itens.filter(i => i.tipo === 'chart');
+
+test('apresentação em PowerPoint: slides 16:9 com os indicadores dos filtros, gráficos e tabelas nativos e o logo', () => {
+  const cargos = ['OFICIAL DE REDE', 'EMENDADOR', 'INSTALADOR', 'TECNICO'], gest = ['GESTOR A', 'GESTOR B', 'GESTOR C', 'GESTOR D', 'GESTOR E'];
+  const pessoas = Array.from({ length: 47 }, (_, i) => ({ id: 'p' + i, cargo: cargos[i % 4], gestor: gest[i % 5] })), pesos = { 'OFICIAL DE REDE': 2 };
+  const c = consolidar(pessoas, 'gestor', { jornada6: 44, jornada5: 42, tamanho: 1 }, pesos), t = c.total, funcoes = funcoesComPeso(c.pessoas, pesos);
+  assert.deepEqual(quadroPessoal(funcoes), { solos: 35, emDupla: 12, duplas: 6 });
+  const pptx = pptxFalso();
+  montarPptx(pptx, { t, grupos: c.grupos, dimensao: 'Gestor', filtros: 'Gestor: GESTOR <A>', funcoes, logo: 'image/png;base64,AAAA', data: '21/12/2026', carimbo: 'Extraído em hoje' });
+  assert.equal(pptx.layout, 'LAYOUT_WIDE');
+  assert.deepEqual(pptx.masters.map(m => m.title), ['R2_CAPA', 'R2_CONTEUDO']);
+  assert.ok(pptx.masters[1].objects.some(o => o.image?.data === 'image/png;base64,AAAA'));   // logo em todos os slides de conteúdo
+  assert.ok(pptx.slides.every(sl => pptx.secoes.includes(sl.o.sectionTitle)));
+  assert.equal(pptx.slides.length, 15);
+  const todos = pptx.slides.map(textos).join(' || ');
+  for (const v of ['Gestor: GESTOR <A>', '82h00', '355h20', '4,55%', '2 equipes', '9 equipes', '2,29 funcionários', '10,32 funcionários', 'Solos (peso 1)', '= 6 duplas', 'Cobertura de segunda a domingo', 'Antes e depois das contratações'])
+    assert.ok(todos.includes(v), v);
+  // Valores dos gráficos = resultados do cálculo (sem regra nova).
+  const charts = pptx.slides.flatMap(graficos), porTitulo = tt => charts.find(g => g.a[2].title === tt);
+  assert.deepEqual(porTitulo('Horas por semana').a[1][0].values, [1804, 1722, 1806]);
+  assert.deepEqual(porTitulo('Composição do quadro (funcionários)').a[1][0].values, [35, 12]);
+  const cob = pptx.slides.find(sl => textos(sl).includes('Cobertura de segunda a domingo')), serie = graficos(cob)[0].a[1];
+  assert.deepEqual(serie[0].labels, ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']);
+  assert.deepEqual(serie.map(x => x.values[0]), [35.14, 29.29, 35.71]);
+  assert.ok(serie.every(x => x.values.every(v => v === x.values[0])));
+  // Cores sem "#" e sem transparência no hexadecimal (corrompem o arquivo).
+  const json = JSON.stringify([pptx.masters, pptx.slides.map(sl => sl.itens)]);
+  assert.doesNotMatch(json, /"#[0-9A-Fa-f]{3,8}"|"[0-9A-Fa-f]{8}"/);
+  // Tabela por grupo paginada (12 por slide) com o total geral só na última.
+  const muitos = consolidar(Array.from({ length: 30 }, (_, i) => ({ id: 'q' + i, cargo: 'X', gestor: 'G' + String(i).padStart(2, '0') })), 'gestor', { jornada6: 44, jornada5: 42, tamanho: 1 }, {});
+  const p2 = pptxFalso();
+  montarPptx(p2, { t: muitos.total, grupos: muitos.grupos, dimensao: 'Gestor', filtros: 'x', funcoes: [], logo: null });
+  const tabs = p2.slides.filter(sl => /Por gestor: resultados/.test(textos(sl))).map(sl => sl.itens.find(i => i.tipo === 'table').a[0]);
+  assert.deepEqual(tabs.map(r => r.length), [13, 13, 8]);   // cabeçalho + 12, cabeçalho + 12, cabeçalho + 6 + total
+  assert.equal(tabs[2].at(-1)[0].text, 'Total geral');
+  const page = read('js/analise-page.js'), mod = read('js/analise-pptx.js'), html = read('index.html');
   assert.match(page, /\$\('#anApresentacao'\)\.onclick = baixarApresentacao;/);
-  assert.match(page, /onExport\?\.\('Apresentação da análise 6x1 × 5x2 \(HTML\)'\)/);
-  for (const id of ['#anCards', '#anGraficos', '#anGrupoGraficos', '#anGrupos']) assert.ok(page.includes("html('" + id + "' + sufixo)"), id);
+  assert.match(page, /onExport\?\.\('Apresentação da análise 6x1 × 5x2 \(PowerPoint\)'\)/);
+  assert.match(page, /writeFile\(\{ fileName: 'apresentacao_analise_6x1_5x2_' [^\n]*?'\.pptx', compression: true \}\)/);
+  assert.match(mod, /src: 'https:\/\/cdn\.jsdelivr\.net\/npm\/pptxgenjs@4\.0\.1\/dist\/pptxgen\.bundle\.js'/);
+  assert.match(mod, /integrity: 'sha384-[A-Za-z0-9+/=]{64}'/);
+  assert.match(html, /script-src 'self' https:\/\/cdn\.jsdelivr\.net/);
+  assert.doesNotMatch(page + html, /apresentação em HTML|analise-apresentacao/i);
 });

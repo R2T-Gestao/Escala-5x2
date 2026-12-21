@@ -4,14 +4,14 @@
 // escala, cada um no seu escopo (o banco só devolve os funcionários que a conta pode ver). Nada vai para o banco: só
 // os pesos por função ficam salvos neste navegador (botão "Salvar pesos", em analise-pesos.js).
 // Duas visões: análise por dias trabalhados e análise por déficit de horas, cada uma com cards, gráficos e a tabela
-// do "Agrupar por". Os cálculos ficam em analise-capacidade.js, os gráficos em analise-graficos.js e o HTML baixado
-// em analise-apresentacao.js; aqui só a interface e a planilha.
+// do "Agrupar por". Os cálculos ficam em analise-capacidade.js, os gráficos em analise-graficos.js e a apresentação
+// em PowerPoint em analise-pptx.js; aqui só a interface e a planilha.
 import { PREMISSAS_PADRAO, DIMENSOES, DIAS, TAMANHOS, CENARIOS_5X2, SEMANAS_MES, calcularCapacidade, consolidar, funcoesComPeso, funcionariosUnicos, linhasComparativo, linhasDeficit, formatar, resumo,
-  paraHoras, horasTexto, num, pct, qtd, qtdUnidade, qtdEquipes, comSinal } from './analise-capacidade.js?v=visual';
+  paraHoras, horasTexto, num, pct, qtd, qtdUnidade, qtdEquipes, comSinal } from './analise-capacidade.js?v=pptx';
 import { createMultiFilters } from './filtros-funcionarios.js?v=analise';
-import { esc, graficoColunas, graficoGrupos, graficoBarras, graficoPerda } from './analise-graficos.js?v=visual';
-import { lerPesos, salvarPesos, mesmosPesos } from './analise-pesos.js?v=visual';
-import { montarApresentacao, baixarHtml } from './analise-apresentacao.js?v=visual';
+import { esc, graficoColunas, graficoGrupos, graficoBarras, graficoPerda } from './analise-graficos.js?v=pptx';
+import { lerPesos, salvarPesos, mesmosPesos } from './analise-pesos.js?v=pptx';
+import { carregarPptxGen, montarPptx, lerLogo } from './analise-pptx.js?v=pptx';
 
 export { esc, graficoColunas, graficoGrupos, graficoBarras, graficoPerda };
 
@@ -238,41 +238,24 @@ export function initAnalysisPage({ carregar, toast, explain, download, onExport,
       + '<li><b>Por ' + esc(rotm) + ':</b> cada linha é calculada e arredondada separadamente; o total geral usa a quantidade total dos filtros.</li></ul>';
   }
 
-  // Apresentação em HTML para enviar: configurações + as duas visões + detalhes, com os mesmos cards, gráficos e tabelas.
-  function baixarApresentacao() {
+  // Apresentação em PowerPoint (.pptx) com os filtros e as premissas escolhidos: slides com gráficos e tabelas nativos
+  // (editáveis), montados em analise-pptx.js com os mesmos resultados da página.
+  let gerandoPptx = false;
+  async function baixarApresentacao() {
     if (!dados) { toast('Aguarde o cálculo.'); return; }
-    const t = dados.total, p = t.premissas, u = t.unidade, s = u.tamanho, rot = DIMENSOES[dimensao], rotm = rot.toLowerCase();
-    const p2 = funcoesComPeso(dados.pessoas, pesos).filter(f => f.peso === 2).map(f => f.funcao);
-    const html = id => $(id).innerHTML;
-    const vistaHtml = sufixo => '<div class="an-cards">' + html('#anCards' + sufixo) + '</div><div class="an-charts">' + html('#anGraficos' + sufixo) + '</div>'
-      + '<h3>Por ' + esc(rotm) + '</h3>' + (html('#anGrupoGraficos' + sufixo) ? '<div class="an-charts">' + html('#anGrupoGraficos' + sufixo) + '</div>' : '') + '<div class="ap-tabela">' + html('#anGrupos' + sufixo) + '</div>';
-    const hoje = new Date(), data = hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0') + '-' + String(hoje.getDate()).padStart(2, '0');
-    const doc = montarApresentacao({
-      titulo: 'Capacidade operacional 6x1 × 5x2',
-      subtitulo: qtd(t.n) + ' funcionário(s) · ' + textoFiltros(),
-      config: [
-        ['Filtros', textoFiltros()],
-        ['Funcionários reais', qtd(t.n) + ' únicos' + (u.emEquipes ? ' = ' + qtdEquipes(t.equipes) + (t.comPeso ? ' (unidades operacionais)' : '') : '')],
-        ['Cálculo por equipe', TAMANHOS[s]],
-        ['Jornada semanal 6x1', horasTexto(p.jornada6) + ' em 6 dias (' + horasTexto(t.s6.jornadaDia) + ' por dia)'],
-        ['Jornada semanal 5x2', horasTexto(p.jornada5) + ' em 5 dias (' + horasTexto(t.s5.jornadaDia) + ' por dia)'],
-        ['Agrupar por', rot],
-        ['Peso por função', p2.length ? 'peso 2: ' + p2.join(', ') + ' (dupla: funcionários ÷ 2) · peso médio ' + num(t.pesoFator, 2) : 'todas as funções com peso 1'],
-        ['Mês (estimativa)', '52 ÷ 12 = ' + num(SEMANAS_MES, 2) + ' semanas'],
-      ],
-      vistas: [
-        { titulo: 'Análise por dias trabalhados', sub: 'Dias trabalhados por semana, média de ' + u.varios + ' por dia e ' + u.varios + ' adicionais para preservar os dias.', legenda: legenda([['s6', '6x1 (antes)'], ['s5', '5x2 (depois)'], ['apos', '5x2 + adicionais']]), html: vistaHtml('Dias') },
-        { titulo: 'Análise por déficit de horas', sub: 'Horas por semana e por mês, déficit, perda e ' + u.varios + ' adicionais para repor as horas.', legenda: legenda([['s6', '6x1 (antes)'], ['s5', '5x2 (depois)'], ['def', 'Déficit'], ['apos', '5x2 + adicionais']]), html: vistaHtml('Horas') },
-      ],
-      detalhes: [{ titulo: 'Resumo', html: '<div class="an-text">' + html('#anResumo') + '</div>' }, { titulo: 'Comparativo 6x1 × 5x2', html: html('#anComparativo') },
-        { titulo: 'Déficit e contratação', html: html('#anDeficit') }, { titulo: 'Premissas e fórmulas', html: '<div class="an-text">' + html('#anPremissas') + '</div>' }],
-      carimbo: stamp() + ' · Simulação pela quantidade de funcionários: não usa os dias nem as folgas lançados na escala.',
-    });
+    if (!dados.total.n) { toast('Nenhum funcionário nos filtros escolhidos.'); return; }
+    if (gerandoPptx) return;
+    const botao = $('#anApresentacao'), rotulo = botao.textContent, c = dados;
+    gerandoPptx = true; botao.disabled = true; botao.textContent = 'Gerando apresentação…';
     try {
-      baixarHtml('apresentacao_analise_6x1_5x2_' + data + '.html', doc);
-      onExport?.('Apresentação da análise 6x1 × 5x2 (HTML)');
+      const [PptxGenJS, logo] = await Promise.all([carregarPptxGen(), lerLogo()]);
+      const hoje = new Date(), dd = n => String(n).padStart(2, '0'), data = dd(hoje.getDate()) + '/' + dd(hoje.getMonth() + 1) + '/' + hoje.getFullYear();
+      const pptx = montarPptx(new PptxGenJS(), { t: c.total, grupos: c.grupos, dimensao: DIMENSOES[dimensao], filtros: textoFiltros(), funcoes: funcoesComPeso(c.pessoas, pesos), logo, data, carimbo: stamp() });
+      await pptx.writeFile({ fileName: 'apresentacao_analise_6x1_5x2_' + hoje.getFullYear() + '-' + dd(hoje.getMonth() + 1) + '-' + dd(hoje.getDate()) + '.pptx', compression: true });
+      onExport?.('Apresentação da análise 6x1 × 5x2 (PowerPoint)');
       toast('Apresentação baixada.', true);
-    } catch (error) { toast(error?.message || 'Falha ao baixar a apresentação.'); }
+    } catch (error) { toast(error?.message || 'Falha ao gerar a apresentação.'); }
+    finally { gerandoPptx = false; botao.disabled = false; botao.textContent = rotulo; }
   }
 
   async function exportar() {

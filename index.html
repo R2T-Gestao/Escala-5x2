@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=analise-visual">
+<link rel="stylesheet" href="./css/style.css?v=analise-pptx">
 </head>
 <body>
 <header>
@@ -249,7 +249,7 @@
     </section>
   </section>
   <section class="page-section" id="analysisPage" hidden>
-    <div class="page-heading"><div><span class="eyebrow">Análise</span><h2>Capacidade operacional 6x1 × 5x2</h2><p>Simulação matemática pela quantidade de funcionários dos filtros, com as regras do modelo de dimensionamento 6x1 → 5x2: dias trabalhados, média por dia, jornada antes e depois, déficit de horas e contratações estimadas. Não usa os dias nem as folgas lançados na escala. Médias por dia e valores mensais são estimativas. Só consulta: nada é gravado. Você vê só os funcionários do seu acesso.</p></div><div class="page-heading-actions"><button id="anApresentacao" type="button" class="p">Baixar apresentação em HTML</button><button id="anExport" type="button">Extrair planilha</button></div></div>
+    <div class="page-heading"><div><span class="eyebrow">Análise</span><h2>Capacidade operacional 6x1 × 5x2</h2><p>Simulação matemática pela quantidade de funcionários dos filtros, com as regras do modelo de dimensionamento 6x1 → 5x2: dias trabalhados, média por dia, jornada antes e depois, déficit de horas e contratações estimadas. Não usa os dias nem as folgas lançados na escala. Médias por dia e valores mensais são estimativas. Só consulta: nada é gravado. Você vê só os funcionários do seu acesso.</p></div><div class="page-heading-actions"><button id="anApresentacao" type="button" class="p">Baixar apresentação (PowerPoint)</button><button id="anExport" type="button">Extrair planilha</button></div></div>
     <section class="panel an-filters" aria-label="Filtros e premissas da análise">
       <div class="an-row">
         <div class="an-field"><label class="an-label" for="anTam">Cálculo por equipe</label><select id="anTam"></select><small class="an-hint" id="anTamNota" aria-live="polite"></small></div>
@@ -335,6 +335,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=analise-visual"></script>
+<script type="module" src="./js/app.js?v=analise-pptx"></script>
 </body>
 </html>
