@@ -1,5 +1,28 @@
 # Atualizações
 
+## 2026-12-21 — Análise: apresentação em PowerPoint (.pptx) no lugar do HTML
+
+- O botão **Baixar apresentação (PowerPoint)** gera um arquivo `.pptx` widescreen 16:9 com os filtros e as premissas escolhidos na calculadora, com o logo da R2 Telecom.
+- Gráficos e tabelas são nativos do PowerPoint, portanto editáveis.
+- Slides:
+  - capa;
+  - resumo executivo;
+  - parâmetros;
+  - quadro de pessoal (funcionários, solos, em dupla, unidades operacionais, equipes);
+  - comparativo 6x1 × 5x2;
+  - dias trabalhados (semana e mês);
+  - média diária;
+  - cobertura de segunda a domingo;
+  - horas (semana e mês);
+  - déficit e perda;
+  - contratações (repor as horas e preservar os dias);
+  - antes e depois das contratações;
+  - por grupo do "Agrupar por" (gráficos e tabela paginada);
+  - premissas.
+- A cobertura de segunda a domingo usa a média por dia do modelo (dias trabalhados por semana ÷ 7) em cada dia, porque o modelo não define em que dia caem as folgas.
+- Nenhuma regra de cálculo mudou. A biblioteca PptxGenJS 4.0.1 é carregada do jsDelivr só ao gerar, conferida por SRI.
+- A exportação em HTML foi removida.
+
 ## 2026-12-21 — Análise: visual de relatório nas duas visões
 
 - **Cards**: fundo neutro, marcador colorido da série (6x1, 5x2, déficit, adicionais) ao lado do título, valores na cor do texto e nota separada por uma linha no rodapé, alinhada entre os cards.
