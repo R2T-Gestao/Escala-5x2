@@ -1,5 +1,15 @@
 # Atualizações
 
+## 2026-12-21 — Análise: visual de relatório nas duas visões
+
+- **Cards**: fundo neutro, marcador colorido da série (6x1, 5x2, déficit, adicionais) ao lado do título, valores na cor do texto e nota separada por uma linha no rodapé, alinhada entre os cards.
+- **Abas** das visões em faixa única, com a aba ativa sublinhada.
+- **Gráficos comparativos**: cada coluna identificada embaixo (6x1 · antes, 5x2 · depois, 5x2 + adicionais · + N equipes), valor em cima, linha fina ligando as colunas e a diferença num selo com seta (▼ queda, ▲ alta).
+- **Por grupo (Agrupar por)**: barras agrupadas 6x1 × 5x2 com o valor no fim de cada barra e a diferença numa coluna à direita ("Diferença"), ligada às barras por uma linha pontilhada.
+- **Perda de horas**: legenda "Horas cobertas pela 5x2" e "Déficit (perda)", com o marcador do déficit ao lado do valor.
+- Títulos de seção ("Por gestor") com divisor; cabeçalhos da tabela sem caixa alta.
+- A apresentação em HTML segue o mesmo visual. Cálculos, valores e informações não mudaram.
+
 ## 2026-12-18 — Análise: peso por função divide (dupla = 1 equipe)
 
 - **Peso 2** agora divide a quantidade, em vez de multiplicar:

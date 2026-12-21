@@ -159,6 +159,6 @@ test('site: registra login, página, exportação e saída; inatividade sai só 
   assert.match(app, /acesso\.exportacao\(x\.title\);/);
   assert.match(app, /setInterval\(\(\)=>acesso\.verificar\(\),VERIFICAR_MS\)/);
   assert.match(read('js/generator-page.js'), /new CustomEvent\('jt:exportacao', \{ detail: 'Gerar escala' \}\)/);
-  assert.match(read('index.html'), /app\.js\?v=(acessos|seguranca|alertas|analise|deficit|capacidade|equipes|tabela-equipe|analise-tabela|analise-resultados|analise-visoes|analise-peso)/);
+  assert.match(read('index.html'), /app\.js\?v=(acessos|seguranca|alertas|analise|deficit|capacidade|equipes|tabela-equipe|analise-tabela|analise-resultados|analise-visoes|analise-peso|analise-visual)/);
   assert.match(app, /generator-page\.js\?v=acessos/);
 });
