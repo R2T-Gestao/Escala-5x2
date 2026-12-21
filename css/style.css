@@ -1842,3 +1842,70 @@ body.sheet-wide .schedule-panel { padding: 18px 16px; }
 .an-pesos-status { color: var(--mut); font-size: 12.5px; }
 .an-pesos-status.pendente { color: var(--warn); font-weight: 700; }
 .an-peso-ef b { color: var(--navy); }
+
+/* ── Análise: visual de relatório (Power BI). Cards neutros com marcador da série, valores na cor do texto,
+   abas sublinhadas, títulos de seção com divisor e gráficos com rótulos discretos. ── */
+#analysisPage .an-views { display: flex; flex-wrap: wrap; gap: 0 4px; margin-top: 16px; padding: 0 8px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); box-shadow: var(--sh); }
+#analysisPage .an-views button { flex: 1 1 280px; gap: 1px; padding: 13px 16px 10px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; box-shadow: none; }
+#analysisPage .an-views button b { color: var(--mut); font-size: 15px; font-weight: 700; }
+#analysisPage .an-views button small { font-size: 12px; }
+#analysisPage .an-views button:hover b { color: var(--tx); }
+#analysisPage .an-views button.on { border-bottom-color: var(--navy2); background: transparent; box-shadow: none; }
+#analysisPage .an-views button.on b { color: var(--navy); }
+#analysisPage .an-res-head { margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--bd); }
+#analysisPage .an-res-head h3 { font-size: 18px; font-weight: 750; }
+#analysisPage .an-legend { gap: 6px 16px; color: var(--tx); font-size: 12.5px; font-weight: 600; }
+#analysisPage .an-legend i { width: 10px; height: 10px; border-radius: 2px; }
+#analysisPage .an-resultados .an-cards { gap: 12px; margin-bottom: 16px; }
+#analysisPage .an-resultados .an-card { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 12px; border-radius: 10px; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+#analysisPage .an-resultados .an-card::before { display: none; }
+#analysisPage .an-resultados .an-card-t { display: flex; align-items: center; gap: 8px; color: var(--mut); font-size: 12.5px; font-weight: 650; }
+#analysisPage .an-resultados .an-card-t::before { flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--mut); content: ''; }
+#analysisPage .an-resultados .an-card.par .an-card-t::before { display: none; }
+#analysisPage .an-resultados .an-card.s6 .an-card-t::before { background: var(--an-6); }
+#analysisPage .an-resultados .an-card.s5 .an-card-t::before { background: var(--an-5); }
+#analysisPage .an-resultados .an-card.perda .an-card-t::before { background: var(--an-def); }
+#analysisPage .an-resultados .an-card.pres .an-card-t::before, #analysisPage .an-resultados .an-card.ok .an-card-t::before { background: var(--an-apos); }
+#analysisPage .an-resultados .an-card[class] strong { margin-top: 2px; color: var(--navy); font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+#analysisPage .an-resultados .an-pair { gap: 4px 28px; margin-top: 2px; }
+#analysisPage .an-resultados .an-pair small { display: flex; align-items: center; gap: 6px; color: var(--mut); font-size: 12px; font-weight: 650; letter-spacing: 0; text-transform: none; }
+#analysisPage .an-resultados .an-pair div:is(.s6, .s5, .def) small::before { width: 8px; height: 8px; border-radius: 2px; content: ''; }
+#analysisPage .an-resultados .an-pair .s6 small::before { background: var(--an-6); }
+#analysisPage .an-resultados .an-pair .s5 small::before { background: var(--an-5); }
+#analysisPage .an-resultados .an-pair .def small::before { background: var(--an-def); }
+#analysisPage .an-resultados .an-pair div[class] b { color: var(--navy); font-size: 24px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+#analysisPage .an-resultados .an-card em { margin-top: auto; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--bd) 70%, transparent); color: var(--mut); font-size: 12px; line-height: 1.45; }
+#analysisPage .an-resultados .an-card > :is(strong, .an-pair) { margin-bottom: 8px; }
+#analysisPage .an-grupo-t { display: flex; align-items: center; gap: 12px; margin: 26px 0 12px; color: var(--navy); font-size: 15px; font-weight: 750; }
+#analysisPage .an-grupo-t::after { flex: 1; height: 1px; background: var(--bd); content: ''; }
+#analysisPage .an-fig { padding: 14px 18px 12px; }
+#analysisPage .an-fig figcaption { gap: 2px; margin-bottom: 6px; }
+#analysisPage .an-fig figcaption strong { color: var(--navy); font-size: 14.5px; font-weight: 700; }
+#analysisPage .an-fig figcaption span { color: var(--mut); font-size: 12px; }
+#analysisPage .an-fig .an-legend { margin: 2px 0 8px; font-size: 12px; }
+#analysisPage .an-table th { color: var(--navy); font-size: 11.5px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.an-chart .an-ax { fill: var(--mut); font-size: 11.5px; }
+.an-chart .an-ax-h { font-weight: 700; }
+.an-chart .an-grid { stroke: color-mix(in srgb, var(--bd) 75%, transparent); }
+.an-chart .an-cat { fill: var(--navy); font-size: 14px; font-weight: 700; }
+.an-chart .an-cat-sub { fill: var(--mut); font-size: 12px; font-weight: 500; }
+.an-chart .an-val, .an-chart.an-chart-lg .an-val { fill: var(--navy); font-size: 14.5px; font-weight: 700; }
+.an-chart .an-val.an-val-sm { fill: var(--tx); font-size: 12px; font-weight: 600; }
+.an-chart .an-lab, .an-chart.an-chart-lg .an-lab { fill: var(--tx); font-size: 13px; font-weight: 500; }
+.an-chart .an-val-def { fill: var(--navy); }
+.an-chart .an-mark.def { fill: var(--an-def); }
+.an-chart.an-chart-lg .an-in { font-size: 13px; font-weight: 650; }
+.an-chart .an-ligacao .an-link { stroke: color-mix(in srgb, var(--mut) 75%, transparent); stroke-width: 1.5; stroke-dasharray: none; }
+.an-chart .an-col .an-link { stroke: color-mix(in srgb, var(--mut) 50%, transparent); stroke-width: 1; stroke-dasharray: 2 3; }
+.an-chart .an-pill { fill: var(--card); stroke: var(--bd); stroke-width: 1; }
+.an-chart .neg .an-pill { fill: color-mix(in srgb, var(--an-def) 9%, var(--card)); stroke: color-mix(in srgb, var(--an-def) 35%, var(--card)); }
+.an-chart .pos .an-pill { fill: color-mix(in srgb, var(--an-apos) 9%, var(--card)); stroke: color-mix(in srgb, var(--an-apos) 35%, var(--card)); }
+.an-chart .an-pill-t { fill: var(--navy); font-size: 13px; font-weight: 700; }
+.an-chart .an-pill-s { fill: var(--mut); font-size: 11px; font-weight: 600; }
+.an-chart .an-seta { fill: var(--mut); font-size: 10px; }
+.an-chart .neg .an-seta { fill: var(--an-def); }
+.an-chart .pos .an-seta { fill: var(--an-apos); }
+.an-chart .an-dchip { fill: color-mix(in srgb, var(--mut) 10%, var(--card)); }
+.an-chart .an-dchip.neg { fill: color-mix(in srgb, var(--an-def) 12%, var(--card)); }
+.an-chart .an-dchip.pos { fill: color-mix(in srgb, var(--an-apos) 12%, var(--card)); }
+.an-chart .an-delta { fill: var(--navy); font-size: 12.5px; font-weight: 700; }

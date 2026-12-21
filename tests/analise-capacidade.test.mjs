@@ -239,9 +239,9 @@ test('página: duas visões (dias trabalhados e déficit de horas) com os seus c
     assert.doesNotMatch(src, /style="/);
   }
   assert.match(page, /\(estimativa\)/);
-  assert.match(html, /app\.js\?v=analise-peso/); assert.match(html, /style\.css\?v=analise-peso/);
-  assert.match(app, /analise-page\.js\?v=peso/);
-  for (const m of ['analise-capacidade', 'analise-graficos', 'analise-pesos', 'analise-apresentacao']) assert.match(page, new RegExp(m + '\\.js\\?v=peso'));
+  assert.match(html, /app\.js\?v=analise-visual/); assert.match(html, /style\.css\?v=analise-visual/);
+  assert.match(app, /analise-page\.js\?v=visual/);
+  for (const m of ['analise-capacidade', 'analise-graficos', 'analise-pesos', 'analise-apresentacao']) assert.match(page, new RegExp(m + '\\.js\\?v=visual'));
 });
 
 test('planilha: fórmulas do Excel (premissas na aba Comparativo), déficit, total geral por soma e formato numérico por célula', () => {
@@ -275,9 +275,16 @@ test('gráficos comparativos: colunas com linha ligando as barras e a diferença
   assert.match(c, />−47</); assert.match(c, />−16,7%</); assert.match(c, />\+50</);
   for (const cls of ['s6', 's5', 'apos']) assert.match(c, new RegExp('class="an-bar ' + cls + '"'));
   assert.doesNotMatch(c, /NaN|Infinity|style=/);
+  // Visual de relatório: selo com seta e cor pelo sinal (queda ou alta) e nome do cenário com segunda linha.
+  assert.match(c, /<g class="an-ligacao neg">/); assert.match(c, /<g class="an-ligacao pos">/);
+  assert.match(c, /<tspan class="an-seta">▼ <\/tspan><tspan>−47<\/tspan>/); assert.match(c, /<tspan class="an-seta">▲ <\/tspan><tspan>\+50<\/tspan>/);
+  const cs = graficoColunas({ titulo: 'x', itens: [{ rotulo: '6x1', sub: 'antes', valor: 10, texto: '10', classe: 's6' }, { rotulo: '5x2 + adicionais', sub: '+ 2 equipes', valor: 12, texto: '12', classe: 'apos' }], ligacoes: [{ texto: '+2' }] });
+  assert.match(cs, /class="an-cat-sub"[^>]*>antes</); assert.match(cs, /class="an-cat"[^>]*>5x2 \+ adicionais</); assert.match(cs, /class="an-cat-sub"[^>]*>\+ 2 equipes</);
+  assert.match(cs, /<title>5x2 \+ adicionais \(\+ 2 equipes\): 12<\/title>/);
   const g = graficoGrupos({ titulo: 'Por gestor', grupos: [{ rotulo: 'CLIENTE A INSTALAÇÃO CIDADE A - RESIDENCIAL', v6: 72, v5: 60, t6: '72', t5: '60', delta: '−12 dias' }, { rotulo: 'B', v6: 0, v5: 0, t6: '0', t5: '0', delta: '0 dias' }] });
   assert.equal((g.match(/class="an-link"/g) || []).length, 1);   // grupo sem valores: sem linha
   assert.match(g, />−12 dias</); assert.match(g, /<title>CLIENTE A INSTALAÇÃO CIDADE A - RESIDENCIAL · 6x1 72 · 5x2 60 · −12 dias<\/title>/);
+  assert.match(g, /class="an-dchip neg"/); assert.match(g, /class="an-dchip zero"/); assert.match(g, />Diferença</);
   assert.doesNotMatch(g, /NaN|Infinity|style=/);
   // Rótulos longos do "Agrupar por" em até 2 linhas, sem cortar a primeira palavra.
   assert.deepEqual(quebrar('CLIENTE A INSTALAÇÃO CIDADE A - RESIDENCIAL', 22), ['CLIENTE A INSTALAÇÃO', 'CIDADE A - RESIDENCIAL']);
