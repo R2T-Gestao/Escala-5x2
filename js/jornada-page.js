@@ -4,7 +4,8 @@ import { JORNADA_REGRAS, AVISO_LIMITE_5X2, parseHHMM, formatHHMM, horarioPadrao,
   para12h, de12h, inicioAlmocoNaJornada, turnoDoHorario, descreverTurno, normalizeHHMM, normalize12h, horaAmPm,
   DIAS_SEMANA, ORDEM_SEMANA, gruposPorDia, paraHorariosDia, validarHorariosDia, descreverHorariosDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
 export { normalizeHHMM };
-import { saveWorkHours, removeWorkHours } from './data.js?v=afastamento';
+import { saveWorkHours, removeWorkHours } from './data.js?v=limite';
+import { diaBloqueado, limiteEdicao, dataBR } from './limite-edicao.js?v=limite';
 import { createNameMultiFilters } from './filtros-funcionarios.js?v=modalidades';
 
 const $ = s => document.querySelector(s);
@@ -88,7 +89,8 @@ export function initHoursPage({ state, refresh, toast, explain }) {
     $('#hTurno').classList.toggle('noite', Boolean(turno) && turno.tipo !== 'dia');
     $('#hInicio').disabled = $('#hInicioP').disabled = h.almoco === 0;
     const desde = $('#hDesde').value, past = desde && desde < todayKey();
-    const errors = [...result.erros, ...porDia.erros, ...(past ? ['A vigência não pode começar antes de hoje: a jornada dos dias passados é preservada.'] : [])];
+    const errors = [...result.erros, ...porDia.erros, ...(past ? ['A vigência não pode começar antes de hoje: a jornada dos dias passados é preservada.'] : []),
+      ...(!past && diaBloqueado(desde) ? ['Seu login altera só a partir de ' + dataBR(limiteEdicao()) + ': a vigência precisa começar nessa data ou depois.'] : [])];
     $('#hMsgs').innerHTML = errors.map(m => '<p class="hours-msg erro" role="alert">⛔ ' + esc(m) + '</p>').join('') +
       [...result.avisos, ...porDia.avisos].map(m => '<p class="hours-msg aviso">⚠ ' + esc(m) + '</p>').join('');
     const editable = canEditHours(role) && hoursInstalled;
@@ -149,7 +151,7 @@ export function initHoursPage({ state, refresh, toast, explain }) {
     const canCancel = canEditHours(role) && hoursInstalled;
     $('#hHistory').innerHTML = '<h4>Vigências de ' + esc(e.name) + '</h4>' + (list.length
       ? '<table class="hours-table history"><thead><tr><th scope="col">A partir de</th><th scope="col">Jornada</th><th scope="col">Almoço</th><th scope="col">Entrada</th><th scope="col">Intervalo</th><th scope="col" title="(+1) = dia seguinte">Saída</th><th scope="col">Turno</th><th scope="col"></th></tr></thead><tbody>' +
-        list.map(h => '<tr' + (h.porDia ? ' class="has-dias"' : '') + '><th scope="row">' + br(h.vigenteDesde) + '</th>' + cellsFor(h) + '<td>' + (h.vigenteDesde > today && canCancel ? '<button type="button" class="clear" data-hcancel="' + esc(h.id) + '">Cancelar</button>' : h.vigenteDesde > today ? 'Futura' : '') + '</td></tr>' + diasRow(h, 8)).join('') + '</tbody></table>'
+        list.map(h => '<tr' + (h.porDia ? ' class="has-dias"' : '') + '><th scope="row">' + br(h.vigenteDesde) + '</th>' + cellsFor(h) + '<td>' + (h.vigenteDesde > today && canCancel && !diaBloqueado(h.vigenteDesde) ? '<button type="button" class="clear" data-hcancel="' + esc(h.id) + '">Cancelar</button>' : h.vigenteDesde > today ? 'Futura' : '') + '</td></tr>' + diasRow(h, 8)).join('') + '</tbody></table>'
       : '<p class="hours-empty">Sem jornada própria: vale o padrão de ' + formatHHMM(JORNADA_REGRAS.padrao.carga) + ' com ' + formatHHMM(JORNADA_REGRAS.padrao.almoco) + ' de almoço.</p>') +
       '<p class="hours-hint">Uma nova jornada vale a partir da data escolhida. Os dias anteriores mantêm a jornada da época.</p>';
   }
@@ -161,7 +163,7 @@ export function initHoursPage({ state, refresh, toast, explain }) {
     const h = next || horarioEm(hours, id, today);
     loadedFor = id;
     fillForm(h);
-    $('#hDesde').value = next ? next.vigenteDesde : today;
+    $('#hDesde').value = next ? next.vigenteDesde : diaBloqueado(today) ? limiteEdicao() : today;
     update();
   }
 

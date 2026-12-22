@@ -12,7 +12,7 @@ test('lançar em lote: caixas por pessoa, marcar todos e Trabalho/DSR/Limpar par
     assert.ok(html.includes(`data-batch="${v}" disabled>${label}</button>`), label);
   // Só para quem lança (gestor, administrador, geral) e na janela com todos do dia (não na de um funcionário).
   assert.match(app, /const batchMode=\(\)=>canLaunch\(\)&&!\$\('#dB'\)\.dataset\.employee;/);
-  assert.match(app, /\$\('#dBatch'\)\.hidden=!batchMode\(\);/);
+  assert.match(app, /\$\('#dBatch'\)\.hidden=!batchMode\(\)(\|\|diaBloqueado\(ds\))?;/);
   // As mesmas regras do lançamento um a um; quem não pode fica de fora, com o motivo.
   assert.match(app, /if\(vacationOn\(e\.id,date\)\)return afastado\(e\.id,date\)\?'está afastado por doença':'está de férias';/);
   assert.match(app, /if\(v==='T'\)return c==='T'\?'igual':check\(e,date\)\|\|'';/);

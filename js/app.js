@@ -1,6 +1,7 @@
 import { analyzeEmployeePeriod } from './employee-month-analysis.js?v=afastamento';
 import { calendarStatus } from './dsr-date.js?v=20261205-1';
-import { db, configured, profile, employees, journeys, saveEmployee, saveJourney, saveScheduleBatch, companySettings, scheduleConfig, managers, setManager, workHours, schedulePatterns, vacations, saveVacation, saveSickLeave, removeVacation } from './data.js?v=afastamento';
+import { db, configured, profile, employees, journeys, saveEmployee, saveJourney, saveScheduleBatch, companySettings, scheduleConfig, managers, setManager, workHours, schedulePatterns, vacations, saveVacation, saveSickLeave, removeVacation } from './data.js?v=limite';
+import { definirLimiteEdicao, diaBloqueado, textoLimite, limiteEdicao, dataBR } from './limite-edicao.js?v=limite';
 import { definirFerias, feriasNoDia, feriasCarregadas, validarFerias, descreverFerias, diasDeFerias, voltaMinima, voltaPadrao, ultimoDia, brKey, dsrDepoisDasFerias, FERIAS_MIN_DIAS, FERIAS_PADRAO_DIAS, ehAfastamento, validarAfastamento, retornoDoAfastamento } from './ferias.js?v=afastamento';
 import { validateWork, assessWork, workRestrictions, workWarnings, canonicalRole } from './rules.js?v=ciclo-14';
 import { defaults, normalizeSettings, coverageGap, scheduleConfigFrom } from './settings.js?v=ciclo-14';
@@ -8,12 +9,12 @@ import { dayPeople, showCoverageAlert, mondayOffset } from './calendar-state.js?
 import { validateMonthlyDsrWork, validateWeeklyDsrWork, validateWeeklyDsrMax, validateCycleDsrWork, validate5x2Work, weeklyDsr, weeklyRestRestrictions, cycleRestRestrictions } from './monthly-dsr.js?v=afastamento';
 import { periodRanges, cycleStartingIn, cycleFor, setDsrPolicy, getDsrPolicy, activeCycleTarget, policyFor, setRegimesFuncionarios, inicioDaRegra } from './schedule-policy.js?v=ciclo-14';
 import { holidayFor, holidayOf, setCompanyHolidays } from './holidays.js?v=20261205-1';
-import { initGenerator } from './generator-page.js?v=acessos';
+import { initGenerator } from './generator-page.js?v=limite';
 import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=capacidade';
 import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
-import { initHoursPage } from './jornada-page.js?v=afastamento';
-import { initPatternPage } from './padrao-page.js?v=afastamento';
-import { initFixedDays, canFixDays, canClearSchedule } from './escala-fixa.js?v=limpar-geral';
+import { initHoursPage } from './jornada-page.js?v=limite';
+import { initPatternPage } from './padrao-page.js?v=limite';
+import { initFixedDays, canFixDays, canClearSchedule } from './escala-fixa.js?v=limite';
 import { initSecurityPage, canSeeSecurity } from './seguranca-page.js?v=alertas';
 import { initAnalysisPage } from './analise-page.js?v=pptx';
 import { criarMonitorAcesso, mensagemEncerramento, EVENTOS_DE_USO, VERIFICAR_MS } from './acessos.js?v=acessos';
@@ -490,7 +491,7 @@ function renderView(){
         +daySummary([{count:working.length,one:'trabalha',many:'trabalham',css:'work'},{count:off.length,one:'DSR',many:'DSR',css:'off'},{count:emps.filter(e=>deFeriasNoDia(e.id,d)).length,one:'de férias',many:'de férias',css:'vacation'},{count:emps.filter(e=>afastado(e.id,d)).length,one:'afastado',many:'afastados',css:'af'},{count:emps.filter(e=>st(e.id,d)==='C').length,one:'folga de feriado (FC)',many:'folgas de feriado (FC)',css:'fc'},
           {count:blocked.length,one:'descanso necessário',many:'descansos necessários',css:'blocked'},{count:warnings,one:'aviso de exceção',many:'avisos de exceção',css:'warning'},
           {count:holidayOff.length,one:'feriado não trabalhado',many:'feriados não trabalhados',css:'holiday-off'}])
-        +'<div class="day-actions">'+(canLaunch()?'<button type="button" class="day-action add" data-act="add" data-day="'+key(d)+'" aria-label="Adicionar funcionário em '+fd(d)+'">+ Adicionar</button>':'')
+        +'<div class="day-actions">'+(canLaunchOn(key(d))?'<button type="button" class="day-action add" data-act="add" data-day="'+key(d)+'" aria-label="Adicionar funcionário em '+fd(d)+'">+ Adicionar</button>':'')
         +'<button type="button" class="day-action view" data-act="view" data-day="'+key(d)+'" aria-label="Visualizar funcionários salvos em '+fd(d)+': '+working.length+' trabalhando, '+off.length+' de DSR">Visualizar</button></div></div>';
     }
     $('#view').innerHTML=h+'</div>';
@@ -662,7 +663,7 @@ async function refresh(){
     if(seq!==loadSeq)return;
     definirFerias(vacationRows||[]);
     if(!p?.ativo){user=null;role=null;S={emps:[],rec:{},versions:{},empVersions:{}};$('#ovDay').style.display='none';$('#main').hidden=true;$('#mainNav').hidden=true;$('#ovLogin').style.display='flex';$('#loginError').textContent='Conta sem perfil ativo.';setSync('Acesso indisponível',true);return}
-    role=p.perfil;$('#user').textContent=`${p.nome} · ${perfilLabel(p.perfil)}`;
+    role=p.perfil;definirLimiteEdicao(p.editar_a_partir_de);$('#user').textContent=`${p.nome} · ${perfilLabel(p.perfil)}`+(limiteEdicao()?' · altera a partir de '+dataBR(limiteEdicao()):'');
     const rec={},versions={};
     for(const r of records){
       (rec[r.funcionario_id]??={})[r.data]=({trabalho:'T',folga:'F',feriado:'H',folga_feriado:'C'})[r.situacao]||'';
@@ -703,6 +704,7 @@ async function mutate(action,onError){
 }
 async function setSt(id,ds,v){
   if(!canLaunch())return;
+  if(diaBloqueado(ds)){toast(textoLimite());return}
   const e=S.emps.find(x=>x.id===id);if(!e)return;
   const date=fromKey(ds);
   if(vacationOn(id,date)){toast(e.name+(afastado(id,date)?' está afastado por doença neste dia (':' está de férias neste dia (')+descreverFerias(vacationOn(id,date))+'). Não é possível lançar Trabalho nem DSR.');return}
@@ -774,7 +776,7 @@ async function saveDraft(){
   const phase=it=>!it.situacao||it.situacao==='folga'?0:it.situacao==='trabalho'?2:1;
   let ok=0,ferias=0;const failed=[];
   busy=true;setSync('Salvando…');markDraft();$('#draftMsg').innerHTML='';
-  const batch=async list=>{const r=await saveScheduleBatch(list,true);ferias+=r.ferias||0;ok+=list.length-(r.ferias||0);done(list)};
+  const batch=async list=>{const r=await saveScheduleBatch(list,true);ferias+=r.ferias||0;ok+=list.length-(r.ferias||0)-(r.bloqueados||0);done(list)};
   try{
     try{for(let i=0;i<items.length;i+=4000)await batch(items.slice(i,i+4000))}
     catch{
@@ -835,7 +837,7 @@ function renderDayRows(ds){
   });
   const pickable=[];
   $('#dB').innerHTML=emps.length?emps.map(e=>{
-    const c=st(e.id,d),o=info(e,d),reasons=restrictionsOn(e,d),warnings=c==='T'?warningsOn(e,d):[],blockingWarnings=c==='T'?blockingWarningsOn(e,d):[],bl=c==='V'?o.detail:reasons[0]?.message||'',can=canLaunch()&&c!=='V'&&(e.ativo||c&&fixesHistory());
+    const c=st(e.id,d),o=info(e,d),reasons=restrictionsOn(e,d),warnings=c==='T'?warningsOn(e,d):[],blockingWarnings=c==='T'?blockingWarningsOn(e,d):[],bl=c==='V'?o.detail:reasons[0]?.message||'',can=canLaunchOn(key(d))&&c!=='V'&&(e.ativo||c&&fixesHistory());
     const noOff=reasons.length>0||blockingWarnings.length>0;
     const meta=[e.role,e.equipe,e.ativo?'':'Desativado'].filter(Boolean).join(' · ');
     const holidayReasons=holidayOf(e,d)?restReasonsOn(e,d):[];
@@ -853,6 +855,7 @@ function renderDayRows(ds){
       warnings.length?dayNote('warn','⚠','Aviso:',warnings.map(r=>r.message).join(' · ')):'',
       holidayReasons.length?dayNote('holiday','◆','Feriado · não soma DSR:',holidayReasons.map(r=>r.short).join(' · ')):'',
       !canLaunch()?dayNote('muted','i','Somente consulta.','Seu perfil não altera escalas.'):
+        diaBloqueado(key(d))?'':
         !can&&c!=='V'?dayNote('muted','i','Funcionário desativado.',fixesHistory()?'Só é possível corrigir um lançamento já existente.':'Somente o administrador ou o geral corrige lançamentos.'):''
     ].join('');
     const pick=batchMode()?'<input type="checkbox" class="dr-pick" data-pick="'+e.id+'" aria-label="'+esc('Marcar '+e.name)+'"'+(dayPick.has(e.id)?' checked':'')+(can?'':' disabled')+'>':'';
@@ -870,16 +873,18 @@ function openDay(ds,selectedId){
   $('#ovDay').classList.toggle('single-employee',Boolean(selectedId));
   $('#dEyebrow').textContent=selectedId?'Lançamento do dia':'Lançamentos do dia';
   $('#dT').textContent=longDate(d);
-  $('#dAll').hidden=!selectedId;$('#dKeys').hidden=!selectedId||!canLaunch();$('#dB').dataset.employee=selectedId||'';$('#dBatch').hidden=!batchMode();
+  $('#dAll').hidden=!selectedId;$('#dKeys').hidden=!selectedId||!canLaunchOn(ds);$('#dB').dataset.employee=selectedId||'';$('#dBatch').hidden=!batchMode()||diaBloqueado(ds);
   const working=emps.filter(e=>st(e.id,d)==='T').length,off=emps.filter(e=>st(e.id,d)==='F').length,blocked=emps.filter(e=>restrictionsOn(e,d).length).length;
   const closed=emps.filter(e=>st(e.id,d)==='H').length,vacationCount=emps.filter(e=>st(e.id,d)==='V').length,sickCount=emps.filter(e=>afastado(e.id,d)).length,fcCount=emps.filter(e=>st(e.id,d)==='C').length;
   const warnings=emps.filter(e=>st(e.id,d)==='T'&&warningsOn(e,d).length).length;
-  $('#dSummary').innerHTML=(closed?'<span class="summary-holiday">'+closed+' em feriado não trabalhado</span>':'')+'<span class="summary-work">'+working+' trabalhando</span><span class="summary-off">'+off+' de DSR</span>'+(vacationCount-sickCount?'<span class="summary-vacation">'+(vacationCount-sickCount)+' de férias</span>':'')+(sickCount?'<span class="summary-af">'+sickCount+' afastado'+(sickCount===1?'':'s')+' por doença</span>':'')+(fcCount?'<span class="summary-fc">'+fcCount+' de folga de feriado (FC)</span>':'')+'<span>'+ (emps.length-working-off-blocked-closed-vacationCount-fcCount)+' sem lançamento</span>'+(blocked?'<span class="summary-blocked">'+blocked+' descanso'+(blocked===1?'':'s')+' necessário'+(blocked===1?'':'s')+'</span>':'')+(warnings?'<span class="summary-warning">'+warnings+' aviso'+(warnings===1?'':'s')+' de exceção</span>':'');
+  $('#dSummary').innerHTML=(canLaunch()&&diaBloqueado(ds)?'<span class="summary-lock">🔒 '+esc(textoLimite())+'</span>':'')+(closed?'<span class="summary-holiday">'+closed+' em feriado não trabalhado</span>':'')+'<span class="summary-work">'+working+' trabalhando</span><span class="summary-off">'+off+' de DSR</span>'+(vacationCount-sickCount?'<span class="summary-vacation">'+(vacationCount-sickCount)+' de férias</span>':'')+(sickCount?'<span class="summary-af">'+sickCount+' afastado'+(sickCount===1?'':'s')+' por doença</span>':'')+(fcCount?'<span class="summary-fc">'+fcCount+' de folga de feriado (FC)</span>':'')+'<span>'+ (emps.length-working-off-blocked-closed-vacationCount-fcCount)+' sem lançamento</span>'+(blocked?'<span class="summary-blocked">'+blocked+' descanso'+(blocked===1?'':'s')+' necessário'+(blocked===1?'':'s')+'</span>':'')+(warnings?'<span class="summary-warning">'+warnings+' aviso'+(warnings===1?'':'s')+' de exceção</span>':'');
   $('#dB').dataset.d=ds;$('#dB').dataset.employee=selectedId||'';renderDayRows(ds);$('#ovDay').style.display='flex';
   if(opening){const selected=selectedId?$('#dB .seg-opt.on:not(:disabled)')||$('#dB .seg-opt:not(:disabled)')||$('#dAll'):null;(selected||$('#dSearch')).focus()}
 }
 // Lançar Trabalho/Folga: gestor, administrador e geral (022); o banco confere o acesso a cada funcionário.
 const canLaunch=()=>['gestor','administrador','geral'].includes(role);
+// Migração 046: login com data só altera a partir dela (ds = AAAA-MM-DD).
+const canLaunchOn=ds=>canLaunch()&&!diaBloqueado(ds);
 // Corrigir lançamento já existente de funcionário desativado: administrador e geral (022).
 const fixesHistory=()=>role==='administrador'||role==='geral';
 const plain=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
@@ -889,7 +894,7 @@ function openView(ds){
   const d=fromKey(ds);
   modalReturnFocus=document.activeElement;
   $('#vT').textContent=WD[d.getDay()]+', '+fd(d);
-  $('#vSearch').value='';$('#vB').dataset.d=ds;$('#vB').dataset.filter='all';$('#vEdit').hidden=!canLaunch();
+  $('#vSearch').value='';$('#vB').dataset.d=ds;$('#vB').dataset.filter='all';$('#vEdit').hidden=!canLaunchOn(ds);
   renderViewRows();
   $('#ovView').style.display='flex';$('#vSearch').focus();
 }
@@ -1048,6 +1053,7 @@ function batchReason(e,date,v){
 }
 async function launchBatch(v){
   if(!batchMode()||busy)return;
+  if(diaBloqueado($('#dB').dataset.d)){toast(textoLimite());return}
   const ds=$('#dB').dataset.d,date=fromKey(ds),label={T:'Trabalho',F:'DSR',H:'Feriado','':'Limpar'}[v];
   const items=[],skipped=[];let same=0;
   for(const id of dayPick){
@@ -1170,7 +1176,7 @@ function renderVacation(){
   if(start)$('#vaBack').min=sickMode()?start:voltaMinima(start);
   // Validação com todos os períodos da pessoa (férias e afastamento não se cruzam); a lista mostra só os do modo.
   const all=feriasCarregadas().get(id)||[],mine=ofKind(all),draft=vacationDraft(start,back);
-  const dias=diasDeFerias(draft.inicio,draft.retorno),errors=!id?['Escolha o funcionário.']:sickMode()?validarAfastamento(start,back,all):validarFerias(start,back,all);
+  const dias=diasDeFerias(draft.inicio,draft.retorno),errors=!id?['Escolha o funcionário.']:(start&&diaBloqueado(start)?['Seu login altera só a partir de '+dataBR(limiteEdicao())+': o período precisa começar nessa data ou depois.']:[]).concat(sickMode()?validarAfastamento(start,back,all):validarFerias(start,back,all));
   $('#vaDays').textContent=sickMode()
     ?(start&&back&&dias>0?dias+' dia'+(dias===1?'':'s')+' de afastamento: de '+brKey(start)+' a '+brKey(back)+'.':'Informe o primeiro e o último dia (sem mínimo de dias).')
     :start&&back&&dias>0?dias+' dia'+(dias===1?'':'s')+' de férias: de '+brKey(start)+' a '+brKey(ultimoDia(back))+', volta em '+brKey(back)+'.':'Padrão de '+FERIAS_PADRAO_DIAS+' dias; mínimo de '+FERIAS_MIN_DIAS+(start?' (volta a partir de '+brKey(voltaMinima(start))+')':'')+'.';
@@ -1182,7 +1188,7 @@ function renderVacation(){
   const rows=id?mine.map(f=>({...f,e})):filteredEmps().flatMap(x=>ofKind(byEmp.get(x.id)||[]).filter(f=>f.retorno>todayKey).map(f=>({...f,e:x}))).sort((a,b)=>a.inicio.localeCompare(b.inicio));
   $('#vaListTitle').textContent=sickMode()?(id&&e?'Afastamentos de '+e.name:'Afastamentos atuais e futuros (funcionários dos filtros da escala)')
     :id&&e?'Férias de '+e.name:'Férias atuais e futuras (funcionários dos filtros da escala)';
-  $('#vaList').innerHTML=rows.length?'<table class="hours-table"><tbody>'+rows.map(f=>'<tr class="'+(f.retorno<=todayKey?'past':f.inicio<=todayKey?'now':'')+'"><th scope="row">'+esc(f.e?.name||'')+'<small>'+esc(descreverFerias(f))+(f.inicio<=todayKey&&f.retorno>todayKey?' · em andamento':f.retorno<=todayKey?(sickMode()?' · encerrado':' · encerradas'):'')+'</small></th><td class="vac-act">'+(canLaunch()?'<button type="button" class="clear-filters" data-vac-del="'+esc(f.id)+'">Excluir</button>':'')+'</td></tr>').join('')+'</tbody></table>':'<p class="empty">'+(sickMode()?'Nenhum afastamento cadastrado':'Nenhuma férias cadastrada')+(id?' para este funcionário.':' para os funcionários dos filtros.')+'</p>';
+  $('#vaList').innerHTML=rows.length?'<table class="hours-table"><tbody>'+rows.map(f=>'<tr class="'+(f.retorno<=todayKey?'past':f.inicio<=todayKey?'now':'')+'"><th scope="row">'+esc(f.e?.name||'')+'<small>'+esc(descreverFerias(f))+(f.inicio<=todayKey&&f.retorno>todayKey?' · em andamento':f.retorno<=todayKey?(sickMode()?' · encerrado':' · encerradas'):'')+'</small></th><td class="vac-act">'+(canLaunchOn(f.inicio)?'<button type="button" class="clear-filters" data-vac-del="'+esc(f.id)+'">Excluir</button>':'')+'</td></tr>').join('')+'</tbody></table>':'<p class="empty">'+(sickMode()?'Nenhum afastamento cadastrado':'Nenhuma férias cadastrada')+(id?' para este funcionário.':' para os funcionários dos filtros.')+'</p>';
 }
 async function saveVacationNow(){
   const id=vacationPick,e=S.byId?.get(id),start=$('#vaStart').value,back=$('#vaBack').value;
@@ -1227,6 +1233,7 @@ $('#vaSave').onclick=saveVacationNow;
 $('#vaList').addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-vac-del]');if(!b||vacationBusy||!canLaunch())return;
   const f=[...feriasCarregadas().values()].flat().find(x=>x.id===b.dataset.vacDel);if(!f)return;
+  if(diaBloqueado(f.inicio)){toast(textoLimite());return}
   const name=S.byId?.get(f.funcionario_id)?.name||'';
   const sick=ehAfastamento(f);
   if(!confirm('Excluir '+(sick?'o ':'as ')+descreverFerias(f).toLowerCase()+' de '+name+'?\n\nOs dias ficam sem lançamento e voltam a aceitar Trabalho e DSR.'))return;
@@ -1295,7 +1302,7 @@ async function showSession(){
     const p=await profile(current.id);
     if(!p||!p.ativo)throw new Error('Conta sem perfil ativo. Solicite acesso ao administrador.');
     if(user?.id!==current.id){S={emps:[],rec:{},versions:{},empVersions:{}};page='schedule'}
-    user=current;role=p.perfil;$('#user').textContent=`${p.nome} · ${perfilLabel(p.perfil)}`;
+    user=current;role=p.perfil;definirLimiteEdicao(p.editar_a_partir_de);$('#user').textContent=`${p.nome} · ${perfilLabel(p.perfil)}`+(limiteEdicao()?' · altera a partir de '+dataBR(limiteEdicao()):'');
     $('#main').hidden=false;$('#mainNav').hidden=false;$('#ovLogin').style.display='none';$('#loginError').textContent='';
     $('#bReload').hidden=false;$('#bOut').hidden=false;$('#bEmployees').hidden=$('#bHours').hidden=soConsulta();$('#bSecurity').hidden=!canSeeSecurity(role);$('#bAnalysis').hidden=false;showPage(page);
     acesso.iniciar(current.id,{novoLogin:loginAgora});loginAgora=false;

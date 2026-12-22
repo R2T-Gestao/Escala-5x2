@@ -11,7 +11,8 @@
 import { DIAS_SEMANA, PADRAO_REGRAS, PADRAO_SUGERIDO, CICLOS_MAX, normalizarDias, validarPadrao, descreverPadrao,
   ciclosFuturos, projetarPadrao, prepararPublicacao, contarMudancas, itensParaLimpar, validarPeriodoLimpeza,
   validarModeloCiclo, descreverModeloCiclo, modeloDeLancamentos } from './padrao-escala.js?v=afastamento';
-import { journeys, saveScheduleBatch, saveSchedulePattern } from './data.js?v=afastamento';
+import { journeys, saveScheduleBatch, saveSchedulePattern } from './data.js?v=limite';
+import { avisoBloqueados } from './limite-edicao.js?v=limite';
 import { deFerias } from './ferias.js?v=afastamento';
 import { chunkByEmployee, dateKey } from './scheduler.js?v=afastamento';
 import { getDsrPolicy, cycleFor, cycleDsrTarget, CHANGE_DATE } from './schedule-policy.js?v=ciclo-14';
@@ -223,14 +224,14 @@ export function initFixedDays({ state, refresh, toast, explain }) {
         'Os dias ficam sem marcação. Esta ação não pode ser desfeita pela tela.')) { $('#fxResult').innerHTML = ''; return; }
       const days = Math.round((fromKey(to) - fromKey(from)) / 86400000) + 1;
       const chunks = chunkByEmployee(itens, Math.max(1, Math.floor(LIMITE_LOTE / days)));
-      let removidos = 0;
+      let removidos = 0, bloqueados = 0;
       for (let i = 0; i < chunks.length; i++) {
         $('#fxResult').innerHTML = '<p class="hours-msg">Limpando lote ' + (i + 1) + ' de ' + chunks.length + '…</p>';
         const r = await saveScheduleBatch(chunks[i], true);
-        removidos += Number(r?.removidos || 0);
+        removidos += Number(r?.removidos || 0); bloqueados += Number(r?.bloqueados || 0);
       }
       await refresh();
-      $('#fxResult').innerHTML = '<p class="hours-msg ok">✓ ' + removidos + ' lançamento(s) apagado(s) de ' + people + ' funcionário(s), de ' + brKey(from) + ' a ' + brKey(to) + '. Os dias estão sem marcação.</p>';
+      $('#fxResult').innerHTML = '<p class="hours-msg ok">✓ ' + removidos + ' lançamento(s) apagado(s) de ' + people + ' funcionário(s), de ' + brKey(from) + ' a ' + brKey(to) + '. Os dias estão sem marcação.' + esc(avisoBloqueados(bloqueados)) + '</p>';
       toast('Escala limpa: ' + removidos + ' lançamento(s) apagado(s).', true);
     } catch (error) { $('#fxResult').innerHTML = ''; toast(explain(error)); }
     finally { busy = false; update(); }
@@ -264,7 +265,7 @@ export function initFixedDays({ state, refresh, toast, explain }) {
         m.alterados + ' dia(s) já lançado(s) serão SUBSTITUÍDOS, ' + m.novos + ' dia(s) vazios serão preenchidos e ' + m.iguais + ' já estão iguais.' +
         (out.bloqueados.length ? '\n' + out.bloqueados.length + ' pessoa(s) ficam de fora por conflito com as regras.' : ''))) { $('#fxResult').innerHTML = blocked; return; }
       // Até 12 ciclos: o lote respeita o limite de itens por chamada.
-      const total = { inseridos: 0, alterados: 0, mantidos: 0 }, chunks = chunkByEmployee(out.itens, Math.max(1, Math.floor(LIMITE_LOTE / projecao.days.length)));
+      const total = { inseridos: 0, alterados: 0, mantidos: 0, bloqueados: 0 }, chunks = chunkByEmployee(out.itens, Math.max(1, Math.floor(LIMITE_LOTE / projecao.days.length)));
       for (let i = 0; i < chunks.length; i++) {
         $('#fxResult').innerHTML = '<p class="hours-msg">Gravando lote ' + (i + 1) + ' de ' + chunks.length + '…</p>';
         const r = await saveScheduleBatch(chunks[i], true);
@@ -278,7 +279,7 @@ export function initFixedDays({ state, refresh, toast, explain }) {
       }
       await refresh();
       $('#fxResult').innerHTML = '<p class="hours-msg ok">✓ ' + esc(desc) + ' gravado para ' + people + ' funcionário(s), de ' + br(start) + ' a ' + br(end) + ': ' +
-        total.alterados + ' dia(s) substituído(s), ' + total.inseridos + ' preenchido(s), ' + total.mantidos + ' já iguais.' + (savedPattern ? ' Também salvo como padrão.' : '') + '</p>' + blocked +
+        total.alterados + ' dia(s) substituído(s), ' + total.inseridos + ' preenchido(s), ' + total.mantidos + ' já iguais.' + (savedPattern ? ' Também salvo como padrão.' : '') + esc(avisoBloqueados(total.bloqueados)) + '</p>' + blocked +
         (out.avisos.length ? '<p class="hours-msg aviso">⚠ ' + out.avisos.length + ' aviso(s), sem bloquear: ' + esc([...new Set(out.avisos.map(a => a.texto))].slice(0, 3).join('; ')) + '.</p>' : '');
       toast('Dias fixos gravados: ' + (total.alterados + total.inseridos) + ' dia(s) atualizados.', true);
     } catch (error) { $('#fxResult').innerHTML = ''; toast(explain(error)); }

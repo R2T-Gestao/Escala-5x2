@@ -15,7 +15,7 @@ test('045: todas as funções só para o login geral, com search_path, e sem ace
   }
   assert.match(sql, /from public, anon, authenticated;\s+grant execute on function public\.seg_config\(\)[^;]+to authenticated;/);
   assert.doesNotMatch(sql, /to anon/);
-  assert.match(read('sql/admin/verificar_migracoes.sql'), /as "045_alertas_seguranca";/);
+  assert.match(read('sql/admin/verificar_migracoes.sql'), /as "045_alertas_seguranca"[,;]/);
   const rb = read('sql/045_rollback.sql');
   for (const f of ['seg_alertas', 'seg_graficos', 'seg_limpar_historico', 'seg_salvar_config', 'seg_config']) assert.match(rb, new RegExp(`drop function if exists public\\.${f}\\(`));
 });

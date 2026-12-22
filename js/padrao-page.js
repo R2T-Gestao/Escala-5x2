@@ -2,7 +2,8 @@
 // Regras e projeção ficam em padrao-escala.js; aqui só a interface.
 import { DIAS_SEMANA, PADRAO_REGRAS, PADRAO_SUGERIDO, normalizarDias, validarPadrao, descreverPadrao, ciclosFuturos,
   projetarPadrao, prepararPublicacao } from './padrao-escala.js?v=afastamento';
-import { journeys, saveSchedulePattern, saveScheduleBatch } from './data.js?v=afastamento';
+import { journeys, saveSchedulePattern, saveScheduleBatch } from './data.js?v=limite';
+import { avisoBloqueados } from './limite-edicao.js?v=limite';
 import { deFerias } from './ferias.js?v=afastamento';
 import { chunkByEmployee, dateKey } from './scheduler.js?v=afastamento';
 import { getDsrPolicy } from './schedule-policy.js?v=ciclo-14';
@@ -157,7 +158,7 @@ export function initPatternPage({ state, refresh, toast, explain }) {
         'Dias já lançados não mudam.' + (out.bloqueados.length ? '\n' + out.bloqueados.length + ' pessoa(s) ficam de fora por conflito com as regras.' : ''))) {
         $('#ptResult').innerHTML = blocked; return;
       }
-      const total = { inseridos: 0, alterados: 0, mantidos: 0 }, chunks = chunkByEmployee(out.itens);
+      const total = { inseridos: 0, alterados: 0, mantidos: 0, bloqueados: 0 }, chunks = chunkByEmployee(out.itens);
       for (let i = 0; i < chunks.length; i++) {
         $('#ptResult').innerHTML = '<p class="hours-msg">Publicando lote ' + (i + 1) + ' de ' + chunks.length + '…</p>';
         const r = await saveScheduleBatch(chunks[i], false);
@@ -167,7 +168,7 @@ export function initPatternPage({ state, refresh, toast, explain }) {
       const notes = [adj.feriados && adj.feriados + ' feriado(s) como feriado não trabalhado', adj.domingos && adj.domingos + ' domingo(s) de folga pela regra de domingos',
         adj.semanas && adj.semanas + ' folga(s) a mais para manter 2 DSR na semana'].filter(Boolean);
       $('#ptResult').innerHTML = '<p class="hours-msg ok">✓ ' + total.inseridos + ' dia(s) preenchido(s) para ' + people + ' funcionário(s), de ' + br(start) + ' a ' + br(end) + '.' +
-        (notes.length ? ' Ajustes automáticos: ' + esc(notes.join('; ')) + '.' : '') + '</p>' + blocked +
+        (notes.length ? ' Ajustes automáticos: ' + esc(notes.join('; ')) + '.' : '') + esc(avisoBloqueados(total.bloqueados)) + '</p>' + blocked +
         (out.avisos.length ? '<p class="hours-msg aviso">⚠ ' + out.avisos.length + ' aviso(s), sem bloquear: ' + esc([...new Set(out.avisos.map(a => a.texto))].slice(0, 3).join('; ')) + '.</p>' : '');
       toast('Padrão aplicado: ' + total.inseridos + ' dia(s) preenchido(s).', true);
     });

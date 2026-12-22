@@ -342,6 +342,23 @@ Acrescenta três abas à página Segurança (só login geral):
 
 A 045 também cria índices para os alertas continuarem rápidos com o histórico crescendo. Sem ela, as três abas novas mostram "Migração 045 pendente" e as outras continuam funcionando. Para desfazer: `sql/045_rollback.sql`. Ele não apaga histórico, configuração nem auditoria.
 
+## Migração 046 — alterar só a partir de uma data, por login
+
+Alguns logins podem ficar limitados a alterar só a partir de uma data. Os dias anteriores ficam só para consulta.
+
+O limite vale para:
+- a **escala** (Trabalho, Folga, Feriado), por qualquer caminho: clique no dia, Modo seleção, lote, Gerar escala, Padrão, Dias fixos, Limpar escala e importação;
+- **férias e afastamentos** que começam antes da data, que não podem ser criados, alterados nem excluídos;
+- vigências de **jornada de horário** que começam antes da data.
+
+Login sem data continua como antes. O banco recusa a gravação mesmo chamando a API direto. No site, os dias anteriores aparecem com cadeado e saem dos lotes antes de enviar.
+
+1. No **SQL Editor**, execute `sql/046_edicao_a_partir_de.sql` inteiro. Pode rodar de novo.
+2. Rode `sql/admin/verificar_migracoes.sql`: a coluna `046_edicao_a_partir_de` fica `true`.
+3. Para definir a data dos logins, copie `sql/admin/limitar_edicao_por_data.sql` para `sql/admin/privado/` e preencha uma linha por e-mail com a data (`date '2027-01-01'`), ou `null` para tirar o limite. A pessoa vê a mudança ao recarregar o site.
+
+Para desfazer: `sql/046_rollback.sql`. Ele apaga as datas cadastradas.
+
 ## Configurações de segurança no painel do Supabase
 
 Estas configurações ficam no painel, não no SQL. O login do site é por **e-mail e senha**.
