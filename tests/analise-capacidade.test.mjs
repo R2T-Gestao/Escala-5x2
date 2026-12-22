@@ -239,7 +239,7 @@ test('página: duas visões (dias trabalhados e déficit de horas) com os seus c
     assert.doesNotMatch(src, /style="/);
   }
   assert.match(page, /\(estimativa\)/);
-  assert.match(html, /app\.js\?v=analise-pptx/); assert.match(html, /style\.css\?v=analise-pptx/);
+  assert.match(html, /app\.js\?v=(analise-pptx|limite-edicao)/); assert.match(html, /style\.css\?v=(analise-pptx|limite-edicao)/);
   assert.match(app, /analise-page\.js\?v=pptx/);
   for (const m of ['analise-capacidade', 'analise-graficos', 'analise-pesos', 'analise-pptx']) assert.match(page, new RegExp(m + '\\.js\\?v=pptx'));
 });

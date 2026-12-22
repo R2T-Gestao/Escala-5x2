@@ -52,7 +52,7 @@ test('Jornada e Padrão usam os mesmos filtros: nome, função, setor e gestor (
   // Jornada também filtra por cidade (município do cadastro), entre Setor e Gestor.
   assert.match(html, /<span class="ms-title">Setor<\/span><div id="hSector"><\/div><\/div><div><span class="ms-title">Cidade<\/span><div id="hCity"><\/div><\/div><div><span class="ms-title">Gestor<\/span>/);
   assert.match(readFileSync(new URL('../js/jornada-page.js', import.meta.url), 'utf8'), /sector: '#hSector', city: '#hCity', manager: '#hManager'/);
-  assert.match(readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), /jornada-page\.js\?v=afastamento/);
+  assert.match(readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), /jornada-page\.js\?v=(afastamento|limite)/);
 });
 
 test('marcar 1 ou mais: cada filtro aceita várias opções (vazio = todos) e o funcionário vira filtro', () => {

@@ -2,7 +2,8 @@
 // filtros, parâmetros, botão Gerar, viabilidade, prévia, ajustes manuais, exportação e publicação; ao gerar, só a
 // configuração da própria modalidade é lida (o fluxo fica em modalidades-escala.js). Comum às duas: o período
 // (ciclo, "Publicar a partir de" e "Feriado = folga geral") e as regras obrigatórias. Também importa a planilha de ativos.
-import { journeys, saveScheduleBatch, importEmployees, mySectors, setDsrRegime } from './data.js?v=afastamento';
+import { journeys, saveScheduleBatch, importEmployees, mySectors, setDsrRegime } from './data.js?v=limite';
+import { avisoBloqueados } from './limite-edicao.js?v=limite';
 import { deFerias, afastadoNoDia } from './ferias.js?v=afastamento';
 import { MODELS, parseOps, buildPeriodDays, validateSchedule, toJourneyItems, chunkByEmployee, compareSchedules, isWork, dateKey } from './scheduler.js?v=afastamento';
 import { DIAS_SEMANA, MODOS_COBERTURA, SINAL_COBERTURA, PRIORIDADES, CONSECUTIVAS, normalizarCobertura, aplicarDiasUteis,
@@ -437,7 +438,7 @@ export function initGenerator(ctx) {
         (nc.cobertura ? `\n\nAtenção: ${nc.cobertura} dia(s) fora do padrão de cobertura pedido (ajuste automático para cumprir as regras).` : '') +
         (nc.preferencias ? `\n${nc.cobertura ? '' : '\n'}Atenção: ${nc.preferencias} preferência(s) de folga não atendida(s).` : '') +
         '\n\nDias anteriores a essa data não são alterados.')) return;
-      const chunks = chunkByEmployee(items, 40), total = { inseridos: 0, alterados: 0, mantidos: 0 };
+      const chunks = chunkByEmployee(items, 40), total = { inseridos: 0, alterados: 0, mantidos: 0, bloqueados: 0 };
       G.busy = true;
       let done = 0;
       try {
@@ -450,7 +451,7 @@ export function initGenerator(ctx) {
           for (const k of Object.keys(total)) total[k] += out[k] || 0;
           done++;
         }
-        ctx.toast(`Escala publicada: ${total.inseridos} novos, ${total.alterados} alterados, ${total.mantidos} mantidos.`, true);
+        ctx.toast(`Escala publicada: ${total.inseridos} novos, ${total.alterados} alterados, ${total.mantidos} mantidos.` + avisoBloqueados(total.bloqueados), true);
         message('');
         M.man.clear();
       } catch (error) {

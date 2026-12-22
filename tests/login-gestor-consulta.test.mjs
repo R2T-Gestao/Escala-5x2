@@ -21,7 +21,7 @@ test('site: gestor_consulta tem as restrições da diretoria (só Escalas, Tabel
   // Vê só os gestores ligados: sem o filtro Gestores (é da diretoria, do gerente e do geral).
   assert.ok(!app.match(/const canFilterManagers=\(\)=>\(([^)]*)\)/)[1].includes('gestor_consulta'));
   assert.match(app, /const perfilLabel=p=>[^;]*p==='gestor_consulta'\?'gestor \(consulta\)'/);
-  assert.equal((app.match(/\$\('#user'\)\.textContent=`\$\{p\.nome\} · \$\{perfilLabel\(p\.perfil\)\}`;/g) || []).length, 2);
+  assert.equal((app.match(/\$\('#user'\)\.textContent=`\$\{p\.nome\} · \$\{perfilLabel\(p\.perfil\)\}`/g) || []).length, 2);
   // A tag do app.js mudou desde antes da 038 (cada funcionalidade nova troca de novo).
   assert.match(read('index.html'), /js\/app\.js\?v=[\w-]+/);
   assert.doesNotMatch(read('index.html'), /js\/app\.js\?v=jornada-cidade/);

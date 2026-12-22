@@ -285,6 +285,7 @@ td.z .cell-status { padding: 0; }
 .day-summary .summary-work { background: var(--t-bg); color: var(--t-tx); }
 .day-summary .summary-off { background: var(--d-bg); color: var(--d-tx); }
 .day-summary .summary-blocked, .day-summary .summary-warning { background: var(--dgb); color: var(--dg); }
+.day-summary .summary-lock { flex-basis: 100%; background: var(--warn-bg); color: var(--warn); }
 .day-tools { position: sticky; top: -24px; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 10px; padding: 0 0 12px; background: var(--card); }
 .day-tools label { margin-top: 0; }
 .single-employee .day-tools { display: none; }

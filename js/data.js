@@ -1,5 +1,6 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { semDiasDeFerias } from './ferias.js?v=afastamento';
+import { semDiasBloqueados } from './limite-edicao.js?v=limite';
 
 export const configured = Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY && window.supabase);
 export const db = configured
@@ -21,7 +22,8 @@ export async function all(table, columns, query = q => q) {
   }
 }
 
-export const profile = async id => check(await db.from('perfis').select('id,nome,perfil,ativo').eq('id', id).maybeSingle());
+// '*' inclui editar_a_partir_de (migração 046) quando existir, sem quebrar bancos anteriores.
+export const profile = async id => check(await db.from('perfis').select('*').eq('id', id).maybeSingle());
 // '*' inclui municipio (migração 017) quando existir, sem quebrar bancos anteriores.
 export const employees = () => all('funcionarios', '*', q => q.order('nome'));
 export const journeys = (start, end) => all('jornadas', 'id,funcionario_id,data,situacao,atualizado_em',
@@ -32,12 +34,14 @@ export const saveJourney = payload => db.rpc('salvar_jornada', payload).then(che
 export const companySettings = async () => check(await db.rpc('configuracao_do_setor'));
 // Migração 017: regime de DSR, meta de dezembro e feriados da empresa (somente leitura na tela).
 export const scheduleConfig = async () => check(await db.from('config_escala').select('regras,feriados').eq('id', 1).maybeSingle());
-// Dias de férias (migração 026) com Trabalho ou DSR saem do lote antes de enviar: o banco recusaria o lote inteiro.
+// Dias de férias (migração 026) com Trabalho ou DSR e dias antes da data do login (046) saem do lote antes de
+// enviar: o banco recusaria o lote inteiro. bloqueados = quantos ficaram de fora pela data.
 export async function saveScheduleBatch(items, overwrite = false) {
-  const { itens, ignorados } = semDiasDeFerias(items);
-  if (!itens.length) return { inseridos: 0, alterados: 0, mantidos: 0, ferias: ignorados.length };
+  const { itens: liberados, bloqueados } = semDiasBloqueados(items);
+  const { itens, ignorados } = semDiasDeFerias(liberados);
+  if (!itens.length) return { inseridos: 0, alterados: 0, mantidos: 0, ferias: ignorados.length, bloqueados };
   const out = check(await db.rpc('salvar_escala_lote', { p_itens: itens, p_sobrescrever: overwrite }));
-  return { ...out, ferias: ignorados.length };
+  return { ...out, ferias: ignorados.length, bloqueados };
 }
 export const importEmployees = items => db.rpc('importar_funcionarios', { p_itens: items }).then(check);
 // Migração 018: gestores (nome e situação) e vínculo funcionário → gestor.

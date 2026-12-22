@@ -1,5 +1,19 @@
 # Atualizações
 
+## 2026-12-22 — Alterar só a partir de uma data, por login (migração 046)
+
+- Cada login pode ter uma data **"altera a partir de"**. Os dias anteriores ficam só para consulta. Login sem data continua como antes.
+- Vale para:
+  - a escala, por qualquer caminho: clique, Modo seleção, lote do dia, Gerar escala, Padrão, Dias fixos, Limpar escala e importação;
+  - férias e afastamentos que começam antes da data;
+  - vigências de jornada de horário que começam antes da data.
+- No banco: gatilhos em `jornadas`, `ferias` e `horarios_jornada` recusam a gravação, mesmo chamando a API direto.
+- No site:
+  - o nome do login mostra "altera a partir de dd/mm/aaaa";
+  - o dia anterior abre só para consulta, com o aviso;
+  - os lotes deixam esses dias de fora e dizem quantos ficaram.
+- A data é definida por SQL: `sql/admin/limitar_edicao_por_data.sql`. Aplicar antes `sql/046_edicao_a_partir_de.sql`. Para desfazer: `sql/046_rollback.sql`.
+
 ## 2026-12-21 — Análise: apresentação em PowerPoint (.pptx) no lugar do HTML
 
 - O botão **Baixar apresentação (PowerPoint)** gera um arquivo `.pptx` widescreen 16:9 com os filtros e as premissas escolhidos na calculadora, com o logo da R2 Telecom.
