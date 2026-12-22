@@ -64,7 +64,7 @@ test('046 no site: lê a data do perfil, trava os dias e tira dos lotes', () => 
   assert.match(data, /db\.from\('perfis'\)\.select\('\*'\)/);
   assert.match(data, /const \{ itens: liberados, bloqueados \} = semDiasBloqueados\(items\);/);
   assert.equal((app.match(/definirLimiteEdicao\(p\.editar_a_partir_de\)/g) || []).length, 2);
-  assert.match(app, /async function setSt\(id,ds,v\)\{\n  if\(!canLaunch\(\)\)return;\n  if\(diaBloqueado\(ds\)\)\{toast\(textoLimite\(\)\);return\}/);
+  assert.match(app, /async function setSt\(id,ds,v\)\{\r?\n  if\(!canLaunch\(\)\)return;\r?\n  if\(diaBloqueado\(ds\)\)\{toast\(textoLimite\(\)\);return\}/);
   assert.match(app, /can=canLaunchOn\(key\(d\)\)/);
   assert.match(app, /if\(diaBloqueado\(\$\('#dB'\)\.dataset\.d\)\)\{toast\(textoLimite\(\)\);return\}/);
   assert.match(app, /canLaunchOn\(f\.inicio\)\?'<button type="button" class="clear-filters" data-vac-del=/);
