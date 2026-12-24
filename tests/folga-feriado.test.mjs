@@ -85,10 +85,10 @@ test('site: FC na janela do dia com saldo do ciclo, legenda, filtros e gravaçã
   assert.match(read('css/style.css'), /td\.fc, td\.fc \.cell-status, \.status-pill\.fc/);
 });
 
-test('gerador, Padrão e Escala fixa mantêm a FC já lançada', () => {
+test('gerador e Escala fixa mantêm a FC já lançada', () => {
   assert.match(read('js/generator-page.js'), /G\.rec\[id\]\?\.\[key\] === 'C' \? 'C'/);
   assert.match(read('js/padrao-escala.js'), /const kept = gravado === 'V' \|\| gravado === 'C' \? gravado/);
-  for (const f of ['js/generator-page.js', 'js/escala-fixa.js', 'js/padrao-page.js'])
+  for (const f of ['js/generator-page.js', 'js/escala-fixa.js'])
     assert.match(read(f), /const REC = \{ trabalho: 'T', folga: 'F', feriado: 'H', folga_feriado: 'C' \};/, f);
 });
 

@@ -1,4 +1,4 @@
-// Filtros de funcionários das telas Jornada, Padrão, Dias fixos e Gerar escala: nome (ou matrícula), função, setor e gestor.
+// Filtros de funcionários das telas Jornada, Dias fixos e Gerar escala: nome (ou matrícula), função, setor e gestor.
 // A Gerar escala usa também a cidade (município do cadastro).
 // O setor é o da planilha de ativos (centro de custo). Valor '' = todos; SEM = sem função / setor / gestor.
 // Os filtros se ajustam entre si: cada lista mostra só as opções que existem com os outros filtros
@@ -17,7 +17,7 @@ export const CAMPOS = Object.freeze([
   { key: 'sector', get: e => e.equipe, none: 'Sem setor' },
   { key: 'city', get: e => e.municipio, none: 'Sem município' },
   { key: 'manager', get: e => e.gestor, none: 'Sem gestor' },
-  // Equipe da escala (041): só nas telas que pedem (Análise).
+  // Equipe da escala (041): só nas telas que pedem.
   { key: 'team', get: e => e.equipe_escala, none: 'Sem equipe' }
 ]);
 const one = (value, w) => w === SEM ? !value : value === w;

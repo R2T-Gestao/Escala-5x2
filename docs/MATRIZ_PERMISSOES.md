@@ -35,7 +35,7 @@ A coluna do banco é garantida pelo teste `tests/permissoes_perfis.sql`, que rod
 | Extrair planilhas (.xlsx) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Lançar e alterar escala (T, DSR, feriado, FC) | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Limpar escala em massa (período) | ✅ | 🔸 | 🔸 | ❌ | ❌ | ❌ |
-| Dias fixos, Gerar escala, Padrão | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Dias fixos, Gerar escala | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Férias e afastamento | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Jornada e horários | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Cadastrar e editar funcionários | ✅ | 🔸 | 🔸 | ❌ | ❌ | ❌ |
@@ -44,7 +44,6 @@ A coluna do banco é garantida pelo teste `tests/permissoes_perfis.sql`, que rod
 | Páginas Funcionários e Jornada | ✅ | ✅ | ✅ | ✅ | ❌ (site) | ❌ (site) |
 | Gerenciar usuários e perfis | Só pelo SQL Editor (`sql/admin/`) | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Alterar ou apagar a auditoria | ❌ (ninguém) | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Página Análise: capacidade operacional 6x1 × 5x2 calculada pela quantidade de funcionários que o perfil já vê (sem ler a escala), só leitura | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Página Segurança: quem está online, histórico de acessos, logins com erro e auditoria (só consulta) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Encerrar a sessão de outra pessoa no site | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Alertas, gráficos e configurações de segurança | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |

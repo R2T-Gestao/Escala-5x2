@@ -1,17 +1,17 @@
 // Login da diretoria (034): só a página Escalas, só consulta e extração, sem o filtro de DSR.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('site: diretoria só vê Escalas e Análise, extrai planilhas e não vê o filtro de DSR nem os botões de alterar', () => {
+test('site: diretoria só vê Escalas, extrai planilhas e não vê o filtro de DSR nem os botões de alterar', () => {
   const app = read('js/app.js');
   assert.match(app, /const soConsulta=\(\)=>role==='diretoria'\|\|role==='gestor_consulta';/);
   // Só a página Escalas.
-  assert.match(app, /if\(soConsulta\(\)&&page!=='analysis'\)page='schedule';/);
-  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);(\$\('#bSecurity'\)\.hidden=!canSeeSecurity\(role\);)?(\$\('#bAnalysis'\)\.hidden=false;)?showPage\(page\);/);
-  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);if\(soConsulta\(\)&&page!=='schedule'&&page!=='analysis'\)showPage\('schedule'\);/);
+  assert.match(app, /if\(soConsulta\(\)\)page='schedule';/);
+  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);(\$\('#bSecurity'\)\.hidden=!canSeeSecurity\(role\);)?showPage\(page\);/);
+  assert.match(app, /\$\('#bEmployees'\)\.hidden=\$\('#bHours'\)\.hidden=soConsulta\(\);if\(soConsulta\(\)&&page!=='schedule'\)showPage\('schedule'\);/);
   // Só as visões Tabela e Semanal: o botão Mensal some e a visão Mensal volta para a Tabela.
   assert.match(app, /\$\('#tM'\)\.hidden=soConsulta\(\);if\(soConsulta\(\)&&mode==='m'\)mode='t';/);
   assert.match(read('index.html'), /<button id="tT" class="on">Tabela<\/button><button id="tM">Mensal<\/button><button id="tW">Semanal<\/button>/);
@@ -26,6 +26,15 @@ test('site: diretoria só vê Escalas e Análise, extrai planilhas e não vê o 
   }
   assert.match(app, /const canManageEmployees=\(\)=>role==='geral';/);
   assert.match(read('js/escala-fixa.js'), /export const canFixDays = role => \['geral', 'administrador', 'gestor'\]\.includes\(role\);/);
+});
+
+test('páginas Padrão e Análise retiradas: sem botão, seção, módulo nem referência no app', () => {
+  const html = read('index.html'), app = read('js/app.js');
+  assert.doesNotMatch(html, /bPattern|patternPage|bAnalysis|analysisPage|tela Padrão/);
+  assert.doesNotMatch(app, /bPattern|patternPage|bAnalysis|analysisPage|padrao-page|analise-page/);
+  for (const f of ['padrao-page', 'analise-page', 'analise-capacidade']) assert.ok(!existsSync(new URL('../js/' + f + '.js', import.meta.url)), f);
+  // Dias fixos continua usando o padrão salvo.
+  assert.match(read('js/escala-fixa.js'), /saveSchedulePattern/);
 });
 
 test('banco (034): perfil diretoria lê como o gerente; rollback, script de login, verificação e documentação', () => {

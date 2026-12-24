@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=equipes">
+<link rel="stylesheet" href="./css/style.css?v=sem-padrao">
 </head>
 <body>
 <header>
@@ -21,7 +21,7 @@
   <div class="head-actions"><span id="sync" role="status">Aguardando conexão</span><span id="user"></span><button id="bReload" hidden>Atualizar</button><button id="bOut" hidden>Sair</button></div>
 </header>
 <nav class="main-nav" id="mainNav" aria-label="Navegação principal" hidden>
-  <div class="main-nav-inner"><button id="bSchedule" class="active" aria-current="page">Escalas</button><button id="bGenerate" hidden>Gerar escala</button><button id="bEmployees">Funcionários</button><button id="bHours">Jornada</button><button id="bPattern" hidden>Padrão</button><button id="bAnalysis" hidden>Análise</button><button id="bSecurity" hidden>Segurança</button></div>
+  <div class="main-nav-inner"><button id="bSchedule" class="active" aria-current="page">Escalas</button><button id="bGenerate" hidden>Gerar escala</button><button id="bEmployees">Funcionários</button><button id="bHours">Jornada</button><button id="bSecurity" hidden>Segurança</button></div>
 </nav>
 <main id="main" hidden>
   <div class="page-section" id="schedulePage">
@@ -211,20 +211,6 @@
       </section>
     </div>
   </section>
-  <section class="page-section" id="patternPage" hidden>
-    <div class="page-heading"><div><span class="eyebrow">Escala</span><h2>Padrão de escala</h2><p>Marque em quais dias da semana cada funcionário trabalha. O botão preenche os próximos ciclos com esse padrão, só nos dias ainda sem lançamento.</p></div><div class="page-heading-actions"><span id="patternCount" class="page-count"></span></div></div>
-    <div id="patternNotice"></div>
-    <div class="management-layout hours-layout">
-      <section class="panel management-panel"><div class="panel-heading"><div><span class="eyebrow">Funcionários</span><h3>Dias de trabalho</h3></div></div><div class="employee-filters hours-filters hours-filters-3"><div><label for="ptSearch">Nome</label><input id="ptSearch" type="search" placeholder="Nome ou matrícula" autocomplete="off"></div><div><span class="ms-title">Função</span><div id="ptRole"></div></div><div><span class="ms-title">Setor</span><div id="ptSector"></div></div><div><span class="ms-title">Gestor</span><div id="ptManager"></div></div><div class="hours-bulk"><label id="ptAllWrap" class="gen-check"><input type="checkbox" id="ptAll"> Selecionar todos os exibidos</label><span id="ptSelCount" class="hours-sel"></span></div></div><div id="ptList" class="hours-list" role="region" aria-label="Padrão de escala por funcionário" tabindex="0"></div></section>
-      <section class="panel management-panel form-panel" id="patternFormPanel"><div class="panel-heading"><div><span class="eyebrow">Configuração</span><h3>Padrão da semana</h3><p id="ptTarget" class="hours-target"></p></div></div>
-        <fieldset id="ptDays" class="pattern-days"></fieldset>
-        <div id="ptMsgs" class="hours-msgs" aria-live="polite"></div>
-        <div class="form-actions"><button class="p" id="ptSave">Salvar padrão</button><button id="ptPreset" type="button">Seg–Sex</button><button id="ptRemove" type="button" class="clear">Remover padrão</button></div>
-        <p class="hours-hint" id="ptRule"></p>
-        <div id="ptApplyBox" class="pattern-apply"><h4>Preencher os próximos ciclos</h4><p id="ptCycles" class="hours-hint"></p><button class="p" id="ptApply" type="button">Aplicar nos próximos ciclos</button><div id="ptResult" class="hours-msgs" aria-live="polite"></div></div>
-      </section>
-    </div>
-  </section>
   <section class="page-section" id="securityPage" hidden>
     <div class="page-heading"><div><span class="eyebrow">Login geral</span><h2>Segurança e Auditoria</h2><p>Quem está no site, histórico de acessos, tentativas de login com erro e alterações registradas. Só consulta: a auditoria não pode ser alterada nem apagada.</p></div><div class="page-heading-actions"><span id="segCount" class="page-count"></span></div></div>
     <div id="segNotice"></div>
@@ -247,36 +233,6 @@
       <div id="segExtra" class="seg-extra" hidden></div>
       <p class="hours-hint">Horários de Brasília. IP, navegador e aparelho servem de referência, não de prova. Encerrar uma sessão não bloqueia a conta; para bloquear, use o script <code>bloquear_desbloquear_usuarios.sql</code> no SQL Editor.</p>
     </section>
-  </section>
-  <section class="page-section" id="analysisPage" hidden>
-    <div class="page-heading"><div><span class="eyebrow">Análise</span><h2>Capacidade operacional 6x1 × 5x2</h2><p>Simulação matemática pela quantidade de funcionários dos filtros, com as regras do modelo de dimensionamento 6x1 → 5x2: dias trabalhados, média por dia, jornada antes e depois, déficit de horas e contratações estimadas. Não usa os dias nem as folgas lançados na escala. Médias por dia e valores mensais são estimativas. Só consulta: nada é gravado. Você vê só os funcionários do seu acesso.</p></div><div class="page-heading-actions"><button id="anExport" type="button">Extrair planilha</button></div></div>
-    <section class="panel an-filters" aria-label="Filtros e premissas da análise">
-      <div class="an-row">
-        <div class="an-field"><label class="an-label" for="anTam">Cálculo por equipe</label><select id="anTam"></select><small class="an-hint" id="anTamNota" aria-live="polite"></small></div>
-        <div class="an-field"><label class="an-label" for="anH6">Jornada semanal 6x1 (horas)</label><input id="anH6" type="number" min="1" max="80" step="0.1" inputmode="decimal" required><small class="an-hint" id="anH6Dia" aria-live="polite"></small></div>
-        <div class="an-field"><label class="an-label" for="anH5">Jornada semanal 5x2 (horas)</label><input id="anH5" type="number" min="1" max="80" step="0.1" inputmode="decimal" required><small class="an-hint" id="anH5Dia" aria-live="polite"></small></div>
-        <div class="an-field"><span class="an-label">Cenários da 5x2</span><div class="an-seg" id="anCenarios" role="group" aria-label="Cenários da jornada 5x2"></div><small class="an-hint">&nbsp;</small></div>
-        <div class="an-field"><span class="an-label">&nbsp;</span><button type="button" id="anPadrao">Voltar para 44h × 42h</button><small class="an-hint">mês = 52 ÷ 12 semanas</small></div>
-      </div>
-      <div class="an-row">
-        <div class="an-field"><span class="an-label">Gestor</span><div id="anManager"></div></div>
-        <div class="an-field"><span class="an-label">Cidade</span><div id="anCity"></div></div>
-        <div class="an-field"><span class="an-label">Função</span><div id="anRole"></div></div>
-        <div class="an-field"><span class="an-label">Setor</span><div id="anSector"></div></div>
-        <div class="an-field" id="anTeamWrap"><span class="an-label">Equipe</span><div id="anTeam"></div></div>
-        <div class="an-field"><span class="an-label">Funcionário</span><div id="anEmp"></div></div>
-      </div>
-      <div id="anChips" class="ms-chips" hidden></div>
-    </section>
-    <details class="panel an-pesos" id="anPesosBox" open><summary>Peso por função <span id="anPesosBadge" class="an-badge"></span></summary><div class="an-pesos-body"><p class="hours-hint"><b>Peso 1</b> = conta normal. <b>Peso 2</b> = o déficit das pessoas da função é duplicado no cálculo (para funções que sempre trabalham juntas: um déficit de 4h passa a valer 8h). O peso multiplica o déficit de horas e de dias trabalhados usado na reposição; o quadro e as horas reais não mudam. Os pesos valem até recarregar a página.</p><div class="an-pesos-tools"><button type="button" id="anPesos1">Todas peso 1</button><button type="button" id="anPesos2">Todas peso 2</button></div><div id="anPesos" class="an-pesos-grid"></div></div></details>
-    <p class="an-active"><span id="anFiltrosAtivos"></span> <span id="anStatus" class="an-status" aria-live="polite"></span></p>
-    <div id="anCards" class="an-cards" aria-live="polite"></div>
-    <section class="panel an-block"><h3>Comparativo 6x1 × 5x2: antes e depois da mudança</h3><p class="hours-hint">Tudo calculado pela quantidade de funcionários. A jornada diária é a jornada semanal ÷ dias. A média por dia é estimada (dias trabalhados por semana ÷ 7), não é a quantidade de pessoas presentes em uma data.</p><div id="anComparativo"></div></section>
-    <section class="panel an-block"><h3>Déficit e contratação</h3><p class="hours-hint">Repor as horas e preservar os dias trabalhados são objetivos diferentes: não some os dois.</p><div id="anDeficit"></div></section>
-    <section class="panel an-block"><h3>Gráficos</h3><div id="anGraficos" class="an-charts"></div></section>
-    <section class="panel an-block"><div class="an-block-head"><h3 id="anGrupoTitulo">Consolidado por gestor</h3><label for="anDim">Agrupar por</label><select id="anDim"></select></div><div id="anGrupos"></div><p class="hours-hint" id="anGrupoNota" hidden>O total geral usa a quantidade total dos filtros. A linha "Soma das linhas" soma os adicionais arredondados para cima em cada linha; por isso pode passar do total geral.</p></section>
-    <section class="panel an-block"><h3>Resumo</h3><div id="anResumo" class="an-text"></div></section>
-    <section class="panel an-block"><h3>Premissas e fórmulas</h3><div id="anPremissas" class="an-text"></div></section>
   </section>
 </main>
 
@@ -307,7 +263,7 @@
 <p id="fxCycleInfo" class="hours-hint"></p>
 </div>
 <div id="fxMsgs" class="hours-msgs" aria-live="polite"></div>
-<label id="fxSavePatternWrap" class="gen-check fixed-save"><input type="checkbox" id="fxSavePattern" checked> Salvar também como padrão do funcionário (tela Padrão)</label>
+<label id="fxSavePatternWrap" class="gen-check fixed-save"><input type="checkbox" id="fxSavePattern" checked> Salvar também como padrão do funcionário (já vem marcado na próxima vez)</label>
 <p class="hours-hint" id="fxRule"></p>
 </div>
 <div id="fxClearOnly" class="form-grid fixed-clear" hidden><div><label for="fxFrom">Limpar de</label><input id="fxFrom" type="date"></div><div><label for="fxTo">Até</label><input id="fxTo" type="date"></div></div>
@@ -319,6 +275,6 @@
 <div class="ov" id="ovLogin"><form class="box login-box" id="loginForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>CONTROLE JORNADA <span class="nowrap">R2 TELECOM</span></h2><span class="brand-accent" aria-hidden="true"></span><p>Entre com sua conta autorizada.</p></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><div class="login-actions"><button class="p" type="submit" id="bLogin">Entrar</button><button type="button" id="bReset">Recuperar senha</button></div><p id="loginError" role="alert"></p></form></div>
 <div class="ov" id="ovPassword"><form class="box login-box" id="passwordForm"><div class="login-brand"><img class="login-logo" src="./assets/logo-r2.png" alt="R2 Telecom"><h2>Definir nova senha</h2><span class="brand-accent" aria-hidden="true"></span></div><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><div class="login-actions"><button class="p" type="submit">Salvar senha</button></div><p id="passwordError" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
-<script type="module" src="./js/app.js?v=equipes"></script>
+<script type="module" src="./js/app.js?v=sem-padrao"></script>
 </body>
 </html>

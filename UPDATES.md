@@ -1,5 +1,12 @@
 # Atualizações
 
+## 2026-12-24 — Páginas Análise e Padrão retiradas
+
+- As páginas **Análise** e **Padrão** saíram do menu e do site, para todos os perfis. Diretoria e gestor (consulta) ficam só com Escalas.
+- **Dias fixos** continua igual e ainda pode salvar os dias como padrão do funcionário. Os padrões já salvos continuam no banco.
+- Removidos `js/analise-page.js`, `js/analise-capacidade.js`, `js/padrao-page.js` e os testes da Análise. `js/padrao-escala.js` fica: Dias fixos usa.
+- Sem migração nova; nada muda no banco.
+
 ## 2026-12-17 — Página Análise: regras do modelo de dimensionamento, cálculo por equipe e peso por função
 
 - A página **Análise** passa a seguir as regras do modelo de dimensionamento 6x1 → 5x2 (Calculadora e Painel). Continua usando só a **quantidade de funcionários únicos** dos filtros, sem ler a escala.

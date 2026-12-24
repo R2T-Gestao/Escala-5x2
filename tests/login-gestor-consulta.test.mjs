@@ -16,7 +16,7 @@ test('site: gestor_consulta tem as restrições da diretoria (só Escalas, Tabel
     const list = app.match(new RegExp(`const ${fn}=\\(\\)=>(\\[[^\\]]*\\])\\.includes\\(role\\)`))[1];
     assert.ok(!list.includes('gestor_consulta'), fn);
   }
-  for (const [file, fn] of [['js/escala-fixa.js', 'canFixDays'], ['js/jornada-page.js', 'canEditHours'], ['js/padrao-page.js', 'canEditPattern']])
+  for (const [file, fn] of [['js/escala-fixa.js', 'canFixDays'], ['js/jornada-page.js', 'canEditHours']])
     assert.ok(!read(file).match(new RegExp(`export const ${fn} = role => (\\[[^\\]]*\\])`))[1].includes('gestor_consulta'), fn);
   // Vê só os gestores ligados: sem o filtro Gestores (é da diretoria, do gerente e do geral).
   assert.ok(!app.match(/const canFilterManagers=\(\)=>\(([^)]*)\)/)[1].includes('gestor_consulta'));

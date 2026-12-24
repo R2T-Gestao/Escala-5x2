@@ -62,7 +62,7 @@ Para desfazer, `sql/022_rollback.sql` volta ao comportamento anterior (não apag
 1. Confirme com `sql/admin/verificar_migracoes.sql` que a 017, a 018 e a 022 estão aplicadas.
 2. No **SQL Editor**, execute `sql/023_padrao_escala.sql` inteiro. Ela cria `public.padroes_escala` (um padrão por funcionário: os dias da semana de trabalho, de 1 a 5), a função `salvar_padrao_escala`, a política de leitura (quem vê o funcionário vê o padrão) e a auditoria. A aplicação nos ciclos usa a publicação em lote da 017 (`salvar_escala_lote`).
 3. Rode de novo `verificar_migracoes.sql`: a coluna `023_padrao_escala` deve aparecer `true`.
-4. Atualize o site (Ctrl+F5). Antes da 023, a tela Padrão mostra o aviso de migração pendente e não salva.
+4. Atualize o site (Ctrl+F5). Antes da 023, Dias fixos não oferece a opção "Salvar também como padrão". (A tela Padrão foi retirada em 24/12/2026.)
 
 Para desfazer, `sql/023_rollback.sql` remove a tabela e a função (apaga os padrões; não mexe na escala já publicada). Teste em banco descartável: `tests/padrao_escala.sql`, com as migrações 001–023.
 

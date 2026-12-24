@@ -1055,7 +1055,7 @@ button.link:hover { background: none; text-decoration-color: currentColor; }
 @media (max-width: 1250px) { .hours-filters.hours-filters-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .hours-filters.hours-filters-3 { grid-template-columns: minmax(0, 1fr); } }
 
-/* Padrão de escala (023) */
+/* Dias da semana para marcar (Dias fixos) */
 .pattern-days { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .pattern-days legend { margin-bottom: 8px; padding: 0; color: var(--tx); font-size: 12.5px; font-weight: 700; }
 .pattern-day { position: relative; display: inline-flex; margin: 0; cursor: pointer; }
@@ -1063,14 +1063,7 @@ button.link:hover { background: none; text-decoration-color: currentColor; }
 .pattern-day span { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; padding: 9px 10px; border: 1px solid var(--bd); border-radius: 9px; background: var(--soft); color: var(--mut); font-size: 13px; font-weight: 800; }
 .pattern-day input:checked + span { border-color: var(--navy); background: var(--navy); color: #fff; }
 .pattern-day input:focus-visible + span { outline: 2px solid var(--navy); outline-offset: 2px; }
-.pattern-table th.pt-d, .pattern-table td.pt-d { width: 34px; padding-left: 4px; padding-right: 4px; text-align: center; }
-.pattern-table td.pt-d { color: var(--mut); font-weight: 800; }
-.pattern-table td.pt-d.on { color: var(--navy); }
-.pattern-table td.pt-d.off { color: var(--tbt); }
 .hours-msg.ok { border: 1px solid var(--bd); background: var(--soft); color: var(--tx); }
-.pattern-apply { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--bd); }
-.pattern-apply h4 { margin: 0 0 4px; color: var(--navy); font-size: 14px; }
-.pattern-apply .hours-hint { margin: 0 0 10px; }
 
 /* Dias fixos de trabalho (página Escalas) */
 .fixed-box { width: min(900px, 100%); }
@@ -1242,7 +1235,7 @@ button.link:hover { background: none; text-decoration-color: currentColor; }
 @media (max-width: 1000px) { .gen-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gen-filters > div .ms-panel { right: auto; left: 0; } .gen-filters > div:nth-child(2n) .ms-panel { right: 0; left: auto; } }
 @media (max-width: 520px) { .gen-filters { grid-template-columns: 1fr; } .gen-filters > div .ms-panel { right: auto; left: 0; } .gen-filter-head { flex-wrap: wrap; } }
 
-/* Jornada e Padrão: função, setor e gestor de marcar 1 ou mais (mesmo componente da Gerar escala). */
+/* Jornada: função, setor e gestor de marcar 1 ou mais (mesmo componente da Gerar escala). */
 .hours-filters .ms-title { margin: 0 0 4px; }
 .hours-filters .ms-trigger { min-height: 40px; }
 .hours-filters-3 > div:nth-child(4) .ms-panel { right: 0; left: auto; }
@@ -1618,98 +1611,3 @@ td.f.auto { outline: 1.5px dashed var(--d-tx); outline-offset: -3px; }
 .seg-clean h4 { margin: 0 0 4px; color: var(--navy); }
 #segCount:empty { display: none; }
 .seg-clean button.clear { color: var(--dg); }
-
-/* Página Análise: capacidade operacional 6x1 × 5x2 pela quantidade de funcionários. Duas séries com cores validadas para daltonismo
-   (claro: laranja #f47230 e azul #257de0; escuro: #e76624 e #338ced); o valor fica escrito em cada barra. */
-:root { --an-6: #f47230; --an-5: #257de0; }
-[data-theme="dark"] { --an-6: #e76624; --an-5: #338ced; }
-#analysisPage, #analysisPage .panel { min-width: 0; max-width: 100%; }
-.an-filters { display: grid; gap: 12px; padding: 14px 16px; }
-.an-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
-.an-field { display: grid; gap: 4px; min-width: min(150px, 100%); max-width: 100%; }
-.an-field select { max-width: 100%; }
-.an-field[hidden] { display: none; }
-.an-field.an-wide { min-width: min(260px, 100%); }
-.an-field input[type=number] { max-width: 120px; }
-.an-seg { display: flex; gap: 6px; }
-.an-pesos { margin-top: 12px; padding: 12px 16px; }
-.an-pesos summary { cursor: pointer; color: var(--navy); font-size: 15px; font-weight: 750; }
-.an-badge { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--mut); font-size: 11.5px; font-weight: 650; }
-.an-badge.on { background: color-mix(in srgb, var(--warn) 16%, var(--card)); color: var(--warn); }
-.an-pesos-body { display: grid; gap: 10px; margin-top: 10px; }
-.an-pesos-tools { display: flex; flex-wrap: wrap; gap: 8px; }
-.an-pesos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
-.an-peso { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); }
-.an-peso.p2 { border-color: color-mix(in srgb, var(--warn) 60%, var(--bd)); }
-.an-peso-top { display: flex; justify-content: space-between; gap: 8px; }
-.an-peso-nome { color: var(--navy); font-weight: 700; overflow-wrap: anywhere; }
-.an-peso-n, .an-peso-ef { color: var(--mut); font-size: 12px; }
-.an-peso .an-seg button { flex: 1; font-size: 12px; }
-.an-seg button.on { border-color: var(--navy2); background: color-mix(in srgb, var(--navy2) 12%, var(--card)); color: var(--navy); font-weight: 700; }
-.an-table.an-deficit td:nth-child(2) { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-.an-table.an-deficit td:nth-child(3) { color: var(--mut); white-space: normal; min-width: 260px; text-align: left; }
-.an-label { color: var(--mut); font-size: 12px; font-weight: 650; }
-.an-active { margin: 12px 2px 0; color: var(--mut); font-size: 12.5px; }
-.an-status { color: var(--navy2); font-weight: 650; }
-.an-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin: 12px 0 16px; }
-.an-cards:empty { display: none; }
-.an-card { display: grid; align-content: start; gap: 4px; padding: 13px 15px; border: 1px solid var(--bd); border-radius: 14px; background: var(--card); box-shadow: var(--sh); }
-.an-card-t { color: var(--mut); font-size: 12px; font-weight: 650; }
-.an-card strong { color: var(--navy); font-size: 24px; line-height: 1.15; letter-spacing: -.02em; }
-.an-card em { color: var(--mut); font-size: 11.5px; font-style: normal; }
-.an-pair { display: flex; gap: 16px; align-items: flex-end; }
-.an-pair div { display: grid; gap: 0; }
-.an-pair small { color: var(--mut); font-size: 11px; font-weight: 650; }
-.an-pair b { color: var(--mut); font-size: 17px; line-height: 1.2; }
-.an-card.perda strong { color: var(--dg); }
-.an-card.aviso { border-color: color-mix(in srgb, var(--warn) 55%, var(--bd)); }
-.an-card.aviso strong { color: var(--warn); }
-.an-card.ok strong { color: var(--ok); }
-.an-block { margin-top: 14px; padding: 14px 16px; }
-.an-block h3 { margin: 0 0 10px; color: var(--navy); font-size: 15px; }
-.an-block-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; }
-.an-block-head h3 { margin: 0 auto 0 0; }
-.an-block-head label { color: var(--mut); font-size: 12px; font-weight: 650; }
-.an-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 14px; }
-.an-fig { margin: 0; padding: 12px 14px 6px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); }
-.an-fig figcaption { display: grid; gap: 1px; margin-bottom: 4px; }
-.an-fig figcaption strong { color: var(--navy); font-size: 14px; }
-.an-fig figcaption span { color: var(--mut); font-size: 11.5px; }
-.an-legend { display: flex; gap: 16px; margin: 4px 0 2px; color: var(--tx); font-size: 12px; }
-.an-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.an-legend i { width: 12px; height: 12px; border-radius: 3px; }
-.an-legend i.s6 { background: var(--an-6); }
-.an-legend i.s5 { background: var(--an-5); }
-.an-chart { display: block; width: 100%; height: auto; }
-.an-chart .an-grid { stroke: var(--bd); stroke-width: 1; }
-.an-chart .an-ax { fill: var(--mut); font-size: 11px; }
-.an-chart .an-muted { font-style: italic; font-size: 10px; }
-.an-chart .an-lab { fill: var(--tx); font-size: 12px; }
-.an-chart .an-val { fill: var(--tx); font-size: 10.5px; font-weight: 700; }
-.an-chart .an-bar.s6 { fill: var(--an-6); }
-.an-chart .an-bar.s5 { fill: var(--an-5); }
-.an-chart .an-bar.perda, .an-chart .an-bar.ganho { fill: var(--navy2); }
-.an-chart .an-bar.apos { fill: var(--an-5); fill-opacity: .55; }
-.an-chart .an-hit { fill: transparent; }
-.an-chart .an-col:hover .an-hit { fill: color-mix(in srgb, var(--navy2) 8%, transparent); }
-.an-table-wrap { max-width: 100%; overflow: auto; border: 1px solid var(--bd); border-radius: 12px; }
-#anGrupoGrafico:not(:empty) { margin-bottom: 12px; }
-.an-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.an-table th { padding: 8px 10px; border-bottom: 1px solid var(--bd); background: var(--sh-head); color: var(--navy); text-align: left; white-space: nowrap; }
-.an-table td { padding: 7px 10px; border-bottom: 1px solid var(--bd); color: var(--tx); white-space: nowrap; }
-.an-table tbody tr:nth-child(even) td { background: var(--soft); }
-.an-table.an-num td:not(:first-child), .an-table.an-num th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
-.an-empty { color: var(--mut); text-align: center !important; padding: 18px !important; }
-.an-text ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--tx); font-size: 13.5px; line-height: 1.5; }
-.an-block-head select { width: auto; min-width: 180px; }
-.an-table th:first-child, .an-table td:first-child { text-align: left; }
-
-/* Análise: premissas, gráficos de barras horizontais e total geral da tabela. */
-.an-hint { min-height: 1.2em; color: var(--mut); font-size: 11.5px; }
-.an-field input[type=time], .an-field input[type=month] { max-width: 190px; }
-.an-vazio { margin: 0; color: var(--mut); font-size: 13px; }
-#analysisPage .an-charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
-.an-table tfoot td { border-top: 2px solid var(--bd); border-bottom: 0; background: var(--sh-head); color: var(--navy); font-weight: 750; white-space: nowrap; }
-.an-table.an-num tfoot td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
-.an-table.an-grupos th { white-space: normal; min-width: 92px; vertical-align: bottom; }
-.an-table.an-grupos th:first-child { min-width: 180px; }

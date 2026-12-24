@@ -106,7 +106,7 @@ Com a [migração 020](../sql/020_login_gerente.sql), o perfil `gerente` consult
 Com a [migração 034](../sql/034_login_diretoria.sql), o perfil `diretoria` vê só a página **Escalas**, com as escalas de todos os setores e de todos os gestores, nas visões Tabela e Semanal (a visão Mensal não aparece para a diretoria).
 - Usa os filtros de nome, função, cidade e gestores e extrai as planilhas (.xlsx).
 - Não vê o filtro de DSR ("Falta ajustar o DSR", "Semana sem 2 DSR").
-- Não tem Gerar escala, Padrão, Funcionários nem Jornada.
+- Não tem Gerar escala, Funcionários nem Jornada.
 - Não lança, não limpa e não altera nada. No banco, as funções que gravam recusam esse perfil.
 
 Para criar o login:
@@ -119,7 +119,7 @@ Com a [migração 038](../sql/038_login_gestor_consulta.sql), o perfil `gestor_c
 - Vê só a página **Escalas**, nas visões Tabela e Semanal.
 - Usa os filtros de nome, função e cidade e extrai as planilhas (.xlsx), só com os funcionários desses gestores.
 - Não vê o filtro de DSR nem o filtro de gestores.
-- Não tem Gerar escala, Padrão, Funcionários nem Jornada.
+- Não tem Gerar escala, Funcionários nem Jornada.
 - Não lança, não limpa e não altera nada. No banco, as funções que gravam recusam esse perfil.
 - No topo do site, aparece como "gestor (consulta)".
 - Um login de consulta pode ver um ou mais gestores, e um gestor pode ter vários logins de consulta. O login do gestor (perfil `gestor`) continua como está.
