@@ -69,5 +69,5 @@ test('046 no site: lê a data do perfil, trava os dias e tira dos lotes', () => 
   assert.match(app, /if\(diaBloqueado\(\$\('#dB'\)\.dataset\.d\)\)\{toast\(textoLimite\(\)\);return\}/);
   assert.match(app, /canLaunchOn\(f\.inicio\)\?'<button type="button" class="clear-filters" data-vac-del=/);
   assert.match(read('js/jornada-page.js'), /diaBloqueado\(desde\)/);
-  for (const f of ['js/generator-page.js', 'js/padrao-page.js', 'js/escala-fixa.js']) assert.match(read(f), /avisoBloqueados\(/, f);
+  for (const f of ['js/generator-page.js', 'js/escala-fixa.js']) assert.match(read(f), /avisoBloqueados\(/, f);
 });

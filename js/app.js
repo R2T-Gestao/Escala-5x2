@@ -13,10 +13,8 @@ import { initGenerator } from './generator-page.js?v=limite';
 import { cycleScheduleSheet, dsrSummarySheets, employeesSheet, periodSummarySheet, weekdayHoursSheet, downloadExtraction, cycleLabel, isoDate, safeFileName } from './extracoes.js?v=capacidade';
 import { JORNADA_REGRAS, AVISO_LIMITE_5X2, indexarHorarios, horarioAtual, colunasJornada, horarioNoDia, textoDoDia, cargaMaximaDaSemana } from './jornada-horario.js?v=jornada-dia';
 import { initHoursPage } from './jornada-page.js?v=limite';
-import { initPatternPage } from './padrao-page.js?v=limite';
-import { initFixedDays, canFixDays, canClearSchedule } from './escala-fixa.js?v=limite';
+import { initFixedDays, canFixDays, canClearSchedule } from './escala-fixa.js?v=sem-analise-padrao';
 import { initSecurityPage, canSeeSecurity } from './seguranca-page.js?v=alertas';
-import { initAnalysisPage } from './analise-page.js?v=pptx';
 import { criarMonitorAcesso, mensagemEncerramento, EVENTOS_DE_USO, VERIFICAR_MS } from './acessos.js?v=acessos';
 import { aplicarVisao, escolherVisao, aoMudarVisao, opcoesVisao, visaoAtual } from './visao-ciclo.js?v=ciclo-14';
 import { SEM_EQUIPE, equipeDe, compararEquipes, ordenarPorEquipe } from './equipes-escala.js?v=tabela-equipe';
@@ -77,12 +75,12 @@ function applyBrand(){
 function showPage(nextPage){
   if(!user)return;
   page=nextPage;
-  if((page==='generator'||page==='pattern')&&!canGenerate())page='schedule';
-  // Logins de consulta: só Escalas e Análise.
-  if(soConsulta()&&page!=='analysis')page='schedule';
+  if(page==='generator'&&!canGenerate())page='schedule';
+  // Logins de consulta: só Escalas.
+  if(soConsulta())page='schedule';
   if(page==='security'&&!canSeeSecurity(role))page='schedule';
   acesso.pagina(page);
-  for(const [name,id,button] of [['schedule','schedulePage','bSchedule'],['generator','generatorPage','bGenerate'],['employees','employeesPage','bEmployees'],['hours','hoursPage','bHours'],['pattern','patternPage','bPattern'],['security','securityPage','bSecurity'],['analysis','analysisPage','bAnalysis']]){
+  for(const [name,id,button] of [['schedule','schedulePage','bSchedule'],['generator','generatorPage','bGenerate'],['employees','employeesPage','bEmployees'],['hours','hoursPage','bHours'],['security','securityPage','bSecurity']]){
     $('#'+id).hidden=name!==page;
     $('#'+button).classList.toggle('active',name===page);
     if(name===page)$('#'+button).setAttribute('aria-current','page');else $('#'+button).removeAttribute('aria-current');
@@ -90,9 +88,7 @@ function showPage(nextPage){
   if(page==='employees')cfg();
   if(page==='generator')generator.show();
   if(page==='hours')hoursPage.show();
-  if(page==='pattern')patternPage.show();
   if(page==='security')securityPage.show();
-  if(page==='analysis')analysisPage.show();
   wideSheet();
   window.scrollTo({top:0,behavior:'instant'});
 }
@@ -680,16 +676,15 @@ async function refresh(){
       patterns:new Map((patternRows||[]).map(r=>[r.funcionario_id,r.dias])),patternsInstalled:patternRows!==null,
       vacations:vacationRows||[],vacationsInstalled:vacationRows!==null,sickInstalled:Boolean(vacationRows?.comTipo)};
     applyBrand();
-    $('#bGenerate').hidden=!canGenerate();$('#bPattern').hidden=!canGenerate();$('#bFixed').hidden=!canFixDays(role)||!S.schedule?.installed;$('#bClear').hidden=!canClearSchedule(role)||!S.schedule?.installed;
+    $('#bGenerate').hidden=!canGenerate();$('#bFixed').hidden=!canFixDays(role)||!S.schedule?.installed;$('#bClear').hidden=!canClearSchedule(role)||!S.schedule?.installed;
     $('#bVacation').hidden=!S.vacationsInstalled;
     // Modo seleção: só para quem lança escala.
     $('#bDraft').hidden=!canLaunch();if(!canLaunch()){draftMode=false;draft.clear()}
     // Afastamento por doença: só com a migração 040 (coluna tipo nas férias).
     $('#bSickLeave').hidden=!S.vacationsInstalled||!S.sickInstalled;
-    // Logins de consulta: só a página Escalas (sem Funcionários e Jornada; Gerar escala, Padrão, Dias fixos e Limpar já ficam ocultos).
-    $('#bEmployees').hidden=$('#bHours').hidden=soConsulta();if(soConsulta()&&page!=='schedule'&&page!=='analysis')showPage('schedule');
-    render();if(page==='employees')cfg();if(page==='generator')generator.refreshData();if(page==='hours')hoursPage.refreshData();if(page==='pattern')patternPage.refreshData();fixedDays.refreshData();
-    analysisPage.invalidar();if(page==='analysis')analysisPage.show();
+    // Logins de consulta: só a página Escalas (sem Funcionários e Jornada; Gerar escala, Dias fixos e Limpar já ficam ocultos).
+    $('#bEmployees').hidden=$('#bHours').hidden=soConsulta();if(soConsulta()&&page!=='schedule')showPage('schedule');
+    render();if(page==='employees')cfg();if(page==='generator')generator.refreshData();if(page==='hours')hoursPage.refreshData();fixedDays.refreshData();
     if($('#ovDay').style.display==='flex')openDay($('#dB').dataset.d,$('#dB').dataset.employee||undefined);
     setSync('Sincronizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
     if(seq===loadSeq){lastMark=mark;lastFull=Date.now()}
@@ -1103,7 +1098,7 @@ document.addEventListener('keydown',ev=>{
   if(ev.shiftKey&&document.activeElement===items[0]){ev.preventDefault();items.at(-1).focus()}
   else if(!ev.shiftKey&&document.activeElement===items.at(-1)){ev.preventDefault();items[0].focus()}
 });
-$('#bSchedule').onclick=()=>showPage('schedule');$('#bEmployees').onclick=()=>showPage('employees');$('#bGenerate').onclick=()=>showPage('generator');$('#bHours').onclick=()=>showPage('hours');$('#bPattern').onclick=()=>showPage('pattern');
+$('#bSchedule').onclick=()=>showPage('schedule');$('#bEmployees').onclick=()=>showPage('employees');$('#bGenerate').onclick=()=>showPage('generator');$('#bHours').onclick=()=>showPage('hours');
 // Gerar escala: gestor e administrador publicam no próprio escopo; o login geral publica em qualquer setor (022).
 const canGenerate=()=>['gestor','administrador','geral'].includes(role);
 const generator=initGenerator({state:()=>({emps:S.emps,role,schedule:S.schedule}),refresh,toast,explain});
@@ -1244,13 +1239,8 @@ $('#vaList').addEventListener('click',async ev=>{
 });
 $('#bFixed').onclick=()=>{modalReturnFocus=document.activeElement;fixedDays.open('fixed')};
 $('#bClear').onclick=()=>{if(!canClearSchedule(role))return;modalReturnFocus=document.activeElement;fixedDays.open('clear')};
-const patternPage=initPatternPage({state:()=>({emps:S.emps,role,patterns:S.patterns,patternsInstalled:Boolean(S.patternsInstalled),schedule:S.schedule}),refresh,toast,explain});
 const securityPage=initSecurityPage({rpc:rpcCall,toast,explain,download:downloadExtraction,onExport:t=>acesso.exportacao(t),sessaoAtual:()=>acesso.sessao,stamp:extractStamp});
 $('#bSecurity').onclick=()=>showPage('security');
-// Página Análise: só a QUANTIDADE de funcionários (ativos que a conta pode ver), sem ler a escala. Cada funcionário uma vez.
-const analysisPeople=async()=>ativos().map(e=>({id:e.id,nome:e.name,name:e.name,matricula:e.matricula,gestor:e.gestor,setor:e.equipe,equipe:e.equipe,municipio:e.municipio,cargo:e.role,role:e.role,equipe_escala:e.equipe_escala||''}));
-const analysisPage=initAnalysisPage({carregar:analysisPeople,toast,explain,download:downloadExtraction,onExport:t=>acesso.exportacao(t),stamp:extractStamp});
-$('#bAnalysis').onclick=()=>showPage('analysis');
 $('#bNewEmployee').onclick=()=>{resetForm();$('#employeeFormPanel').scrollIntoView({behavior:'smooth',block:'start'});$('#fN').focus({preventScroll:true})};
 $('#empSearch').addEventListener('input',renderEmployees);$('#empStatus').addEventListener('change',renderEmployees);
 $('#tM').onclick=()=>{mode='m';refresh()};$('#tT').onclick=()=>{mode='t';refresh()};$('#tW').onclick=()=>{mode='w';refresh()};
@@ -1304,7 +1294,7 @@ async function showSession(){
     if(user?.id!==current.id){S={emps:[],rec:{},versions:{},empVersions:{}};page='schedule'}
     user=current;role=p.perfil;definirLimiteEdicao(p.editar_a_partir_de);$('#user').textContent=`${p.nome} · ${perfilLabel(p.perfil)}`+(limiteEdicao()?' · altera a partir de '+dataBR(limiteEdicao()):'');
     $('#main').hidden=false;$('#mainNav').hidden=false;$('#ovLogin').style.display='none';$('#loginError').textContent='';
-    $('#bReload').hidden=false;$('#bOut').hidden=false;$('#bEmployees').hidden=$('#bHours').hidden=soConsulta();$('#bSecurity').hidden=!canSeeSecurity(role);$('#bAnalysis').hidden=false;showPage(page);
+    $('#bReload').hidden=false;$('#bOut').hidden=false;$('#bEmployees').hidden=$('#bHours').hidden=soConsulta();$('#bSecurity').hidden=!canSeeSecurity(role);showPage(page);
     acesso.iniciar(current.id,{novoLogin:loginAgora});loginAgora=false;
     await refresh();
   }catch(e){if(loginAgora&&current){loginAgora=false;acesso.iniciar(current.id,{novoLogin:true})}user=null;role=null;S={emps:[],rec:{},versions:{},empVersions:{}};$('#ovDay').style.display='none';$('#main').hidden=true;$('#mainNav').hidden=true;$('#ovLogin').style.display='flex';$('#loginError').textContent=explain(e);setSync('Acesso indisponível',true)}

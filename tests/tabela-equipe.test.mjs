@@ -61,6 +61,6 @@ test('coluna Equipe presa à esquerda (depois do nome) ao rolar a grade para o l
 test('Tabela usa a largura da janela (página mais larga só na Tabela de Escalas)', () => {
   assert.match(app, /const on=page==='schedule'&&mode==='t';\r?\n\s+document\.body\.classList\.toggle\('sheet-wide',on\);/);
   assert.match(app, /\$\('\.lg'\)\.hidden=mode==='t';\r?\n\s+wideSheet\(\);/);
-  assert.match(app, /if\(page==='analysis'\)analysisPage\.show\(\);\r?\n\s+wideSheet\(\);/);
+  assert.match(app, /if\(page==='security'\)securityPage\.show\(\);\r?\n\s+wideSheet\(\);/);
   assert.match(css, /body\.sheet-wide main \{ max-width: none;/);
 });

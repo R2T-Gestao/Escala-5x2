@@ -82,15 +82,12 @@ Tela **Jornada** (migração 021). Regras em `js/jornada-horario.js`, repetidas 
 
 ## Padrão de escala
 
-Tela **Padrão** (migração 023). Regras em `js/padrao-escala.js`; o banco repete o limite de dias em `public.padroes_escala`.
+Dias da semana em que cada funcionário trabalha (migração 023), gravados pela opção "Salvar também como padrão" de **Dias fixos**. A tela Padrão foi retirada em 24/12/2026. Regras em `js/padrao-escala.js`; o banco repete o limite de dias em `public.padroes_escala`.
 
 - **Padrão:** dias da semana em que a pessoa trabalha, de segunda a domingo. De 1 a 5 dias: a escala 5×2 exige 2 DSR por semana.
-- **Filtros da lista:** os mesmos da Jornada (nome ou matrícula, função, setor e gestor), ajustados entre si. Os filtros só mudam o que aparece; para aplicar a um grupo filtrado, use "Selecionar todos os exibidos".
-- **Aplicar:** preenche os 3 ciclos seguintes ao atual (ex.: em 07/12/2026, de 16/12/2026 a 15/03/2027). Com funcionários selecionados, aplica só a eles; sem seleção, a todos com padrão no alcance do login.
-- **Só dias vazios:** um dia que já tem lançamento (Trabalho, Folga ou Feriado) não muda. O padrão também não reescreve dias passados nem o ciclo atual.
 - **Ajustes automáticos (sempre mais descanso):** dia de trabalho em feriado vira feriado não trabalhado; mulher não trabalha 2 domingos seguidos (CLT, art. 386); homem folga um domingo a cada 4, ou a cada 3 no comércio (Portaria MTE 2.041/2026, art. 5º); semana com menos de 2 DSR (feriado no dia de folga, ou a semana de transição de 16/12/2026) ganha folga no dia de trabalho mais próximo das folgas.
 - **Conferência:** antes de publicar, a escala projetada passa pela mesma conferência do Gerar escala. Quem tem erro (por exemplo, por um lançamento já feito que deixa a semana sem DSR) fica de fora, com o motivo na tela; os demais são publicados. O banco confere de novo cada dia.
-- **Quem grava e aplica:** login geral (todos), administrador (próprio setor) e gestor (funcionários ligados a ele). Funcionário desativado não recebe padrão.
+- **Quem grava:** login geral (todos), administrador (próprio setor) e gestor (funcionários ligados a ele). Funcionário desativado não recebe padrão.
 
 ## Dias fixos (página Escalas)
 
@@ -98,10 +95,9 @@ Tela **Padrão** (migração 023). Regras em `js/padrao-escala.js`; o banco repe
 - **Dois tipos:**
   - **Mesma semana sempre:** os mesmos dias da semana em todas as semanas (ex.: Seg–Sex).
   - **Ciclo inteiro (dia 16 ao dia 15):** uma grade com os dias do 1º ciclo gravado (o modelo), arrumados por semana de segunda a domingo, marcando Trabalho/Folga dia a dia. Só aparecem os dias do ciclo. Nos ciclos seguintes, cada dia repete o dia do modelo com o mesmo dia da semana, na mesma altura do ciclo (até 3 dias para cada lado). Assim domingo continua domingo, e o ciclo recomeça no dia 16. O botão **Copiar** traz o que já está lançado para um funcionário num ciclo escolhido (3 antes até 3 depois do atual), pelo mesmo dia equivalente: trabalho vira Trabalho; folga, feriado e dia sem lançamento viram Folga. A conferência olha os dias que serão gravados: mais de 6 dias seguidos, inclusive na virada de um ciclo para o outro, impede gravar; 6 seguidos é aviso; na regra semanal, cada semana de segunda a domingo tem no máximo 5 dias de trabalho.
-- **Prioridade:** maior que a da tela Padrão. O Padrão só preenche dias vazios; os Dias fixos sobrescrevem. Aplicar o Padrão depois não desfaz os Dias fixos, porque esses dias já estão lançados.
 - **Regras:** as mesmas do Padrão (1 a 5 dias; feriado vira feriado não trabalhado; domingos de mulheres e homens; 2 DSR por semana) e a mesma conferência do Gerar escala. Os lançamentos do ciclo atual entram na conferência das semanas de borda; quem ficar com erro fica de fora, com o motivo.
 - **Confirmação:** antes de gravar, mostra quantos dias serão substituídos, preenchidos e já iguais.
-- **Padrão:** a opção "Salvar também como padrão" (marcada por padrão) grava os mesmos dias na tela Padrão, para os ciclos seguintes. Só no tipo "Mesma semana sempre": a tela Padrão guarda uma semana só.
+- **Padrão:** a opção "Salvar também como padrão" (marcada por padrão) guarda os mesmos dias como padrão do funcionário: eles aparecem na lista e já vêm marcados quando a pessoa for selecionada de novo. Só no tipo "Mesma semana sempre": o padrão guarda uma semana só.
 - **Quem usa:** login geral (todos), administrador (próprio setor) e gestor (funcionários ligados a ele). O banco confere cada funcionário.
 
 ## Limpar escala (página Escalas)

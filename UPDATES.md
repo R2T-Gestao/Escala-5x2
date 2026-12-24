@@ -1,5 +1,12 @@
 # Atualizações
 
+## 2026-12-24 — Páginas Análise e Padrão retiradas
+
+- As páginas **Análise** e **Padrão** saíram do menu e do site, para todos os perfis. Diretoria e gestor (consulta) ficam só com Escalas.
+- **Dias fixos** continua igual e ainda pode salvar os dias como padrão do funcionário. Os padrões já salvos continuam no banco.
+- Removidos os módulos `js/analise-*.js` (com a planilha e a apresentação em PowerPoint), `js/padrao-page.js` e os testes da Análise. `js/padrao-escala.js` fica: Dias fixos usa.
+- Sem migração nova; nada muda no banco.
+
 ## 2026-12-22 — Alterar só a partir de uma data, por login (migração 046)
 
 - Cada login pode ter uma data **"altera a partir de"**. Os dias anteriores ficam só para consulta. Login sem data continua como antes.

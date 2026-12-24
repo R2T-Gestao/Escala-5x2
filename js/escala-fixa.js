@@ -3,9 +3,8 @@
 //  - "Mesma semana sempre": os mesmos dias da semana em todas as semanas;
 //  - "Ciclo inteiro": os dias do ciclo (o mês, do dia 1º ao último) desenhados na grade ou copiados do que já está
 //    lançado num ciclo; nos ciclos seguintes cada dia repete o dia equivalente do modelo (mesmo dia da semana,
-//    na mesma altura do ciclo). Os dois tipos têm prioridade sobre
-// o preenchimento da tela Padrão, que só ocupa dias vazios.
-// Projeção, regras e conferência: padrao-escala.js (mesmas da tela Padrão).
+//    na mesma altura do ciclo).
+// Projeção, regras e conferência: padrao-escala.js.
 // Modo "limpar": apaga os lançamentos dos selecionados num período (de hoje em diante), deixando os dias
 // sem marcação. Dias passados não são apagados: o histórico é preservado.
 import { DIAS_SEMANA, PADRAO_REGRAS, PADRAO_SUGERIDO, CICLOS_MAX, normalizarDias, validarPadrao, descreverPadrao,
@@ -158,7 +157,7 @@ export function initFixedDays({ state, refresh, toast, explain }) {
     }
     $('#fxCycles').textContent = 'Sobrescreve de ' + br(list[0].start) + ' a ' + br(list.at(-1).end) + ' (' + list.length + ' ciclo' + (list.length === 1 ? '' : 's') + ' depois do atual). ' +
       (selected.size ? selected.size + ' funcionário' + (selected.size === 1 ? '' : 's') + ' selecionado' + (selected.size === 1 ? '' : 's') + '.' : 'Selecione os funcionários.');
-    $('#fxSavePatternWrap').hidden = !patternsInstalled || cyc;   // a tela Padrão guarda só a semana
+    $('#fxSavePatternWrap').hidden = !patternsInstalled || cyc;   // o padrão guarda só a semana
     $('#fxApply').textContent = list.length === 1 ? 'Sobrescrever o próximo ciclo' : 'Sobrescrever os próximos ' + list.length + ' ciclos';
     $('#fxApply').disabled = busy || !schedule?.installed || !selected.size || erros.length > 0;
   }
@@ -271,7 +270,7 @@ export function initFixedDays({ state, refresh, toast, explain }) {
         const r = await saveScheduleBatch(chunks[i], true);
         for (const k of Object.keys(total)) total[k] += Number(r?.[k] || 0);
       }
-      // Opcional: o mesmo padrão passa a valer na tela Padrão (ciclos seguintes a estes).
+      // Opcional: guarda os dias como padrão do funcionário (já vêm marcados na próxima vez).
       let savedPattern = false;
       if (!cyc && state().patternsInstalled && $('#fxSavePattern').checked) {
         const okIds = [...new Set(out.itens.map(x => x.funcionario_id))];
@@ -286,7 +285,7 @@ export function initFixedDays({ state, refresh, toast, explain }) {
     finally { busy = false; update(); }
   };
 
-  $('#fxRule').textContent = 'Marque ' + PADRAO_REGRAS.maxDiasTrabalho + ' dias de trabalho (2 DSR por semana). Diferente da tela Padrão, aqui os dias já lançados nos ciclos seguintes são substituídos. ' +
+  $('#fxRule').textContent = 'Marque ' + PADRAO_REGRAS.maxDiasTrabalho + ' dias de trabalho (2 DSR por semana). Os dias já lançados nos ciclos seguintes são substituídos. ' +
     'Ajustes automáticos: feriado vira feriado não trabalhado, mulher não trabalha 2 domingos seguidos, homem folga um domingo a cada 4 (comércio: 3) e a semana fica sempre com 2 DSR.';
   fillDays(PADRAO_SUGERIDO);
   fillCopyCycles();
